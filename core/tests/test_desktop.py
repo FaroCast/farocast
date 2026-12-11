@@ -22,7 +22,7 @@ def test_install_and_uninstall_menu_entry(tmp_path, monkeypatch):
     mod.install()
     entry = (tmp_path / "applications" / "farocast.desktop").read_text()
     assert 'desktop' in entry.split("Exec=")[1].splitlines()[0]
-    assert "StartupWMClass=farocast-desktop" in entry
+    assert "StartupWMClass=farocast" in entry
     assert len(list(tmp_path.glob("icons/hicolor/*/apps/farocast.png"))) == 5
     mod.uninstall()
     assert not (tmp_path / "applications" / "farocast.desktop").exists()

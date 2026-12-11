@@ -156,7 +156,7 @@ Exec={cmd}
 Icon={APP_ID}
 Terminal=false
 Categories=Office;
-StartupWMClass=farocast-desktop
+StartupWMClass=farocast
 """)
     if shutil.which("update-desktop-database"):
         subprocess.run(["update-desktop-database", str(entry.parent)], capture_output=True)
