@@ -26,7 +26,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshot-home.png" alt="Farocast Studio home: projects still to finish, posts waiting for approval and the last 30 days of reach" width="900">
+  <img src="docs/assets/demo-write-approve.gif" alt="Write drafts Bluesky, Mastodon and LinkedIn posts from an article with a local model, then the posts wait in Approvals" width="900">
+</p>
+
+<p align="center">
+  <a href="docs/assets/farocast-demo.mp4"><b>Watch the 95-second demo</b></a> (setup wizard, writing with a local model, approvals, desktop app)
 </p>
 
 > [!WARNING]
@@ -108,6 +112,16 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 <p align="center">
   <img src="docs/assets/screenshot-settings.png" alt="Settings, Models: everyday and strong model with a Stays local badge, and the job each one does" width="49%">
   <img src="docs/assets/screenshot-projects.png" alt="Projects: every piece of writing with its stage and which platforms it is live on" width="49%">
+</p>
+
+### The setup wizard
+
+<p align="center">
+  <img src="docs/assets/demo-setup.gif" alt="The five-step setup wizard: sample folder, a model on the network tested with one click, platforms, quiet hours, notifications" width="860">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshot-home.png" alt="Farocast Studio home: projects still to finish, posts waiting for approval and the last 30 days of reach" width="860">
 </p>
 
 ## Platforms
