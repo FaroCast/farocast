@@ -1,14 +1,19 @@
 version: 2
+# One grouped pull request per ecosystem each month, so updates arrive in a few reviewable batches.
 updates:
   - package-ecosystem: pip
     directory: /core
     schedule: {interval: monthly}
+    groups: {python: {patterns: ["*"]}}
   - package-ecosystem: npm
     directory: /ui
     schedule: {interval: monthly}
+    groups: {ui: {patterns: ["*"]}}
   - package-ecosystem: npm
     directory: /core/worker
     schedule: {interval: monthly}
+    groups: {worker: {patterns: ["*"]}}
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}
+    groups: {actions: {patterns: ["*"]}}

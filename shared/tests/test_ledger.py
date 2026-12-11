@@ -50,13 +50,14 @@ def test_catalogue_import_links_files_urls_and_is_idempotent(session, tmp_path):
     assert session.execute(select(AuditEvent)).scalars().all()
 
 
-def test_calendar_import_and_csv_export_round_trip(session, tmp_path):
+def test_calendar_import_and_csv_export_round_trip(session, tmp_path, monkeypatch):
+    monkeypatch.setenv("FAROCAST_TIMEZONE", "Europe/Berlin")  # not the machine's own zone, so CI and laptops agree
     cal = tmp_path / "content-calendar.csv"
     cal.write_text("date,time_cet,platform,topic,post_file,link_target,status,live_url\n"
                    "2026-12-10,09:30,x,my-topic,,substack,planned,\n", encoding="utf-8")
     assert import_calendar(session, cal) == 1
     entry = session.execute(select(ScheduleEntry)).scalar_one()
-    assert entry.scheduled_for.hour == 8  # 09:30 in Madrid in December is 08:30 UTC
+    assert entry.scheduled_for.hour == 8  # 09:30 in Berlin in December is 08:30 UTC
     counts = export_all(session, tmp_path / "export")
     assert counts["schedule_entries"] == 1
     raw = (tmp_path / "export" / "schedule_entries.csv").read_bytes()
