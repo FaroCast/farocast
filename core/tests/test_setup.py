@@ -85,3 +85,18 @@ def test_quiet_hours_wrap_past_midnight():
     assert runner.in_quiet_hours(cfg, at(23)) and runner.in_quiet_hours(cfg, at(3))
     assert not runner.in_quiet_hours(cfg, at(12))
     assert not runner.in_quiet_hours({"safety": {}}, at(23))
+
+
+def test_a_model_server_on_another_computer_is_saved_and_counts_as_local(monkeypatch):
+    c = _client(monkeypatch)
+    r = c.post("/api/setup/server", json={"provider": "ollama", "base_url": "http://gpu-box.lan:11434/"})
+    assert r.status_code == 200 and r.json()["base_url"] == "http://gpu-box.lan:11434"
+    r = c.post("/api/setup/server", json={"provider": "vllm", "base_url": "http://100.101.102.103:8000"})
+    assert r.json()["base_url"] == "http://100.101.102.103:8000/v1"
+    saved = yaml.safe_load((_TMP / "config.yaml").read_text())["llm"]["providers"]
+    assert saved["ollama"]["base_url"] == "http://gpu-box.lan:11434"
+    from agent import runtime as R
+    assert R.where("vllm", R.settings()) == "local"  # a Tailscale address is your own network
+    assert c.post("/api/setup/server", json={"provider": "ollama", "base_url": "ftp://x"}).status_code == 400
+    assert c.post("/api/setup/server", json={"provider": "ollama", "base_url": "http://u:p@h:1"}).status_code == 400
+    assert c.post("/api/setup/server", json={"provider": "openai", "base_url": "http://h:1"}).status_code == 400

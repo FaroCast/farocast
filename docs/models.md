@@ -38,3 +38,13 @@ Every place that sends text to a model shows a badge: **Stays local** or **Sent 
 
 Keys are kept in `$FAROCAST_HOME/secrets.env` (readable only by you), never in the settings files. A key set as an
 environment variable wins over the file.
+
+## A model server on another computer
+
+If your models run on a bigger machine (a desktop with a GPU, a home server, a box on your Tailscale network), press
+**My model server runs on another computer** in the wizard's Models step and give its address, for example
+`http://gpu-box.lan:11434` for Ollama or `http://gpu-box.lan:8000` for vLLM. It is saved as
+`llm.providers.<server>.base_url` in your settings. Farocast counts private addresses, `.local`, `.lan`, `.home.arpa`,
+`.ts.net` names and Tailscale's `100.64.0.0/10` range as your own network, so those models carry the "Stays local"
+badge. Make sure the server listens on that network only (Ollama: `OLLAMA_HOST=0.0.0.0` behind your firewall, or
+the Tailscale address).

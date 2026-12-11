@@ -100,11 +100,12 @@ def where(provider: str, cfg=None) -> str:
     host = urllib.parse.urlparse(base).hostname or ""
     if not host:
         return "local" if provider in LOCAL_PROVIDERS else "remote"
-    if host in ("localhost",) or host.endswith(".local") or host.endswith(".lan"):
-        return "local"
+    if host in ("localhost",) or host.endswith((".local", ".lan", ".home.arpa", ".ts.net")):
+        return "local"  # .ts.net: a machine on your own Tailscale network
     try:
         ip = ipaddress.ip_address(host)
-        return "local" if (ip.is_private or ip.is_loopback) else "remote"
+        # private ranges, loopback, and 100.64.0.0/10 (shared address space, used by Tailscale) are your network
+        return "local" if (ip.is_private or ip.is_loopback or ip in ipaddress.ip_network("100.64.0.0/10")) else "remote"
     except ValueError:
         return "remote"
 

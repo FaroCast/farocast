@@ -88,6 +88,7 @@ function StepModels({ onDone }: { onDone: () => void }) {
   const [strong, setStrong] = useState<Pick | null>(null);
   const [test, setTest] = useState<Record<string, { ok: boolean; reply?: string; error?: string; ms: number; where: string }>>({});
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [srv, setSrv] = useState<{ open: boolean; provider: string; url: string }>({ open: false, provider: "ollama", url: "" });
   const scan = async () => { setBusy(true); try { setProbe(await api<Probe>("/api/setup/probe")); } finally { setBusy(false); } };
   useEffect(() => { scan(); }, []);
   const options = useMemo(() => {
@@ -107,6 +108,13 @@ function StepModels({ onDone }: { onDone: () => void }) {
     setTest((t) => ({ ...t, [val(p)]: { ok: false, ms: 0, where: "", reply: "Asking..." } }));
     const r = await api<{ ok: boolean; reply?: string; error?: string; ms: number; where: string }>("/api/setup/test", { method: "POST", body: JSON.stringify(p) });
     setTest((t) => ({ ...t, [val(p)]: r }));
+  };
+  const saveServer = async () => {
+    try {
+      await api("/api/setup/server", { method: "POST", body: JSON.stringify({ provider: srv.provider, base_url: srv.url }) });
+      setSrv({ ...srv, open: false });
+      await scan();
+    } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
   };
   const saveKey = async () => {
     if (!keyFor) return;
@@ -144,7 +152,7 @@ function StepModels({ onDone }: { onDone: () => void }) {
         suggest ideas. A local model keeps every word on this computer; a hosted one is faster on a small laptop.</p>
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">On this computer</h3>
+          <h3 className="text-sm font-semibold">On this computer or your network</h3>
           <button className="text-xs text-sea hover:underline" onClick={scan} disabled={busy}>{busy ? "Looking..." : "Look again"}</button>
         </div>
         <ul className="divide-y divide-line rounded-lg border border-line bg-white">
@@ -161,6 +169,22 @@ function StepModels({ onDone }: { onDone: () => void }) {
             {probe.local.some((l) => l.found) ? <>A server is running but has no models yet. With Ollama, run </>
               : <>No local server found. Install <a className="text-sea underline" href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a>, run </>}
             <code className="rounded bg-ink/[0.06] px-1">ollama pull qwen3:8b</code>, then press Look again. Or add a key below.</p>
+        )}
+        {!srv.open ? (
+          <button className="mt-2 text-xs text-sea hover:underline" onClick={() => setSrv({ ...srv, open: true })}>
+            My model server runs on another computer</button>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select className={`${input} w-44`} value={srv.provider} onChange={(e) => setSrv({ ...srv, provider: e.target.value })}>
+              {(probe?.local || []).map((l) => <option key={l.provider} value={l.provider}>{l.label}</option>)}
+            </select>
+            <input className={`${input} max-w-xs font-mono`} placeholder={srv.provider === "ollama" ? "http://gpu-box.lan:11434" : "http://gpu-box.lan:8000"}
+              value={srv.url} onChange={(e) => setSrv({ ...srv, url: e.target.value })} />
+            <Button onClick={saveServer} disabled={!srv.url}>Use this server</Button>
+            <Button variant="quiet" onClick={() => setSrv({ ...srv, open: false })}>Cancel</Button>
+            <span className="w-full text-xs text-ink-muted">A computer on your home or office network, or on your Tailscale network,
+              still counts as local: your text does not go to a cloud provider.</span>
+          </div>
         )}
       </div>
       <div>

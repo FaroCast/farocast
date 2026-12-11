@@ -169,6 +169,28 @@ def probe():
     return {"local": local, "hosted": hosted}
 
 
+class Server(BaseModel):
+    provider: str
+    base_url: str
+
+
+@router.post("/api/setup/server")
+def set_server(body: Server):
+    """Where a model server runs when it is not on its usual local port (another computer on your network, say)."""
+    import urllib.parse
+    names = {n for n, _, _ in LOCAL_SERVERS}
+    if body.provider not in names:
+        raise HTTPException(400, f"provider must be one of {', '.join(sorted(names))}")
+    url = body.base_url.strip().rstrip("/")
+    u = urllib.parse.urlparse(url)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
+        raise HTTPException(400, "give the server address as http://host:port (no user name or password in it)")
+    if body.provider != "ollama" and not u.path.endswith("/v1"):
+        url += "/v1"  # OpenAI-compatible servers answer under /v1
+    _save({"llm": {"providers": {body.provider: {"base_url": url}}}})
+    return {"provider": body.provider, "base_url": url}
+
+
 class Key(BaseModel):
     name: str
     value: str
