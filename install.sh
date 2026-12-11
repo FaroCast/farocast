@@ -3,17 +3,18 @@
 #
 #   ./install.sh             Python packages (.venv), the Studio UI build
 #   ./install.sh --browser   also the browser worker (Node packages for the experimental browser mode)
+#   ./install.sh --desktop   also the desktop window (Electron) and an applications-menu launcher
 #   ./install.sh --check     report what is missing and change nothing
 #
 # Nothing is installed outside this folder except Farocast's data folder ($FAROCAST_HOME, default
 # ~/.local/share/farocast). No keys are asked for here: the setup wizard in Studio does that.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-venv="$repo/.venv"; browser=0; check=0
+venv="$repo/.venv"; browser=0; desktop=0; check=0
 for a in "$@"; do
   case "$a" in
-    --browser) browser=1 ;; --check) check=1 ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --browser) browser=1 ;; --desktop) desktop=1 ;; --check) check=1 ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option $a (see ./install.sh --help)" >&2; exit 2 ;;
   esac
 done
@@ -32,6 +33,9 @@ else need "Node 18 or newer (to build the UI once; https://nodejs.org)"; fi
 [ -f "$repo/ui/out/index.html" ] && ok "Studio UI built" || need "Studio UI build (ui/out)"
 if [ "$browser" = 1 ]; then
   [ -d "$repo/core/worker/node_modules" ] && ok "browser worker packages" || need "browser worker packages (core/worker)"
+fi
+if [ "$desktop" = 1 ]; then
+  [ -x "$repo/desktop/node_modules/.bin/electron" ] && ok "desktop window (Electron)" || need "desktop window packages (desktop)"
 fi
 if [ "$check" = 1 ]; then exit "$missing"; fi
 [ "$missing" = 0 ] && { echo; echo "Everything is installed. Start with: ./farocast start"; exit 0; }
@@ -56,5 +60,17 @@ if [ "$browser" = 1 ] && [ ! -d "$repo/core/worker/node_modules" ]; then
   run "installing browser worker packages" bash -c "cd '$repo/core/worker' && npm ci --no-audit --no-fund"
   ok "browser worker"
 fi
+if [ "$desktop" = 1 ]; then
+  if [ ! -x "$repo/desktop/node_modules/.bin/electron" ]; then
+    run "installing the desktop window (Electron, about 100 MB)" bash -c "cd '$repo/desktop' && npm ci --no-audit --no-fund"
+    ok "desktop window"
+  fi
+  "$venv/bin/python" "$repo/desktop/launcher.py" --install
+  sb="$repo/desktop/node_modules/electron/dist/chrome-sandbox"
+  if [ "$(uname)" = Linux ] && [ -f "$sb" ] && [ "$(stat -c %u "$sb")" != 0 ]; then
+    echo "  note: to run the window inside Chromium's sandbox, run once:"
+    echo "        sudo chown root:root '$sb' && sudo chmod 4755 '$sb'"
+  fi
+fi
 echo
-echo "Done. Start Farocast with:  ./farocast start"
+echo "Done. Start Farocast with:  ./farocast start    (or in its own window: ./farocast desktop)"

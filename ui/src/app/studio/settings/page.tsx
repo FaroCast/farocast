@@ -29,7 +29,7 @@ const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" |
   { id: "platforms", label: "Platforms", scope: "app", keys: ["platforms"], help: "For each platform, how Studio posts (your Chrome, the API, or you post it yourself), plus addresses and limits." },
   { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
   { id: "writing", label: "Writing", scope: "app", keys: ["derive", "briefs", "layout"], help: "What the Write page produces for each platform, research briefs, and how your folder maps to platforms." },
-  { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, and experimental features. The setup wizard is at /studio/welcome/." },
+  { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "desktop", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, the desktop window, and experimental features. The setup wizard is at /studio/welcome/." },
   { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "storage", "database"], help: "Which folder Studio works on, where media and backups go, and the database." },
 ];
 

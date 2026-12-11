@@ -71,6 +71,19 @@ Open the address it prints, `http://127.0.0.1:8765/studio/`. The setup wizard wa
 4. **Safety.** Quiet hours, daily caps and whether checks run on their own (they are off by default).
 5. **Notifications.** Desktop pop-ups for anything that runs without you, with a test.
 
+### Web or desktop, your choice
+
+Farocast is one local app with two front doors, and both can be open at once.
+
+| | Web | Desktop |
+|---|---|---|
+| Open with | `./farocast start`, then your browser | `./farocast desktop`, or Farocast in your applications menu |
+| Install | `./install.sh` | `./install.sh --desktop` (adds Electron and the menu launcher) |
+| Window | a browser tab | its own window and a tray icon |
+| When you close it | Farocast keeps running until `./farocast stop` | stops the Farocast it started, or stays in the tray with `desktop.keep_server_running: true` |
+
+Without Electron, `./farocast desktop` opens Studio in Chrome, Chromium, Edge or Brave in app mode instead.
+
 Your settings, keys, ledger and logs live in `~/.local/share/farocast` (set `FAROCAST_HOME` to move it). The code
 folder holds no personal data, so `git pull` and `./install.sh` update it safely.
 
@@ -129,7 +142,7 @@ Every place that sends text to a model shows a badge saying whether the text sta
 ## How it works
 
 ```
- your browser ──► Farocast API + UI (FastAPI, one port, 127.0.0.1)
+ your browser or the desktop window ──► Farocast API + UI (FastAPI, one port, 127.0.0.1)
                     │        │             │
                     │        │             └─► model servers (local) or providers (hosted)
                     │        └─► your Markdown folder, ledger (SQLite), activity log
@@ -144,6 +157,7 @@ worker only starts when a platform uses browser mode. More in [docs/architecture
 
 ```
 farocast start | stop | restart | status | open
+farocast desktop [--install | --uninstall]
 farocast logs [api|browser-worker]
 farocast activity [-f] [--now]
 farocast doctor
@@ -158,7 +172,7 @@ search for images. The full list is in [docs/privacy.md](docs/privacy.md).
 
 ## Roadmap
 
-Planned for the next releases: a Docker image, a `pipx` install, official APIs where platforms offer them to
+Planned for the next releases: packaged desktop builds (AppImage, dmg), a Docker image, a `pipx` install, official APIs where platforms offer them to
 individuals, a dark theme, and Windows support. Ideas and votes are welcome in
 [Discussions](https://github.com/FaroCast/farocast/discussions).
 

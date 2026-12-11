@@ -6,6 +6,7 @@
 #   farocast restart        stop, then start
 #   farocast status         what is running, where, and the data folder
 #   farocast open           open Studio in your web browser
+#   farocast desktop        open Studio in its own window (--install adds it to the applications menu)
 #   farocast logs [name]    follow a process log: api (default) or browser-worker
 #   farocast activity [-f]  what Farocast did and is doing (-f follows, --now shows the current task)
 #   farocast doctor         check the install, the settings, the model servers and the ports
@@ -71,6 +72,7 @@ case "$cmd" in
     done
     echo "  address: $url/studio/"
     echo "  data:    $HOME_DIR" ;;
+  desktop) exec "$py" "$repo/desktop/launcher.py" "$@" ;;
   open) xdg-open "$url/studio/" 2>/dev/null || open "$url/studio/" 2>/dev/null || echo "$url/studio/" ;;
   logs) tail -n 50 -f "$logs/${1:-api}.log" ;;
   activity) exec "$py" "$repo/core/cf-activity" "$@" ;;
@@ -97,6 +99,6 @@ PY
     done
     echo; alive api && echo "Farocast: running at $url/studio/" || echo "Farocast: stopped (farocast start)" ;;
   version|--version|-v) echo "farocast $version" ;;
-  help|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
 esac

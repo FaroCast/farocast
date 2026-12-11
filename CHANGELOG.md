@@ -10,6 +10,8 @@ The first public release.
 ### Added
 
 - **Setup wizard** in five steps: content folder or sample workspace, models, platforms, safety, notifications.
+- **Desktop window** (`farocast desktop`, Electron) beside the web version, with a tray icon and an
+  applications-menu launcher for Linux and macOS.
 - **Studio**, a local web app for projects, writing, compose, approvals, calendar, insights, comments, brainstorm,
   writer profile, images and logs.
 - **Model slots** (everyday, strong, vision, embeddings) with local servers found on their usual ports (Ollama,

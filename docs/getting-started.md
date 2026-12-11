@@ -64,3 +64,16 @@ farocast start
 ```
 
 Your settings, keys and history live in `~/.local/share/farocast` and are not touched by an update.
+
+## The desktop window
+
+`./install.sh --desktop` adds Electron (about 100 MB, inside the `desktop` folder) and puts Farocast in your
+applications menu (Linux) or `~/Applications` (macOS). `./farocast desktop` opens the window; it starts Farocast if
+it is not running yet and shows the same Studio as the browser, so you can use both.
+
+- Closing the window stops the Farocast it started. Set `desktop.keep_server_running: true` (Settings, Safety and
+  schedule) to keep Farocast in the tray instead, which scheduled posts need.
+- The window only shows Farocast's own local address. Links to anything else open in your usual browser.
+- On Ubuntu 24.04 and later, Electron's sandbox needs its helper owned by root. The installer prints the one
+  `sudo` command for that; until then the window runs without Chromium's sandbox.
+- `./farocast desktop --uninstall` removes the menu entry and icons. Your settings and posts stay.

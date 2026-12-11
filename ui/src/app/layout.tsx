@@ -16,6 +16,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "Farocast",
   description: "Plan, check, approve and track your writing on every platform, from your own computer.",
+  icons: { icon: "/favicon.png" },
 };
 
 export default function RootLayout({

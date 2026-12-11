@@ -521,6 +521,10 @@ setup:
   completed: false
   owner_name: ""
 
+# The desktop window (farocast desktop). Scheduled posts only go out while Farocast runs.
+desktop:
+  keep_server_running: false   # true: closing the window leaves the server running in the background
+
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome
