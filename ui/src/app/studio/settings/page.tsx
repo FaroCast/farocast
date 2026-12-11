@@ -1,0 +1,528 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { api } from "@/studio/api";
+import { Button, Notice, PageHeader, useApi, WhereBadge } from "@/studio/ui";
+import RulesEditor from "@/studio/RulesEditor";
+
+type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
+type Obj = { [k: string]: Json };
+type Settings = { app: Obj; workspace: Obj; models: Obj; files: { defaults: string; local: string } };
+type Secret = {
+  name: string; label: string; used_in: string[]; set: boolean; masked: string;
+  stored_in?: "secrets" | "legacy_env" | "environment" | null;
+};
+const STORED_IN: Record<string, string> = {
+  secrets: "in Farocast's key file",
+  legacy_env: "in the old .env file; save it here to move it",
+  environment: "set in the environment Studio was started from",
+};
+type Available = Record<string, { models: string[]; error: string | null }>;
+type Choices = Record<string, Record<string, string>>;
+
+const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" | "keys" | "rules"; keys?: string[]; help: string }[] = [
+  { id: "rules", label: "Writing rules", scope: "rules", help: "How the agents write and what they check: tone, dos and don'ts and platform formats as plain text, and the automatic checks (banned words, limits, links)." },
+  { id: "keys", label: "Keys", scope: "keys", help: "API keys and the Playwright extension token. They live in Farocast's own key file, secrets.env in its data folder ($FAROCAST_HOME, normally ~/.local/share/farocast), outside the code and never in the settings files, and are shown masked." },
+  { id: "workspace", label: "Workspace", scope: "workspace", help: "Your accounts, publications, day-0 set and where things live in your content folder. Saved to the folder's .farocast/workspace.yaml." },
+  { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached. Pick from what each server offers, or type a name." },
+  { id: "models", label: "Model servers", scope: "app", keys: ["llm"], help: "Where each model server or provider lives. Keys are set under Keys." },
+  { id: "platforms", label: "Platforms", scope: "app", keys: ["platforms"], help: "For each platform, how Studio posts (your Chrome, the API, or you post it yourself), plus addresses and limits." },
+  { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
+  { id: "writing", label: "Writing", scope: "app", keys: ["derive", "briefs", "layout"], help: "What the Write page produces for each platform, research briefs, and how your folder maps to platforms." },
+  { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, and experimental features. The setup wizard is at /studio/welcome/." },
+  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "storage", "database"], help: "Which folder Studio works on, where media and backups go, and the database." },
+];
+
+const isObj = (v: Json): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
+const isSecret = (v: Json) => isObj(v) && "set" in v && "env" in v;
+// setting keys as words, with the usual abbreviations in capitals ("api_port" reads "API port")
+const ABBR = new Set(["api", "ui", "url", "urls", "llm", "id", "pdf", "rss", "cdp", "ssl", "db", "sql", "http", "https", "ms", "px", "utc"]);
+const human = (k: string) => k.split("_").map((w, i) => (ABBR.has(w.toLowerCase()) ? w.toUpperCase() : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
+const TIMEZONES: string[] = (() => {
+  try { return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone"); }
+  catch { return ["UTC", "Europe/London", "America/New_York", "Asia/Kolkata"]; }
+})();
+
+function setPath(o: Obj, path: string[], value: Json) {
+  let cur = o;
+  path.slice(0, -1).forEach((p) => { if (!isObj(cur[p])) cur[p] = {}; cur = cur[p] as Obj; });
+  cur[path[path.length - 1]] = value;
+}
+
+const inputCls = (changed: boolean) =>
+  `rounded-md border bg-white px-2 py-1 text-sm focus:border-sea focus:outline-none ${changed ? "border-signal-wait" : "border-line"}`;
+
+/** A drop-down of known values that still accepts anything typed in ("Other, type it"). */
+function Choice({ id, value, options, onChange, changed }:
+  { id: string; value: string; options: Record<string, string>; onChange: (v: string) => void; changed: boolean }) {
+  const known = value === "" || value in options;
+  const [typing, setTyping] = useState(!known);
+  if (typing) {
+    return (
+      <span className="flex gap-2">
+        <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls(changed)} min-w-0 flex-1`} />
+        <button type="button" className="text-xs text-sea hover:underline" onClick={() => setTyping(false)}>Pick from list</button>
+      </span>
+    );
+  }
+  return (
+    <select id={id} value={value} className={`${inputCls(changed)} max-w-md`}
+      onChange={(e) => (e.target.value === "__other" ? setTyping(true) : onChange(e.target.value))}>
+      {value === "" && <option value="">Choose</option>}
+      {Object.entries(options).map(([k, label]) => <option key={k} value={k}>{label === k ? k : `${label} (${k})`}</option>)}
+      <option value="__other">Other, type it</option>
+    </select>
+  );
+}
+
+/** A key inside a settings group: a masked box, the eye shows it, typing a new value and Save stores it in the key file. */
+function SecretField({ name, env, set }: { name: string; env: string | null; set: boolean }) {
+  const [val, setVal] = useState("");
+  const [see, setSee] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [isSet, setIsSet] = useState(set);
+  const id = `secret-${env || name}`;
+  const toggle = async () => {
+    if (!see && isSet && !loaded && env) {
+      try { setVal((await api<{ value: string }>(`/api/secrets/${env}`)).value); setLoaded(true); }
+      catch (e) { setMsg({ kind: "error", text: (e as Error).message }); return; }
+    }
+    setSee(!see);
+  };
+  const save = async () => {
+    if (!env || !val.trim()) return;
+    setBusy(true);
+    try { await api(`/api/secrets/${env}`, { method: "PUT", body: JSON.stringify({ value: val.trim() }) }); setIsSet(true); setLoaded(true); setMsg({ kind: "ok", text: "Saved" }); }
+    catch (e) { setMsg({ kind: "error", text: (e as Error).message }); } finally { setBusy(false); }
+  };
+  const dirty = val.trim() !== "" && !(loaded && !msg);
+  return (
+    <div className="grid grid-cols-1 items-center gap-1 py-1.5 text-sm sm:grid-cols-[14rem_1fr] sm:gap-4">
+      <label htmlFor={id} className="text-ink-soft">{name}</label>
+      <span className="flex max-w-md items-center gap-2">
+        <span className="relative flex min-w-0 flex-1">
+          <input id={id} type={see ? "text" : "password"} autoComplete="off" value={val}
+            onChange={(e) => { setVal(e.target.value); setLoaded(false); setMsg(null); }}
+            placeholder={isSet ? "••••••••••••" : "Not set"} disabled={!env}
+            className="w-full rounded-md border border-line bg-white px-2 py-1.5 pr-9 font-mono text-sm focus:border-sea focus:outline-none" />
+          <button type="button" onClick={toggle} disabled={!env || (!isSet && !val)} className="absolute right-1.5 top-1.5 text-ink-soft hover:text-ink disabled:opacity-30"
+            aria-label={see ? `Hide ${name}` : `Show ${name}`} title={see ? "Hide" : "Show"}><EyeIcon open={see} /></button>
+        </span>
+        {dirty && <Button onClick={save} disabled={busy}>Save</Button>}
+        {msg && <span className={msg.kind === "ok" ? "text-xs text-signal-live" : "text-xs text-signal-fail"}>{msg.text}</span>}
+      </span>
+    </div>
+  );
+}
+
+function Field({ path, value, edits, onEdit, choices }:
+  { path: string[]; value: Json; edits: Record<string, Json>; onEdit: (p: string[], v: Json) => void; choices: Choices }) {
+  const id = path.join(".");
+  const key = path[path.length - 1];
+  const v = id in edits ? edits[id] : value;
+  const name = human(key);
+  const changed = id in edits;
+  if (isSecret(value)) {
+    const s = value as { env: string | null; set: boolean };
+    return <SecretField name={name} env={s.env} set={s.set} />;
+  }
+  if (isObj(value)) {
+    return (
+      <fieldset data-setting={id} className="mt-3 border-l-2 border-line pl-4">
+        <legend className="text-sm font-semibold text-ink">{name}</legend>
+        {Object.entries(value).map(([k, c]) => <Field key={k} path={[...path, k]} value={c} edits={edits} onEdit={onEdit} choices={choices} />)}
+      </fieldset>
+    );
+  }
+  const opts = key === "timezone" ? Object.fromEntries(TIMEZONES.map((t) => [t, t])) : choices[key];
+  return (
+    <div data-setting={id} className="grid grid-cols-1 items-center gap-1 rounded py-1.5 transition-colors sm:grid-cols-[14rem_1fr] sm:gap-4">
+      <label htmlFor={id} className="text-sm text-ink-soft">{name}</label>
+      {typeof value === "boolean" ? (
+        <input id={id} type="checkbox" checked={!!v} onChange={(e) => onEdit(path, e.target.checked)} className="h-4 w-4 accent-sea" />
+      ) : typeof value === "number" ? (
+        <input id={id} type="number" value={v as number} onChange={(e) => onEdit(path, Number(e.target.value))} className={`${inputCls(changed)} w-40 tabular-nums`} />
+      ) : opts && (typeof value === "string" || value === null) ? (
+        <Choice id={id} value={(v as string) ?? ""} options={opts} onChange={(x) => onEdit(path, x)} changed={changed} />
+      ) : Array.isArray(value) && value.every((x) => typeof x !== "object") ? (
+        <input id={id} value={(v as Json[]).join(", ")} onChange={(e) => onEdit(path, e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} className={inputCls(changed)} />
+      ) : Array.isArray(value) ? (
+        <code className="text-xs text-ink-muted">{JSON.stringify(value)}</code>
+      ) : (
+        <input id={id} value={(v as string) ?? ""} onChange={(e) => onEdit(path, e.target.value)} className={inputCls(changed)} />
+      )}
+    </div>
+  );
+}
+
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {!open && <path d="M4 4l16 16" />}
+    </svg>
+  );
+}
+
+function KeyRow({ s, onSaved }: { s: Secret; onSaved: (note: string) => void }) {
+  const [shown, setShown] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState("");
+  const [seeNew, setSeeNew] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false); // second click needed to remove a key
+  const reveal = async () => {
+    if (shown !== null) { setShown(null); return; }
+    try { setShown((await api<{ value: string }>(`/api/secrets/${s.name}`)).value); } catch (e) { setErr((e as Error).message); }
+  };
+  const save = async () => {
+    try {
+      const r = await api<{ note: string }>(`/api/secrets/${s.name}`, { method: "PUT", body: JSON.stringify({ value: val }) });
+      setEditing(false); setVal(""); setShown(null); setErr(null); onSaved(`${s.label} saved. ${r.note}`);
+    } catch (e) { setErr((e as Error).message); }
+  };
+  const clear = async () => {
+    setAsking(false);
+    try {
+      const r = await api<{ note?: string }>(`/api/secrets/${s.name}`, { method: "DELETE" });
+      setShown(null); onSaved(r.note || `${s.label} removed.`);
+    } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <li className="space-y-2 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="min-w-[16rem] flex-1">
+          <p className="text-sm font-medium">{s.label}</p>
+          <p className="text-xs text-ink-muted">{s.name}{s.used_in.length ? `, used by ${s.used_in.join(", ")}` : ""}{s.set && s.stored_in ? `, ${STORED_IN[s.stored_in]}` : ""}</p>
+        </div>
+        {s.set ? (
+          <span className="flex items-center gap-2">
+            <code className="max-w-[22rem] truncate rounded bg-paper px-2 py-1 text-xs">{shown ?? s.masked}</code>
+            <button type="button" onClick={reveal} className="rounded p-1 text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
+              aria-label={shown !== null ? `Hide ${s.label}` : `Show ${s.label}`} title={shown !== null ? "Hide" : "Show"}>
+              <EyeIcon open={shown !== null} />
+            </button>
+          </span>
+        ) : <span className="text-sm text-[#8a5d00]">Not set</span>}
+        <div className="flex gap-2">
+          {!editing && <Button variant="quiet" onClick={() => setEditing(true)}>{s.set ? "Replace" : "Add"}</Button>}
+          {s.set && !editing && !asking && <Button variant="danger" onClick={() => setAsking(true)}>Remove</Button>}
+          {asking && (
+            <span className="flex items-center gap-2 text-sm">
+              <span className="text-ink-soft">Remove it from the key file?</span>
+              <Button variant="danger" onClick={clear}>Remove {s.label}</Button>
+              <Button variant="quiet" onClick={() => setAsking(false)}>Keep it</Button>
+            </span>
+          )}
+        </div>
+      </div>
+      {editing && (
+        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`k-${s.name}`} className="sr-only">New value for {s.label}</label>
+          <span className="relative flex min-w-[18rem] flex-1">
+            <input id={`k-${s.name}`} type={seeNew ? "text" : "password"} autoComplete="off" value={val} autoFocus
+              onChange={(e) => setVal(e.target.value)} placeholder="Paste the key"
+              className="w-full rounded-md border border-line bg-white px-2 py-1.5 pr-9 font-mono text-sm focus:border-sea focus:outline-none" />
+            <button type="button" onClick={() => setSeeNew((x) => !x)} className="absolute right-1.5 top-1.5 text-ink-soft hover:text-ink"
+              aria-label={seeNew ? "Hide what I typed" : "Show what I typed"}><EyeIcon open={seeNew} /></button>
+          </span>
+          <Button type="submit" disabled={!val.trim()}>Save key</Button>
+          <Button type="button" variant="quiet" onClick={() => { setEditing(false); setVal(""); }}>Cancel</Button>
+        </form>
+      )}
+      {err && <Notice kind="error">{err}</Notice>}
+    </li>
+  );
+}
+
+function Keys() {
+  const { data, reload } = useApi<Secret[]>("/api/secrets");
+  const [note, setNote] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const extra = newName && !data?.some((x) => x.name === newName)
+    ? [{ name: newName, label: newName, used_in: [], set: false, masked: "" }] : [];
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {[...(data || []), ...extra].map((s) => <KeyRow key={s.name} s={s} onSaved={(n) => { setNote(n); reload(); }} />)}
+      </ul>
+      <form onSubmit={(e) => { e.preventDefault(); }} className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <label htmlFor="newkey" className="text-sm text-ink-soft">Another key</label>
+        <input id="newkey" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))}
+          placeholder="NAME_OF_KEY" className="rounded-md border border-line px-2 py-1 font-mono text-sm" />
+        <span className="text-xs text-ink-muted">Then use it in any setting as {"${NAME_OF_KEY}"}.</span>
+      </form>
+      <ShellKeys />
+      {note && <div className="mt-3"><Notice kind="ok">{note}</Notice></div>}
+    </>
+  );
+}
+
+/** Keys exported in the shell (for example in ~/.bashrc) are refused for paid image calls unless this is on. */
+function ShellKeys() {
+  const { data, reload } = useApi<{ allow_shell_keys: boolean; providers: { label: string; shell_key: string | null }[] }>("/api/images/providers");
+  const [err, setErr] = useState<string | null>(null);
+  if (!data) return null;
+  const from = data.providers.filter((p) => p.shell_key);
+  const set = async (on: boolean) => {
+    setErr(null);
+    try { await api("/api/settings", { method: "PUT", body: JSON.stringify({ app: { images: { allow_shell_keys: on } } }) }); reload(); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5 accent-sea" checked={data.allow_shell_keys} onChange={(e) => set(e.target.checked)} />
+        <span>Use keys exported in my shell for image providers
+          <span className="block text-xs text-ink-muted">
+            {from.length ? `From your shell now: ${from.map((p) => `${p.shell_key} (${p.label})`).join(", ")}.` : "No image key comes from your shell right now."}
+            {" "}Off by default; turn it on when the key in your shell is one of your own accounts.
+          </span>
+        </span>
+      </label>
+      {err && <div className="mt-2"><Notice kind="error">{err}</Notice></div>}
+    </div>
+  );
+}
+
+function ModelPick({ id, spec, onChange, avail, providers }:
+  { id: string; spec: { provider: string; model: string }; onChange: (s: { provider: string; model: string }) => void; avail: Available; providers: Record<string, string> }) {
+  const list = avail[spec.provider]?.models || [];
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <select aria-label={`${id} provider`} value={spec.provider} onChange={(e) => onChange({ ...spec, provider: e.target.value })}
+        className="rounded-md border border-line bg-white px-2 py-1 text-sm">
+        {Object.entries(providers).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+      <input aria-label={`${id} model`} list={`models-${spec.provider}`} value={spec.model} onChange={(e) => onChange({ ...spec, model: e.target.value })}
+        className="w-72 rounded-md border border-line bg-white px-2 py-1 font-mono text-[13px]" placeholder="model name" />
+      {avail[spec.provider]?.error && <span className="text-xs text-[#8a5d00]" title={avail[spec.provider].error || ""}>server not reachable</span>}
+      {!avail[spec.provider]?.error && list.length > 0 && !list.includes(spec.model) && <span className="text-xs text-[#8a5d00]">not on that server</span>}
+    </span>
+  );
+}
+
+type Pick2 = { provider: string; model: string; options?: Obj };
+type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown };
+const SLOTS: [string, string][] = [["everyday", "Everyday: checks, short posts, replies"], ["strong", "Strong: long drafts, weekly analysis"],
+  ["vision", "Vision: reading screenshots (browser mode)"], ["embeddings", "Embeddings: searching your archive by meaning"]];
+
+function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => void; choices: Choices }) {
+  const avail = useApi<Available>("/api/models/available");
+  const privacy = useApi<{ slots: Record<string, { where: string } | null> }>("/api/models/privacy");
+  const src = { slots: (models.slots || {}) as unknown as Record<string, Pick2 | null>, jobs: (models.jobs || {}) as unknown as Record<string, JobSpec> };
+  const [edit, setEdit] = useState(src);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  useEffect(() => { setEdit(JSON.parse(JSON.stringify(src))); }, [models]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = JSON.stringify(edit) !== JSON.stringify(src);
+  const providers = choices.provider || {};
+  const first = Object.keys(providers)[0] || "ollama";
+  const save = async () => {
+    try {
+      const slots = Object.fromEntries(Object.entries(edit.slots).map(([k, v]) => [k, v && v.model ? v : null]));
+      const r = await api<{ saved: string[] }>("/api/models", { method: "PUT", body: JSON.stringify({ models: { slots, jobs: edit.jobs } }) });
+      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(", ")}, with a backup.` }); onSaved(); privacy.reload();
+    } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
+  };
+  const setSlot = (k: string, v: Pick2 | null) => setEdit((e) => ({ ...e, slots: { ...e.slots, [k]: v } }));
+  const setJob = (k: string, v: JobSpec) => setEdit((e) => ({ ...e, jobs: { ...e.jobs, [k]: v } }));
+  return (
+    <>
+      {Object.entries(avail.data || {}).map(([p, a]) => (
+        <datalist key={p} id={`models-${p}`}>{a.models.map((m) => <option key={m} value={m} />)}</datalist>
+      ))}
+      <p className="mb-3 text-xs text-ink-muted">
+        {avail.loading ? "Asking each server which models it has..." : Object.entries(avail.data || {})
+          .map(([p, a]) => `${providers[p] || p}: ${a.error ? "not reachable" : `${a.models.length} models`}`).join("; ")}
+      </p>
+      <h3 className="mb-1 text-sm font-semibold">Your models</h3>
+      <p className="mb-2 text-xs text-ink-muted">Choose these once; every job below uses one of them unless you give it its own model.</p>
+      <ul className="mb-6 divide-y divide-line">
+        {SLOTS.map(([k, label]) => {
+          const v = edit.slots[k];
+          return (
+            <li key={k} className="grid gap-2 py-3 lg:grid-cols-[16rem_1fr]">
+              <span className="text-sm font-medium">{label}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                {v ? <>
+                  <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers}
+                    onChange={(x) => setSlot(k, { ...v, ...x })} />
+                  <WhereBadge where={privacy.data?.slots?.[k]?.where} />
+                  <button className="text-xs text-signal-fail hover:underline" onClick={() => setSlot(k, null)}>Clear</button>
+                </> : <button className="text-sm text-sea hover:underline" onClick={() => setSlot(k, { provider: first, model: "" })}>Choose a model</button>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <h3 className="mb-1 text-sm font-semibold">Jobs</h3>
+      <ul className="divide-y divide-line">
+        {Object.entries(edit.jobs).map(([job, s]) => {
+          const mode = s.slot || "custom";
+          return (
+            <li key={job} className="grid gap-2 py-3 lg:grid-cols-[16rem_1fr]">
+              <span className="text-sm font-medium">{human(job)}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <select aria-label={`${job} model`} value={mode} className="rounded-md border border-line bg-white px-2 py-1 text-sm"
+                  onChange={(e) => setJob(job, e.target.value === "custom"
+                    ? { provider: edit.slots.everyday?.provider || first, model: edit.slots.everyday?.model || "", options: s.options }
+                    : { slot: e.target.value, options: s.options, fallback: s.fallback })}>
+                  {SLOTS.map(([k]) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)} model</option>)}
+                  <option value="custom">A model of its own</option>
+                </select>
+                {mode === "custom" && (
+                  <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers}
+                    onChange={(x) => setJob(job, { ...s, ...x })} />
+                )}
+                {mode !== "custom" && !edit.slots[mode]?.model && <span className="text-xs text-[#8a5d00]">that model is not chosen yet</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
+        <Button onClick={save} disabled={!dirty}>Save changes</Button>
+        <Button variant="quiet" onClick={() => setEdit(JSON.parse(JSON.stringify(src)))} disabled={!dirty}>Discard</Button>
+      </div>
+      {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
+    </>
+  );
+}
+
+export default function SettingsPage() {
+  const { data, error, reload } = useApi<Settings>("/api/settings");
+  const ch = useApi<{ choices: Choices }>("/api/settings/choices");
+  const choices = ch.data?.choices || {};
+  const [tab, setTab] = useState("keys");
+  // ?tab=rules (and the old /studio/rules link) opens a section directly
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("tab");
+    if (want && TABS.some((x) => x.id === want)) setTab(want);
+  }, []);
+  const [edits, setEdits] = useState<Record<string, Json>>({});
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const t = TABS.find((x) => x.id === tab)!;
+  const source: Obj = useMemo(() => {
+    if (!data) return {};
+    if (t.scope === "workspace") return data.workspace;
+    if (t.scope === "models" || t.scope === "keys" || t.scope === "rules") return {};
+    return Object.fromEntries((t.keys || []).map((k) => [k, data.app[k]]).filter(([, v]) => v !== undefined));
+  }, [data, t]);
+
+  async function save() {
+    const patch: Obj = {};
+    Object.entries(edits).forEach(([p, v]) => setPath(patch, p.split("."), v));
+    try {
+      const r = await api<{ saved: string[] }>("/api/settings", { method: "PUT", body: JSON.stringify({ [t.scope]: patch }) });
+      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(" and ")}. The previous file was kept as a backup.` });
+      setEdits({}); reload();
+      return true;
+    } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); return false; }
+  }
+
+  const n = Object.keys(edits).length;
+  const [leaving, setLeaving] = useState<string | null>(null); // a section picked while changes are unsaved
+  const [q, setQ] = useState("");
+  const [goTo, setGoTo] = useState<string | null>(null);
+
+  // Every setting, with its section, so one can be found by name or path.
+  const index = useMemo(() => {
+    if (!data) return [] as { tab: string; label: string; path: string }[];
+    const out: { tab: string; label: string; path: string }[] = [];
+    const walk = (tabId: string, label: string, o: Json, path: string[]) => {
+      if (isObj(o) && !isSecret(o)) Object.entries(o).forEach(([k, v]) => walk(tabId, label, v, [...path, k]));
+      else out.push({ tab: tabId, label, path: path.join(".") });
+    };
+    TABS.forEach((x) => {
+      if (x.scope === "workspace") walk(x.id, x.label, data.workspace, []);
+      else if (x.scope === "app") (x.keys || []).forEach((k) => data.app[k] !== undefined && walk(x.id, x.label, data.app[k], [k]));
+    });
+    return out;
+  }, [data]);
+  const found = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return index.filter((x) => words.every((w) => x.path.toLowerCase().replace(/_/g, " ").includes(w) || x.path.toLowerCase().includes(w))).slice(0, 30);
+  }, [q, index]);
+
+  const switchTo = (id: string, target?: string) => {
+    if (id !== tab && n) { setLeaving(id); setGoTo(target || null); return; }
+    setTab(id); setMsg(null); setGoTo(target || null);
+  };
+  // after a search pick, bring the field into view and mark it for a moment
+  useEffect(() => {
+    if (!goTo) return;
+    const el = document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(goTo)}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.add("bg-sea-tint");
+    el.querySelector<HTMLElement>("input,select,button")?.focus({ preventScroll: true });
+    const t2 = setTimeout(() => el.classList.remove("bg-sea-tint"), 1800);
+    setGoTo(null);
+    return () => clearTimeout(t2);
+  }, [goTo, tab, source]);
+  return (
+    <>
+      <PageHeader title="Settings" lead="Every value Studio uses lives in your settings files. Change it here and it is saved there, with a backup." />
+      {error && <Notice kind="error">{error}</Notice>}
+      <div className="grid gap-8 md:grid-cols-[13rem_1fr]">
+        <nav aria-label="Settings sections" className="flex flex-col gap-0.5">
+          <div className="relative mb-3">
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a setting"
+              aria-label="Find a setting" className="w-full rounded-md border border-line bg-white px-3 py-1.5 text-sm" />
+            {q && (
+              <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-md border border-line bg-white py-1 shadow-lg md:w-[26rem]">
+                {found.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">No setting matches. Keys are under Keys, models under Model per job.</li>}
+                {found.map((x) => (
+                  <li key={x.tab + x.path}>
+                    <button onClick={() => { setQ(""); switchTo(x.tab, x.path); }} className="block w-full px-3 py-1.5 text-left hover:bg-paper">
+                      <span className="block text-sm text-ink">{human(x.path.split(".").pop() || x.path)}</span>
+                      <span className="block truncate text-xs text-ink-muted">{x.label}, {x.path}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {TABS.map((x) => (
+            <button key={x.id} onClick={() => switchTo(x.id)}
+              aria-current={tab === x.id ? "page" : undefined}
+              className={`rounded-md px-3 py-1.5 text-left text-sm ${tab === x.id ? "bg-white font-medium text-ink shadow-[inset_2px_0_0_#0E7470]" : "text-ink-soft hover:text-ink"}`}>{x.label}</button>
+          ))}
+          {data && <p className="mt-4 px-3 text-xs text-ink-muted">Your file: {data.files.local}</p>}
+        </nav>
+        <section className="min-w-0 rounded-lg border border-line bg-white p-5">
+          {leaving && (
+            <div role="alertdialog" aria-label="Unsaved changes" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-signal-wait/50 bg-[#FFF8E8] px-3 py-2 text-sm">
+              <span className="text-[#8a5d00]">{n} unsaved change{n > 1 ? "s" : ""} in {t.label}.</span>
+              <Button onClick={async () => { const to = leaving; setLeaving(null); if (await save()) setTab(to); }}>Save and go on</Button>
+              <Button variant="quiet" onClick={() => { const to = leaving; setLeaving(null); setEdits({}); setTab(to); setMsg(null); }}>Discard them</Button>
+              <Button variant="quiet" onClick={() => { setLeaving(null); setGoTo(null); }}>Stay here</Button>
+            </div>
+          )}
+          <p className="mb-2 max-w-[68ch] text-sm text-ink-muted">{t.help}</p>
+          {t.scope === "keys" && <Keys />}
+          {t.scope === "rules" && <RulesEditor />}
+          {t.scope === "models" && data && <Routing models={data.models} onSaved={reload} choices={choices} />}
+          {(t.scope === "app" || t.scope === "workspace") && (
+            <>
+              {Object.entries(source).map(([k, v]) => (
+                <Field key={k} path={[k]} value={v} edits={edits} choices={choices}
+                  onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />
+              ))}
+              <div className={`mt-6 flex items-center gap-3 border-t border-line pt-4 ${n ? "sticky bottom-0 -mx-5 -mb-5 rounded-b-lg bg-white px-5 pb-4 shadow-[0_-6px_12px_-10px_rgba(19,36,58,0.35)]" : ""}`}>
+                <Button onClick={save} disabled={!n}>Save changes</Button>
+                <Button variant="quiet" onClick={() => setEdits({})} disabled={!n}>Discard</Button>
+                <span className="text-xs text-ink-muted">{n ? `${n} unsaved change${n > 1 ? "s" : ""}` : "No changes"}</span>
+              </div>
+              {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,22 @@
+# Python packages Farocast Studio needs on this machine: the Studio API (core/studio_api), the local agents
+# (core/agent) and the shared modules they import (shared/cf_config, db, llm_providers, content_lint, rulefiles).
+# install.sh puts these into the repo-root .venv; ./farocast uses that .venv.
+# A Postgres ledger (database.url = postgresql://...) also needs psycopg[binary]; the default SQLite ledger does not.
+
+# Studio API
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.5
+python-multipart>=0.0.9  # media uploads (File, Form)
+
+# Settings and the publishing ledger (SQLite by default; tables are created at startup)
+pyyaml>=6.0
+sqlalchemy[asyncio]>=2.0,<2.1
+
+# Model providers (shared/llm_providers imports all three); same major-version bounds as shared/pyproject.toml
+openai>=1.40,<2.0
+anthropic>=0.34,<1.0
+google-genai>=0.8,<1.0
+
+# Images (media uploads, carousel slides)
+pillow>=10.0

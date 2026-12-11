@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# farocast: start, stop and check Farocast on this computer.
+#
+#   farocast start          start Farocast and print its address (the browser worker too, when a platform uses it)
+#   farocast stop           stop everything Farocast started
+#   farocast restart        stop, then start
+#   farocast status         what is running, where, and the data folder
+#   farocast open           open Studio in your web browser
+#   farocast logs [name]    follow a process log: api (default) or browser-worker
+#   farocast activity [-f]  what Farocast did and is doing (-f follows, --now shows the current task)
+#   farocast doctor         check the install, the settings, the model servers and the ports
+#   farocast build-ui       rebuild the Studio UI after changing its code
+#   farocast version
+set -euo pipefail
+repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+py=python3; [ -f "$repo/.venv/.farocast-ready" ] && py="$repo/.venv/bin/python"
+version="$(cat "$repo/VERSION")"
+
+settings() { # host port home browser_needed
+  (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" -c "
+import os, cf_config as c
+s = c.load(); st = s['studio']
+browser = any(p.get('enabled') and p.get('method') == 'browser' for p in (s.get('platforms') or {}).values())
+print(st['api_host'], st['api_port'], c.cf_home(), int(browser))")
+}
+read -r HOST PORT HOME_DIR BROWSER < <(settings)
+logs="$HOME_DIR/logs"; mkdir -p "$logs"
+url="http://$HOST:$PORT"
+alive() { [ -f "$logs/$1.pid" ] && kill -0 "$(cat "$logs/$1.pid")" 2>/dev/null; }
+launch() { # name dir command...
+  local name="$1" dir="$2"; shift 2
+  if alive "$name"; then echo "  $name is already running"; return; fi
+  # The process writes its own pid (setsid may fork, so $! would be the wrong one), then becomes the command.
+  rm -f "$logs/$name.pid"
+  (cd "$dir" || exit 1; exec setsid bash -c 'echo $$ > "$0"; exec "$@"' "$logs/$name.pid" "$@" > "$logs/$name.log" 2>&1 < /dev/null) &
+  disown 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$logs/$name.pid" ] && break; sleep 0.1; done
+  echo "  $name started"
+}
+halt() {
+  local f="$logs/$1.pid"
+  if alive "$1"; then
+    local pg; pg="$(ps -o pgid= "$(cat "$f")" | tr -d ' ')"
+    kill -- "-$pg" 2>/dev/null || kill "$(cat "$f")"; echo "  $1 stopped"
+  fi
+  rm -f "$f"
+}
+wait_api() { for _ in $(seq 1 40); do curl -fsS "$url/api/health" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  start)
+    [ -f "$repo/.venv/.farocast-ready" ] || { echo "Farocast is not installed yet. Run ./install.sh first."; exit 1; }
+    [ -f "$repo/ui/out/index.html" ] || echo "  note: the UI is not built (run: farocast build-ui); the API starts anyway"
+    if ! alive api && curl -fsS -m 2 "$url/api/health" >/dev/null 2>&1; then
+      echo "Something already answers on $url. Stop it, or set studio.api_port in $HOME_DIR/config.yaml."; exit 1
+    fi
+    launch api "$repo/core" "$py" -m uvicorn studio_api.app:app --host "$HOST" --port "$PORT"
+    if [ "$BROWSER" = 1 ] || [ "${1:-}" = "--browser" ]; then
+      if [ -d "$repo/core/worker/node_modules" ]; then launch browser-worker "$repo/core/worker" node worker.mjs
+      else echo "  browser mode is on for a platform, but the worker is not installed: ./install.sh --browser"; fi
+    fi
+    if wait_api; then echo; echo "Farocast $version is running: $url/studio/"
+    else echo "The API did not answer within 20 s. See: farocast logs api"; exit 1; fi ;;
+  stop) halt browser-worker; halt api ;;
+  restart) "$0" stop; "$0" start "$@" ;;
+  status)
+    echo "Farocast $version"
+    for n in api browser-worker; do
+      if alive "$n"; then echo "  $n: running (pid $(cat "$logs/$n.pid"))"; else echo "  $n: stopped"; fi
+    done
+    echo "  address: $url/studio/"
+    echo "  data:    $HOME_DIR" ;;
+  open) xdg-open "$url/studio/" 2>/dev/null || open "$url/studio/" 2>/dev/null || echo "$url/studio/" ;;
+  logs) tail -n 50 -f "$logs/${1:-api}.log" ;;
+  activity) exec "$py" "$repo/core/cf-activity" "$@" ;;
+  build-ui) (cd "$repo/ui" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npx next build) && echo "UI built; reload the page." ;;
+  doctor)
+    "$repo/install.sh" --check || true
+    echo; echo "Settings and models"
+    (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" - <<'PY'
+import cf_config as c
+from agent.runtime import _routing, where
+s = c.load()
+ws = (s.get("workspace") or {}).get("root") or "(not set: open Studio to run the setup wizard)"
+print(f"  workspace: {ws}")
+r = _routing(s)
+for job, spec in r["jobs"].items():
+    print(f"  {job:18} {spec['provider'] + ':' + spec['model'] + '  (' + where(spec['provider'], s) + ')' if spec else 'not chosen'}")
+on = [p for p, pc in (s.get("platforms") or {}).items() if pc.get("enabled")]
+print(f"  platforms: {', '.join(on) or 'none turned on'}")
+PY
+    ) || echo "  could not read the settings (run ./install.sh)"
+    echo; echo "Model servers on their usual ports"
+    for p in "Ollama 11434 /api/tags" "LM-Studio 1234 /v1/models" "llama.cpp 8080 /v1/models" "vLLM 8000 /v1/models"; do
+      set -- $p; curl -fsS -m 2 "http://127.0.0.1:$2$3" >/dev/null 2>&1 && echo "  $1: answering on $2" || echo "  $1: not running on $2"
+    done
+    echo; alive api && echo "Farocast: running at $url/studio/" || echo "Farocast: stopped (farocast start)" ;;
+  version|--version|-v) echo "farocast $version" ;;
+  help|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
+esac

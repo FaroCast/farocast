@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py310"
+exclude = ["ui", ".venv", "core/worker"]
+
+[lint]
+# Real faults only for now: syntax errors, undefined names, unused imports and variables.
+select = ["E9", "F63", "F7", "F82", "F401", "F841"]

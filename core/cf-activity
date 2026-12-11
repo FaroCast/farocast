@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""What Farocast is doing, in a terminal.
+
+  cf-activity            the last 40 events (scheduled checks, publish runs, browser tasks)
+  cf-activity -f         follow the log live (Ctrl+C to stop)
+  cf-activity -v         include the per-post lines (debug level)
+  cf-activity --now      what runs right now and when the next automatic check is due (asks the Studio API)
+  cf-activity -n 200     more lines
+The log is $FAROCAST_HOME/logs/activity.jsonl (see core/agent/activity.py).
+"""
+import argparse, datetime as dt, json, os, pathlib, sys, time, urllib.request
+
+here = pathlib.Path(__file__).resolve().parent
+sys.path[:0] = [str(here), str(here.parent / "shared")]
+LEVELS = {"debug": 10, "info": 20, "warn": 30, "error": 40}
+COL = {"debug": "\033[2m", "info": "", "warn": "\033[33m", "error": "\033[31;1m"} if sys.stdout.isatty() else {}
+
+
+def log_file() -> pathlib.Path:
+    try:
+        from agent import activity
+        return activity.log_path()
+    except Exception:
+        home = os.environ.get("FAROCAST_HOME") or str(pathlib.Path.home() / ".local/share/farocast")
+        return pathlib.Path(home).expanduser() / "logs" / "activity.jsonl"
+
+
+def show(r, floor):
+    if LEVELS.get(r.get("level", "info"), 20) < floor:
+        return
+    at = r.get("at", "")
+    try:
+        at = dt.datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone().strftime("%a %H:%M:%S")
+    except ValueError:
+        pass
+    lvl = r.get("level", "info")
+    line = f"{at}  {lvl:<5} {r.get('source', ''):<9} {r.get('title', '')}"
+    if r.get("detail"):
+        line += f"  | {r['detail']}"
+    print(f"{COL.get(lvl, '')}{line}\033[0m" if COL.get(lvl) else line, flush=True)
+
+
+def now():
+    try:
+        sys.path.insert(0, str(here / "studio_api"))
+        import cf_config
+        s = cf_config.load()["studio"]
+        url = f"http://{s['api_host']}:{s['api_port']}/api/activity/now"
+        with urllib.request.urlopen(url, timeout=5) as r:
+            d = json.loads(r.read())
+    except Exception as exc:
+        print(f"Studio API not reachable ({exc}). Is Studio running? core/studio.sh")
+        return 1
+    w = d.get("worker") or {}
+    print("Studio job      :", d.get("job") or "idle", f"(since {d['job_started']})" if d.get("job_started") else "")
+    print("Browser worker  :", (w.get("task") or "idle") if w.get("reachable") else f"not reachable ({w.get('error')})",
+          f"(since {w['started']})" if w.get("task") else "")
+    for line in (w.get("lines") or [])[-8:]:
+        print("                 ", line[:150])
+    runs = d.get("publish_runs") or []
+    print("Publish runs    :", ", ".join(f"{r['platform']} ({r['trigger']}, step {r['step']})" for r in runs) or "none")
+    nx = d.get("next") or {}
+    for k, v in nx.items():
+        if isinstance(v, str):
+            try:
+                v = dt.datetime.fromisoformat(v).astimezone().strftime("%a %d %b %H:%M")
+            except ValueError:
+                pass
+        print(f"Next {k.replace('_', ' '):<22}:", v)
+    print("Log file        :", d.get("log_file"))
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-f", "--follow", action="store_true")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("-n", type=int, default=40)
+    ap.add_argument("--now", action="store_true")
+    a = ap.parse_args()
+    if a.now:
+        return now()
+    floor = 10 if a.verbose else 20
+    p = log_file()
+    rows = []
+    for f in (p.with_name("activity.1.jsonl"), p):
+        if f.exists():
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if LEVELS.get(r.get("level", "info"), 20) >= floor:
+                    rows.append(r)
+    if not rows and not a.follow:
+        print(f"No activity yet in {p}")
+    for r in rows[-a.n:]:
+        show(r, floor)
+    if a.follow:
+        pos = p.stat().st_size if p.exists() else 0
+        try:
+            while True:
+                time.sleep(1)
+                if not p.exists():
+                    continue
+                size = p.stat().st_size
+                if size < pos:  # rolled over
+                    pos = 0
+                if size > pos:
+                    with p.open(encoding="utf-8", errors="replace") as fh:
+                        fh.seek(pos)
+                        for line in fh:
+                            try:
+                                show(json.loads(line), floor)
+                            except ValueError:
+                                pass
+                        pos = fh.tell()
+        except KeyboardInterrupt:
+            return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

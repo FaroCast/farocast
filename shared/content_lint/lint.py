@@ -1,0 +1,183 @@
+"""Deterministic draft checker: catches house-style and AI-tell problems before any human or model sees a draft.
+
+No model, no network. The rules come from a YAML profile. Farocast ships a neutral default
+(`default.yaml`); a creator's own profile lives in their content store at `.farocast/lint.yaml`
+and is merged over the default. A finding is a prompt to look, not an automatic rewrite.
+"""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+import yaml
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+@dataclass
+class Finding:
+    rule: str
+    severity: str  # "error" blocks approval, "warn" asks for a look
+    message: str
+    line: int = 0
+    excerpt: str = ""
+
+
+@dataclass
+class LintConfig:
+    banned_phrases: List[str] = field(default_factory=list)
+    banned_regex: Dict[str, str] = field(default_factory=dict)  # a value starting "warn:" gives a warning
+    warn_phrases: List[str] = field(default_factory=list)  # words with legitimate technical senses
+    forbid_em_dash: bool = True
+    forbid_emoji: bool = True
+    forbid_currency_symbols: bool = False
+    label_colon_frames: bool = True
+    max_colons_per_paragraph: int = 1
+    repeated_opener_run: int = 3
+    char_limits: Dict[str, int] = field(default_factory=dict)
+    require_link: Dict[str, bool] = field(default_factory=dict)
+    long_form_platforms: List[str] = field(default_factory=lambda: ["substack", "medium", "linkedin_newsletter"])
+
+
+def _merge(base: dict, over: dict) -> dict:
+    out = dict(base)
+    for k, v in (over or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = {**out[k], **v}
+        elif isinstance(v, list) and isinstance(out.get(k), list) and k == "banned_phrases":
+            out[k] = sorted(set(out[k]) | set(v))
+        else:
+            out[k] = v
+    return out
+
+
+def load_config(store_root: Optional[pathlib.Path] = None) -> LintConfig:
+    data = yaml.safe_load((HERE / "default.yaml").read_text()) or {}
+    if store_root:
+        prof = pathlib.Path(store_root) / ".farocast" / "lint.yaml"
+        if prof.exists():
+            data = _merge(data, yaml.safe_load(prof.read_text()) or {})
+    return LintConfig(**data)
+
+
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF\U0001F900-\U0001F9FF⭐⭕‼⁉™ℹ〰〽️]")
+_CURRENCY = re.compile(r"[$€£₹]\s?\d")
+_URL = re.compile(r"https?://\S+")
+_LABEL_COLON = re.compile(r"(?:^|(?<=[.!?]\s))([A-Z][A-Za-z'’]*(?:\s+[A-Za-z'’]+){0,3}):\s+\S")
+_FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
+
+
+_REFS = re.compile(r"^#{1,6}\s*(references|sources|bibliography|further reading)\b.*", re.I | re.M)
+# Tweet markers used across the archive: "1/" (alone or followed by text), "**Tweet 1**", "## Tweet 1".
+_TWEET_MARK = re.compile(r"^\s*(?:(\d{1,2})/(?=\s)|(?:\*\*|#{1,6}\s*)Tweet\s+(\d{1,2})\b[^\n]*$)", re.M | re.I)
+
+
+def split_thread(text: str) -> List[str]:
+    """Split an X thread written as `1/`, `2/` ... blocks into tweets; one tweet if there are no markers."""
+    body = _FRONTMATTER.sub("", text)
+    marks = list(_TWEET_MARK.finditer(body))
+    if not marks:
+        return [body.strip()]
+    return [body[m.end():(marks[i + 1].start() if i + 1 < len(marks) else len(body))].strip()
+            for i, m in enumerate(marks)]
+
+
+def _strip_markup(text: str) -> str:
+    text = _FRONTMATTER.sub("", text)
+    m = _REFS.search(text)
+    if m:  # quoted source titles are not the author's prose
+        text = text[:m.start()]
+    text = re.sub(r"```.*?```", "", text, flags=re.S)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    return text
+
+
+def _line_of(text: str, idx: int) -> int:
+    return text.count("\n", 0, idx) + 1
+
+
+def _excerpt(text: str, start: int, end: int) -> str:
+    return " ".join(text[max(0, start - 40):end + 40].split())
+
+
+def lint_text(text: str, platform: str, cfg: LintConfig, general: bool = False) -> List[Finding]:
+    """general=True: a standalone post not tied to an article, so no link is required."""
+    out: List[Finding] = []
+    body = _strip_markup(text)
+    keep = lambda l: not l.lstrip().startswith(("|", "#", "![", ">", "[", "*")) and not _URL.fullmatch(l.strip())  # noqa: E731
+    prose_lines = [(i, l) for i, l in enumerate(body.splitlines(), 1) if l.strip() and keep(l)]
+    prose = "\n".join(l if (not l.strip() or keep(l)) else "" for l in body.splitlines())
+
+    if cfg.forbid_em_dash:
+        for m in re.finditer("—| -- ", body):
+            out.append(Finding("em-dash", "error", "em dash in text", _line_of(body, m.start()), _excerpt(body, m.start(), m.end())))
+    if cfg.forbid_emoji:
+        for m in _EMOJI.finditer(body):
+            out.append(Finding("emoji", "error", f"emoji {m.group()!r}", _line_of(body, m.start()), _excerpt(body, m.start(), m.end())))
+    if cfg.forbid_currency_symbols:
+        for m in _CURRENCY.finditer(body):
+            out.append(Finding("currency-symbol", "error", "currency symbol; use a code such as USD or EUR",
+                               _line_of(body, m.start()), _excerpt(body, m.start(), m.end())))
+    low = unicodedata.normalize("NFKC", body).lower()
+    for phrase in cfg.banned_phrases:
+        p = phrase.lower()
+        for m in re.finditer(r"(?<![a-z])" + re.escape(p) + r"(?![a-z])", low):
+            out.append(Finding("banned-phrase", "error", f"banned: {phrase!r}", _line_of(body, m.start()),
+                               _excerpt(body, m.start(), m.end())))
+    for phrase in cfg.warn_phrases:
+        for m in re.finditer(r"(?<![a-z])" + re.escape(phrase.lower()) + r"(?![a-z])", low):
+            out.append(Finding("watch-word", "warn", f"check the sense of {phrase!r}", _line_of(body, m.start()),
+                               _excerpt(body, m.start(), m.end())))
+    for name, rx in cfg.banned_regex.items():
+        sev = "warn" if rx.startswith("warn:") else "error"
+        rx = rx[5:] if sev == "warn" else rx
+        for m in re.finditer(rx, body, flags=re.I | re.M):
+            out.append(Finding(name, sev, f"{name}", _line_of(body, m.start()), _excerpt(body, m.start(), m.end())))
+
+    if cfg.label_colon_frames:
+        for ln, line in prose_lines:
+            if line.lstrip().startswith(("-", "*", "1", "2", "3", "4", "5", "6", "7", "8", "9")):
+                continue  # list items may attach a value with a colon
+            for m in _LABEL_COLON.finditer(line):
+                if line.rstrip().endswith(":"):
+                    continue  # lead-in line before a list
+                if _URL.match(line[m.end() - 1:].strip()):
+                    continue  # "The full article: <URL>" is the house link line
+                out.append(Finding("label-colon", "warn", "short label then colon; write the full sentence", ln, line.strip()[:120]))
+    paragraphs = [p for p in re.split(r"\n\s*\n", prose) if p.strip()]
+    _item = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
+    for p in paragraphs:
+        p_prose = "\n".join(l for l in p.splitlines() if not _item.match(l))  # list items may carry colons
+        n = len(re.findall(r":(?!//)", p_prose))
+        if n > cfg.max_colons_per_paragraph and not p.rstrip().endswith(":"):
+            out.append(Finding("colon-count", "warn", f"{n} colons in one paragraph", 0, p.strip()[:120]))
+    openers = [" ".join(p.split()[:2]).lower() for p in paragraphs]
+    run = 1
+    for a, b in zip(openers, openers[1:]):
+        run = run + 1 if a == b and a else 1
+        if run == cfg.repeated_opener_run:
+            out.append(Finding("repeated-opener", "warn", f"{run} paragraphs in a row open with {a!r}"))
+
+    limit = cfg.char_limits.get(platform)
+    tweets = split_thread(text) if platform == "x" else []
+    if limit and len(tweets) > 1:
+        for k, t in enumerate(tweets, 1):
+            n = len(_URL.sub("x" * 23, t))
+            if n > limit:
+                out.append(Finding("length", "error", f"tweet {k} is {n} characters; limit is {limit}"))
+        if cfg.require_link.get(platform) and not general and not _URL.search(body):
+            out.append(Finding("missing-link", "error", f"{platform} thread has no link to the article"))
+        return out
+    if limit:
+        n = len(body.strip())
+        if platform == "x":  # X counts every link as 23 characters
+            n = len(_URL.sub("x" * 23, body.strip()))
+        if n > limit:
+            out.append(Finding("length", "error", f"{n} characters; {platform} limit is {limit}"))
+    if cfg.require_link.get(platform) and not general and not _URL.search(body):
+        out.append(Finding("missing-link", "error", f"{platform} post has no link to the article"))
+    return out

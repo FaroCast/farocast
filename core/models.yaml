@@ -1,0 +1,26 @@
+# Which model does which job. You rarely edit this file: the first-run wizard and Settings > Models write your
+# choices to $FAROCAST_HOME/models.yaml, which wins over this one.
+#
+# Two slots cover almost everything:
+#   everyday: short posts, replies, ideas, rule fixes, reading messy pages. A 7 to 9B local model is enough.
+#   strong:   long drafts, the weekly analysis, the writer profile. A 14B+ local model or a good API model.
+# A slot left empty means "no model yet": features that need it say so and everything else keeps working.
+# Providers: ollama, lmstudio, llamacpp, vllm, openai, anthropic, gemini, openrouter, groq (endpoints and keys in
+# Settings > Models). A job can name its own {provider, model} instead of a slot, and add a fallback list.
+slots:
+  everyday: null
+  strong: null
+  vision: null
+  embeddings: null
+jobs:
+  longform_draft:   {slot: strong, fallback: [{slot: everyday}]}
+  weekly_analysis:  {slot: strong, fallback: [{slot: everyday}]}
+  profile_extract:  {slot: strong, fallback: [{slot: everyday}]}
+  short_post:       {slot: everyday}
+  lint_rewrite:     {slot: everyday}
+  ideas:            {slot: everyday}
+  derive:           {slot: everyday}
+  reply:            {slot: everyday}
+  browser_recovery: {slot: everyday}
+  browser_vision:   {slot: vision}
+embeddings:         {slot: embeddings}

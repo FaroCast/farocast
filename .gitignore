@@ -1,0 +1,45 @@
+# Keys and personal settings never go in the repo: they live in $FAROCAST_HOME (default ~/.local/share/farocast).
+.env
+.env.*
+!.env.example
+config/local.yaml
+config/local.yaml.bak-*
+core/models.yaml.bak-*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node and the UI build
+node_modules/
+.next/
+/ui/out/
+*.tsbuildinfo
+npm-debug.log*
+
+# Run-time files
+/logs/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+.playwright-mcp/
+
+# Editors and systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

@@ -1,0 +1,527 @@
+# Farocast application settings: neutral defaults that ship with the product.
+# Your own values go in config/local.yaml (same keys, merged over these). Secrets never go here: a value written
+# as ${NAME} is read from the environment or the repo-root .env. Every key is editable in Studio > Settings.
+
+workspace:
+  # Folder (or git checkout) holding your content; its .farocast/ folder holds workspace settings.
+  root: ""
+  config_dir: ".farocast"
+
+database:
+  # SQLite file for a single-user laptop install; any SQLAlchemy URL works (Postgres for a server install).
+  url: "sqlite:///${FAROCAST_HOME}/farocast.db"
+
+storage:
+  # Where uploaded media is kept, relative to the workspace root unless absolute.
+  media_dir: "shared-media"
+  backups_dir: "${FAROCAST_HOME}/backups"
+
+# Studio > Files: the editor view of the workspace folder.
+files:
+  # Never shown or opened: version-control and build folders, and the folders and files that hold keys.
+  hidden_dirs: [.git, node_modules, __pycache__, .venv, venv, .next, .mypy_cache, .pytest_cache, graphify-out, internal]
+  hidden_files: [.env, "*.env", secrets.env, "*.pem", "*.key", "key.md", .DS_Store]
+  # Opened as text in the editor; everything else opens as a preview (images, PDF) or is shown as a file card.
+  text_ext: [.md, .markdown, .txt, .yaml, .yml, .json, .csv, .tsv, .py, .js, .mjs, .cjs, .ts, .tsx, .jsx, .html, .css,
+             .sh, .toml, .ini, .cfg, .drawio, .svg, .xml, .tex, .bib, .sql, .mmd, .gitignore, .gitkeep, .editorconfig]
+  max_text_bytes: 2000000
+  search_limit: 200
+  git_status: true
+  git_timeout_s: 8
+  thumbs_dir: "${FAROCAST_HOME}/thumbs"
+  thumb_px: 480
+  projects_cache_s: 60
+
+studio:
+  api_host: "127.0.0.1"
+  api_port: 8765
+  ui_port: 3100            # only for UI development (npm run dev); the built UI is served on api_port
+  timezone: "UTC"
+  # Home, the notification bell and the Update button (studio_api/hub.py).
+  hub:
+    # platforms a finished project is expected to have; a workspace can set publishing.project_platforms instead
+    project_platforms: []   # empty: the platforms turned on in Settings > Platforms
+    compare_days: 30      # Home compares the last N days with the N before
+    weeks: 12             # weeks shown in the Home charts
+    todo: 8               # projects listed under "Still to finish"
+    reminders: 3          # reminder notifications for unfinished projects
+    upcoming_hours: 24    # a queued post this close shows as "goes out soon"
+    failed_days: 14       # failed posts stay in the bell this long
+    remember_ids: 600     # read and dismissed notification ids kept
+    cache_seconds: 60     # the bell rescans the project folders at most this often
+
+# Writer profile: style measured from the published posts, and a graph of stories, themes, people, claims and sources
+# that the local model proposes and you confirm (Studio > Writer profile).
+profile:
+  min_words: 80             # shorter posts are left out of the style numbers
+  long_form: [substack, medium, linkedin_newsletter]   # the platforms the quarter-by-quarter trend follows
+  phrases: 25               # phrases you use most, shown when used in three posts or more
+  boilerplate_posts: 5      # six words repeated exactly (numbers aside) in this many posts are page furniture, not writing
+  extract_platforms: [substack, medium, linkedin_newsletter, linkedin]   # one main post per project is read from these
+  min_chars: 400
+  extract_chars: 14000      # text of a post the model reads
+  extract_tokens: 3000
+  max_posts_per_run: 40
+  min_quote_chars: 12       # a proposal's quote must be at least this long and appear in the post
+  stories_in_prompt: 12     # confirmed public stories offered to a draft
+  job: profile_extract      # core/models.yaml; short thinking so a whole post leaves room for the answer
+  theme_similarity: 0.8     # themes whose embeddings are at least this close are suggested for merging (embeddings in models.yaml)
+  theme_group_max: 8        # themes shown in one suggestion
+  embed_timeout: 30         # seconds
+  tones: [analytical, reflective, wry, firm, grateful, critical, hopeful, instructive, personal, sarcastic]
+  connectors: [moreover, however, hence, therefore, further, furthermore, in addition, in contrast, on the other hand,
+               as a result, which is why, yet, still, conclusively speaking, precisely speaking, honestly speaking, in conclusion]
+  # Words that make text read as machine-made; counted in your posts and in drafts.
+  watch_words: [delve, underscore, showcase, pivotal, crucial, vital, intricate, realm, tapestry, landscape, testament,
+                meticulous, seamless, robust, comprehensive, foster, leverage, enhance, unlock, unleash, harness, empower,
+                elevate, transformative, game-changer, synergy, paradigm]
+
+# Brainstorm: research an idea with free search services, then an outline (studio_api/brainstorm.py).
+# Every answer is saved in the session folder before it is read; the kept sources travel into the project.
+brainstorm:
+  dir: "${FAROCAST_HOME}/brainstorm"
+  sources: [openalex, arxiv, wikipedia, hackernews]
+  per_query: {openalex: 4, arxiv: 2, wikipedia: 2, hackernews: 2}
+  queries: 4            # search questions the model plans per idea
+  max_sources: 30
+  timeout_seconds: 20
+  synth_tokens: 4000    # room for the summary and outline
+  draft_tokens: 7000    # room for the first draft of the main article
+  user_agent: "Farocast-Studio/0.1 (research)"
+  # Links and documents you add to an idea: read first, cited as yours.
+  max_links: 10
+  max_files: 10
+  max_file_bytes: 20000000
+  material_chars: 8000      # text of each link or file the model sees (the full text stays in the session folder)
+
+llm:
+  # Providers: ollama, lmstudio, llamacpp, vllm (on your machine or network), openai, anthropic, gemini, openrouter,
+  # groq (hosted). Any OpenAI-compatible server works: give it a name here with its base_url.
+  providers:
+    vllm:       {base_url: "http://localhost:8000/v1", api_key: "${VLLM_API_KEY}"}
+    ollama:     {base_url: "http://localhost:11434", api_key: "${OLLAMA_API_KEY}"}
+    groq:       {base_url: "https://api.groq.com/openai/v1", api_key: "${GROQ_API_KEY}"}
+    openrouter: {base_url: "https://openrouter.ai/api/v1", api_key: "${OPENROUTER_API_KEY}"}
+    openai:     {base_url: "https://api.openai.com/v1", api_key: "${OPENAI_API_KEY}"}
+    anthropic:  {base_url: "", api_key: "${ANTHROPIC_API_KEY}"}
+    gemini:     {base_url: "", api_key: "${GEMINI_API_KEY}"}
+    lmstudio:   {base_url: "http://localhost:1234/v1", api_key: ""}
+    llamacpp:   {base_url: "http://localhost:8080/v1", api_key: ""}
+  timeout_seconds: 60
+  connect_timeout_seconds: 2   # a model server that does not accept a connection this fast is skipped
+  reach_cache_seconds: 30      # how long "reachable or not" is remembered
+  routing_file: "core/models.yaml"
+
+browser:
+  enabled: true
+  # The worker keeps ONE connection to your Chrome (one tab group) for as long as it runs.
+  worker_host: "127.0.0.1"
+  worker_port: 8766
+  session_name: "Farocast"
+  extension_token: "${PLAYWRIGHT_MCP_EXTENSION_TOKEN}"
+  mcp_command: "core/worker/node_modules/.bin/playwright-mcp"
+  action_timeout_ms: 20000
+  navigation_timeout_ms: 30000
+  # domcontentloaded: continue once the page is usable. Sites such as X never fire "load" reliably.
+  wait_until: "domcontentloaded"
+  # One tab group, reused, never in your way. background: the agents' tab never takes focus or switches your
+  # tabs. resume_session: on every (re)connect, reuse the single Farocast group wherever you put it, instead of
+  # opening a new group. Best setup: drag the Farocast group into its own Chrome window once and leave it there;
+  # a tab that is not the front tab of its window is slowed by Chrome. bring_to_front pulls it forward before each
+  # step (only when background is false; it switches tabs in that window).
+  background: true
+  resume_session: true
+  bring_to_front: false
+  retries: 2
+  retry_backoff_ms: 1500
+  type_verify_attempts: 3
+
+platforms:
+  # enabled: shown in Studio and offered for posting. method: how a post goes out.
+  #   manual  - Studio formats the text, copies it and opens the site; you paste and press Post, then paste the link back.
+  #   api     - the platform's official API with your own token (Bluesky, Mastodon).
+  #   browser - Farocast drives your own signed-in Chrome. EXPERIMENTAL: automating a site can break its terms of
+  #             service and put your account at risk. Off until you accept the warning in Settings > Platforms.
+  # methods: the methods a platform supports, in the order Studio offers them.
+  bluesky:
+    enabled: false
+    method: api
+    methods: [api, manual]
+    base_url: "https://bsky.social"
+    handle: ""                       # you.bsky.social; the app password goes in Settings > Keys (BLUESKY_APP_PASSWORD)
+    char_limit: 300
+  mastodon:
+    enabled: false
+    method: api
+    methods: [api, manual]
+    base_url: ""                     # your server, e.g. https://mastodon.social; token in Settings > Keys (MASTODON_TOKEN)
+    char_limit: 500
+  x:
+    enabled: false
+    method: manual
+    methods: [manual, browser]
+    profile_url: "https://x.com/{handle}"
+    base_url: "https://x.com"
+    compose_url: "https://x.com/compose/post"
+    # Where the agent types. inline: the post box on the home page (drawn even when the tab is behind another
+    # tab, so the most reliable); dialog: the compose window. X dropped its test ids in Dec 2026: the box is the
+    # textarea in the post form and the button is the one that reads "Post". If X changes its page, adjust here.
+    composer: inline
+    composers:
+      inline: {url: "https://x.com/home", scope: "main form", box: "textarea", button: "button", button_label: "post"}
+      dialog: {url: "https://x.com/compose/post", scope: '[role="dialog"] form', box: "textarea", button: "button", button_label: "post"}
+    char_limit: 280
+    link_length: 23
+  linkedin:
+    enabled: false
+    method: manual
+    methods: [manual, browser]
+    profile_url: "https://www.linkedin.com/in/{profile}"
+    base_url: "https://www.linkedin.com"
+    feed_url: "https://www.linkedin.com/feed/"
+    # The post window. Scoped so the agent never types into the messaging pane, which has an editable box too
+    # and sends on Enter.
+    # LinkedIn's post editor (Dec 2026 layout) sits in a screen marked ShareCompose, not in a [role=dialog].
+    # input: editor (set the text through LinkedIn's own editor, reliable in a background tab) or keyboard.
+    # Where Studio looks for a post it just published (and checks before posting, so a rerun never posts twice).
+    activity_url: "https://www.linkedin.com/in/{profile}/recent-activity/all/"
+    post_url: "https://www.linkedin.com/feed/update/urn:li:activity:{id}/"
+    analytics_url: "https://www.linkedin.com/analytics/post-summary/urn:li:activity:{id}/"
+    post_button: "post"
+    composer: {input: editor, url: "https://www.linkedin.com/sharing/compose/", open_button: "start a post", scope: '[data-sdui-screen*="ShareCompose"]', box: 'div[role="textbox"][contenteditable="true"]', discard_button: "discard"}
+    char_limit: 3000
+  substack:
+    enabled: false
+    method: manual
+    methods: [manual, browser]
+    url_template: "https://{publication}.substack.com"
+  medium:
+    enabled: false
+    method: manual
+    methods: [manual, browser]
+    base_url: "https://medium.com"
+  instagram:
+    enabled: false
+    method: manual
+    methods: [manual]
+    profile_url: "https://www.instagram.com/{handle}"
+    base_url: "https://www.instagram.com"
+    char_limit: 2200
+
+scheduler:
+  # Approved posts whose time has come are published by the publish agent (lint, model review, dry run, post).
+  auto_publish: true
+  poll_seconds: 30
+  # Checks that run on their own. All off until you turn them on (setup wizard or Settings > Safety and schedule):
+  # reading numbers and comments opens your Chrome by itself, and nobody likes a surprise.
+  metrics_refresh_hours: 0
+  status_refresh_hours: 0
+  # Audit every project in the content folder this often (stages, links, missing PDFs and images); 0 turns it off.
+  library_audit_hours: 0
+
+# Activity log and desktop pop-ups (core/agent/activity.py). Everything Farocast does goes to
+# $FAROCAST_HOME/logs/activity.jsonl; read it with core/cf-activity (-f to follow, --now for what runs right now).
+notifications:
+  desktop: true              # pop-ups on this computer (notify-send on Linux, osascript on macOS)
+  desktop_min_level: info    # info: starts and ends of scheduled checks and publish runs; warn or error for fewer
+  desktop_for_clicks: false  # also pop up for things you started yourself in Studio (errors always pop up)
+  stuck_minutes: 15          # warn once when a browser task runs longer than this; 0 turns it off
+  log_max_mb: 5              # past this the log rolls over to activity.1.jsonl
+
+safety:
+  # Nothing goes live without an approval in the queue. Cannot be turned off in 0.1.
+  require_approval: true
+  # Posts per platform per day, whoever starts them (0 = no limit).
+  daily_caps: {x: 5, linkedin: 2, substack: 1, medium: 1, bluesky: 10, mastodon: 10}
+  # No post goes out in these hours (local time, 24 h); a post due then waits until the end. Empty = none.
+  quiet_hours: {start: "", end: ""}
+  # When you accepted the browser-automation warning, per platform. Empty = not accepted, browser method refused.
+  browser_consent: {}
+  # The post step already types, reads back and compares the text before it clicks, so a separate dry run
+  # first only doubles the time. Turn on for extra caution.
+  dry_run_first: false
+
+# How a content folder maps to platforms: <topic>/<folder>/posts/*.md. Folder names that differ from the platform.
+layout:
+  posts_glob: "*/posts/*.md"
+  platform_folders: {twitter: x, linkedin-newsletter: linkedin_newsletter, "linkedin/newsletter": linkedin_newsletter}
+  # Folders in the content folder that are not topics.
+  exclude: ["00-misc", docs, internal, references, scripts, shared-assets, node_modules]
+  # A topic folder holds any of these.
+  topic_markers: [medium, substack, linkedin, twitter, x, bluesky, mastodon, instagram, facebook, youtube, tiktok, references, "outline-*.md"]
+  # The fields that hold a post's own live link, per platform (other *_url fields point to the article).
+  url_keys:
+    medium: [medium_url, canonical_url, "Canonical URL"]
+    substack: [substack_url, canonical_url, "Canonical URL"]
+    linkedin: [linkedin_url, linkedin_post_url, post_url]
+    linkedin_newsletter: [newsletter_url, "Newsletter URL", linkedin_url]
+    x: [thread_url, twitter_url, twitter_thread_url, x_thread_url, x_url, tweet_url, standalone_tweet_url]
+    bluesky: [bluesky_url]
+    mastodon: [mastodon_url]
+    facebook: [facebook_url]
+    instagram: [instagram_url]
+    youtube: [youtube_url, video_url]
+    tiktok: [tiktok_url]
+  live_status: ["published", "done", "live", "posted"]
+  # A bare "URL:" line at the top of an older file is the post's own link when it points at that platform.
+  generic_url_keys: [URL, Post URL, Live URL, Link]
+  platform_hosts:
+    x: [x.com/, twitter.com/]
+    linkedin: [linkedin.com/posts/, linkedin.com/feed/update/]
+    linkedin_newsletter: [linkedin.com/pulse/]
+    medium: [medium.com/]
+    substack: [substack.com/p/]
+    instagram: [instagram.com/]
+    bluesky: [bsky.app/profile/]
+    facebook: [facebook.com/]
+  # The platforms whose posts must have a PDF and images to count as archived (the repo's "published" rule).
+  archive_platforms: [medium, substack, linkedin_newsletter]
+  # Folders created for a new project, per platform plus the shared ones.
+  new_project:
+    platforms: [substack, medium, "linkedin/newsletter", linkedin, twitter, instagram, facebook, youtube, tiktok]
+    platform_subfolders: [posts, images, videos, pdf]
+    shared: ["references/research-papers", "references/source-articles", "references/notes", "references/screenshots", "shared-assets/images"]
+
+# Writing one platform's posts from the main article with the local model ("derive" job in core/models.yaml).
+# The workspace rule files (Studio > Rules) are added to these instructions. {link} is the article link taken from
+# the source file's front matter (link_key, first one present).
+derive:
+  max_source_chars: 60000
+  repair_rounds: 1   # rewrite a post this many times with its lint findings before showing it to you
+  targets:
+    x:
+      label: "X posts"
+      count: 3
+      link_key: [substack_url, medium_url]
+      instructions: "Write {count} separate X posts that each stand alone and point to the article. Each is under {char_limit} characters, where the link counts as {link_length}, and ends with the link {link}. Different angle in each: a fact, a personal line, a question."
+    linkedin:
+      label: "LinkedIn post"
+      count: 1
+      link_key: [substack_url, medium_url]
+      instructions: "Write {count} LinkedIn post of 1,000 to 1,500 characters that leads with the point or a short personal line, gives one real example from the article, and ends with the link {link}."
+    instagram:
+      label: "Instagram caption"
+      count: 1
+      link_key: [substack_url, medium_url]
+      instructions: "Write {count} Instagram caption of 300 to 500 characters: a hook line, two or three points from the article, a personal tie-in, and 'link in bio'. No link in the text."
+
+# Research briefs handed to an outside research agent (for now Claude Code in the workspace folder).
+briefs:
+  dir: "{slug}/references/notes"
+  command: 'claude "Research and write the topic described in {path}, following this folder''s writing rules"'
+
+# Choices Studio offers in Settings drop-downs, by setting name. A setting can still take any value typed in.
+choices:
+  method: {browser: "Drive my logged-in Chrome", api: "Use the platform's API (keys in Settings > Keys)", manual: "I post it myself; Studio keeps the record"}
+  wait_until: {domcontentloaded: "When the page's HTML is ready (fast)", load: "When everything has loaded (slow)", networkidle: "When the network is quiet", commit: "As soon as the page answers"}
+  input: {editor: "Through the site's editor (works in a background tab)", keyboard: "Typed with the keyboard"}
+  composer: {inline: "Box on the home page", dialog: "Compose window"}
+  provider: {vllm: "vLLM server", ollama: "Ollama", groq: "Groq", openrouter: "OpenRouter", openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini"}
+  reasoning_effort: {low: "Low", medium: "Medium", high: "High"}
+
+# Keys Studio can store in the repo-root .env (Settings > Keys). Names referenced as ${NAME} anywhere in the
+# settings are added automatically.
+secrets:
+  PLAYWRIGHT_MCP_EXTENSION_TOKEN: "Playwright extension token (extension icon > Manage clients > Token)"
+  VLLM_API_KEY: "vLLM server key"
+  OLLAMA_API_KEY: "Ollama key (only if your server checks one)"
+  GROQ_API_KEY: "Groq API key"
+  OPENROUTER_API_KEY: "OpenRouter API key"
+  OPENAI_API_KEY: "OpenAI API key"
+  ANTHROPIC_API_KEY: "Anthropic API key"
+  GEMINI_API_KEY: "Google Gemini API key"
+  REPLICATE_API_TOKEN: "Replicate API token (image generation)"
+
+# The metrics agent: reads each live post's numbers from the page you see when logged in, and keeps a time series.
+metrics:
+  # Substack: the publication archive (reactions, comments, restacks) and, for the owner, the dashboard's post list
+  # (views, email sends, opens and open rate, clicks, shares, signups). Medium: each story's stats page, and claps and
+  # responses from the story page. LinkedIn newsletter: each edition's analytics page (the same page as a post).
+  platforms: [x, linkedin, substack, medium, linkedin_newsletter]
+  substack_pages: 4        # archive pages of 25 posts read per publication
+  max_age_days: 120        # posts older than this are no longer refreshed
+  max_posts_per_run: 40
+  pause_ms: 1500           # between pages, to stay gentle
+  # LinkedIn post analytics page: the number comes before these labels ...
+  linkedin_before: {impressions: "Impressions", reach: "Members reached", profile_views: "Profile viewers from this post", followers_gained: "Followers gained from this post"}
+  # ... and after these.
+  linkedin_after: {reactions: "Reactions", comments: "Comments", reposts: "Reposts", saves: "Saves", shares: "Sends on LinkedIn"}
+  # X post page: each counter is the number at the start of a button's label ("1 Reply. Reply"); views come from
+  # the label that names views.
+  x_labels: {comments: "repl(?:y|ies)", reposts: "reposts?", reactions: "likes?", saves: "bookmarks?"}
+  # A newsletter edition's analytics page adds "Article performance": views before the label, email numbers after.
+  newsletter_before: {article_views: "Article views"}
+  newsletter_after: {email_sends: "Email sends", email_open_rate: "Email open rate"}
+  # Medium story stats page (seen 2026-12-10): each number sits just before its label. Presentations is how often
+  # Medium showed the story, so it is kept as impressions.
+  medium_stats_url: "https://medium.com/me/stats/post/{id}"
+  medium_before: {impressions: "Presentations", views: "Views", reads: "Reads", followers_gained: "Followers"}
+
+insights:
+  advice_posts: 60         # how many recent posts with numbers the model looks at
+  theme_comments: 150      # the newest comments the model reads for audience themes
+  # How Studio reads each platform's numbers (shown on Insights, Overview).
+  readers:
+    linkedin: "Each post's analytics page in your Chrome: impressions, reactions, comments, reposts, saves"
+    x: "Each post's page in your Chrome: views, likes, replies, reposts, bookmarks"
+    substack: "The archive and your dashboard in your Chrome: views, email opens and open rate, clicks, likes, comments, restacks, signups"
+    medium: "Each story's stats and page in your Chrome: presentations, views, reads, claps, responses, followers gained"
+    linkedin_newsletter: "Each edition's analytics page in your Chrome: impressions, article views, email sends and open rate, reactions, comments"
+
+# Platform sync: reads what is live on each platform and matches it to the files in your content folder.
+sync:
+  max_scrolls: 40          # per list page
+  idle_scrolls: 3          # stop after this many scrolls that show nothing new
+  pause_ms: 1500
+  min_score: 0.55          # below this a match is not proposed at all
+  auto_score: 0.85         # at or above this "Accept the sure ones" fills the link in
+  # Medium lists every published story through the same endpoint its own pages use, from a logged-in page.
+  medium: {list_url: "https://medium.com/me/stories?tab=posts-published", endpoint: "/_/graphql", page_size: 25, max_pages: 20}
+  linkedin_newsletter: {list_url: "", more_button: "^(show more|see more|load more)"}
+  linkedin: {more_button: "^show more$"}
+  substack_page_size: 25   # Substack's archive answers at most 25 per page
+
+
+# Comments: reads the comments under your live posts into Studio > Comments, drafts replies with the local model
+# ("reply" job in core/models.yaml) and replies through the browser only when you click Post reply.
+# Only posts whose comment count went up since the last read are opened (Substack is a cheap JSON call, so all its
+# posts are checked). Medium is left out: its responses need a login and a heavy page.
+comments:
+  enabled: true
+  platforms: [x, linkedin, substack]
+  max_posts_per_run: 15
+  max_age_days: 120        # posts older than this are no longer read
+  load_more_clicks: 5      # LinkedIn: "load more comments" clicks per post
+  pause_ms: 1500           # between pages, to stay gentle
+  draft_post_chars: 6000   # how much of the post the model sees when it drafts a reply
+  draft_max_tokens: 1500
+  x:
+    scrolls: 4             # scrolls down the conversation per post
+    scroll_px: 1600
+    reply_char_limit: 280
+    # X's Dec 2026 layout has no test ids: a post is an <article>, its own link is the date link
+    # (/<handle>/status/<id>) and its text sits in div[dir=auto][lang]. The older test ids stay as fallbacks.
+    selectors: {article: "article", user: '[data-testid="User-Name"]', text: '[data-testid="tweetText"], div[dir="auto"][lang]', ad_marker: "Ad"}
+    # On a comment's own page: the reply box (a textarea in a form) and the label of its button.
+    reply_box: "main form textarea"
+    reply_button_label: "reply"
+  linkedin:
+    reply_char_limit: 1250
+  substack:
+    user_agent: "Mozilla/5.0 (X11; Linux x86_64) Farocast"
+    timeout_seconds: 10
+    post_path: "/api/v1/posts/{slug}"
+    comments_path: "/api/v1/post/{id}/comments?all_comments=true&sort=newest_first"
+
+# Studio > Images: generate pictures, search openly licensed ones, and save each one where you choose.
+# A saved image goes to <project>/<platform>/images/<project>-NN.<ext> (next free number), to the project's shared
+# folder, or to the unfiled collection below; a provenance file <image>.json is written next to it.
+images:
+  # A paid provider refuses a key that comes only from the shell (an export in ~/.bashrc) and not from
+  # Settings > Keys, since a token left in the shell can belong to another account. true allows it.
+  allow_shell_keys: false
+  # Saved without a project yet. Kept in Farocast's data folder, never inside the workspace.
+  unfiled_dir: "${FAROCAST_HOME}/images/unfiled"
+  # Generated results waiting to be saved (one folder per job).
+  cache_dir: "${FAROCAST_HOME}/images/generated"
+  # Folder names inside a project.
+  folder: "images"
+  shared_dir: "shared-assets/images"
+  # Folders the collection never looks into (on top of files.hidden_dirs); hidden folders hold copies, not content.
+  collection_skip: [".*", "node_modules"]
+  number_width: 2
+  max_bytes: 25000000
+  timeout_seconds: 120
+  # Sent to the search services and image hosts (Wikimedia asks every client to name itself).
+  user_agent: "Farocast-Studio/1.0 (local image search)"
+  default_provider: replicate
+  default_size: landscape
+  # aspect: for Replicate, OpenRouter and the ChatGPT prompt; openai: a size gpt-image-1 accepts.
+  sizes:
+    square: {label: "Square (1:1)", aspect: "1:1", openai: "1024x1024"}
+    landscape: {label: "Landscape (3:2)", aspect: "3:2", openai: "1536x1024"}
+    portrait: {label: "Portrait (2:3)", aspect: "2:3", openai: "1024x1536"}
+    wide: {label: "Wide (16:9)", aspect: "16:9", openai: "1536x1024"}
+  providers:
+    replicate:
+      label: "Replicate"
+      enabled: true
+      base_url: "https://api.replicate.com/v1"
+      api_key: "${REPLICATE_API_TOKEN}"
+      default_model: "black-forest-labs/flux-schnell"
+      models: ["black-forest-labs/flux-schnell", "black-forest-labs/flux-dev", "black-forest-labs/flux-1.1-pro"]
+      output_format: png
+      wait_seconds: 60
+      poll_seconds: 2
+      max_count: 4
+    openai:
+      label: "OpenAI"
+      enabled: true
+      base_url: "https://api.openai.com/v1"
+      api_key: "${OPENAI_API_KEY}"
+      default_model: "gpt-image-1"
+      models: ["gpt-image-1"]
+      quality: "medium"
+      max_count: 4
+    openrouter:
+      label: "OpenRouter"
+      enabled: true
+      base_url: "https://openrouter.ai/api/v1"
+      api_key: "${OPENROUTER_API_KEY}"
+      # Any OpenRouter model whose output includes images.
+      default_model: "google/gemini-2.5-flash-image"
+      models: ["google/gemini-2.5-flash-image"]
+      max_count: 2
+    chrome:
+      label: "ChatGPT in my Chrome"
+      enabled: true
+      note: "Uses your own ChatGPT account in the Farocast tab group, one image at a time."
+      task: "chatgpt.image"
+      url: "https://chatgpt.com/"
+      prompt_template: "Create an image with aspect ratio {aspect}: {prompt}"
+      wait_seconds: 240
+      max_count: 1
+      # ChatGPT's page; adjust here if it changes. image: the generated picture (wider than min_px).
+      selectors:
+        box: '#prompt-textarea, div.ProseMirror[contenteditable="true"], div[contenteditable="true"][id*="prompt"], textarea[name="prompt-textarea"]'
+        send: 'button[data-testid="send-button"], button[aria-label*="Send" i]'
+        stop: 'button[data-testid="stop-button"], button[aria-label*="Stop" i]'
+        image: 'img[alt*="generated image" i], img[src*="/backend-api/estuary/content"], img[src*="oaiusercontent"]'
+      min_px: 256
+      stable_polls: 3
+      poll_ms: 3000
+      chunk_chars: 400000
+  search:
+    default_sources: [openverse, wikimedia]
+    per_source: 20
+    sources:
+      openverse:
+        label: "Openverse"
+        enabled: true
+        base_url: "https://api.openverse.org/v1"
+        timeout_seconds: 20
+      wikimedia:
+        label: "Wikimedia Commons"
+        enabled: true
+        base_url: "https://commons.wikimedia.org/w/api.php"
+        thumb_px: 480
+        timeout_seconds: 20
+      google:
+        label: "Google Images in my Chrome"
+        enabled: true
+        task: "google.images"
+        url: "https://www.google.com/search?udm=2&q={q}"
+        note: "Licence unknown, check before use"
+        timeout_seconds: 120
+        pause_ms: 1500
+        scrolls: 2
+
+# First-run wizard (Studio > Welcome). Studio opens the wizard until it is finished.
+setup:
+  completed: false
+  owner_name: ""
+
+# Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
+experimental:
+  chatgpt_images: false    # generate images through your ChatGPT account in Chrome
+  google_images: false     # search Google Images in Chrome for reference pictures

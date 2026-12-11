@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations: {required: true}
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform and method, if it is about publishing
+      options: [Not about publishing, Bluesky (API), Mastodon (API), LinkedIn (manual), LinkedIn (browser), X (manual), X (browser), Substack, Medium, Instagram]
+  - type: input
+    id: version
+    attributes:
+      label: Farocast version and operating system
+      placeholder: farocast 0.1.0, Ubuntu 24.04
+    validations: {required: true}
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant lines from `farocast logs api` or `farocast activity -v`
+      description: Remove anything private first. Never paste keys or tokens.
+      render: text

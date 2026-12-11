@@ -1,0 +1,20 @@
+# Neutral defaults shipped with Farocast. A creator's own profile (.farocast/lint.yaml in their
+# content store) is merged over this file.
+banned_phrases:
+  - delve
+  - game-changer
+  - in today's fast-paced world
+  - let's dive in
+  - unlock the power
+banned_regex: {}
+forbid_em_dash: true
+forbid_emoji: false
+forbid_currency_symbols: false
+label_colon_frames: true
+max_colons_per_paragraph: 2
+repeated_opener_run: 3
+char_limits:
+  x: 280
+  linkedin: 3000
+  instagram: 2200
+require_link: {}

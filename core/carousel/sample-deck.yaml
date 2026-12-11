@@ -1,0 +1,11 @@
+# Layout test only; real decks are written from an article and approved before use.
+slug: sample
+handle: "@yourhandle  |  Your Name"
+slides:
+  - kicker: "Layout test"
+    text: "One point per slide, in plain words."
+  - kicker: "Second slide"
+    text: "A longer slide checks how the text size steps down when a point needs two or three lines to land, without crowding the footer."
+last:
+  text: "Full piece on my newsletter."
+  link: "yourname.substack.com"
