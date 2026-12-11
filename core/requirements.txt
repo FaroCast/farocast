@@ -7,7 +7,7 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
 pydantic>=2.5
-python-multipart>=0.0.9  # media uploads (File, Form)
+python-multipart>=0.0.34  # media uploads (File, Form)
 
 # Settings and the publishing ledger (SQLite by default; tables are created at startup)
 pyyaml>=6.0
