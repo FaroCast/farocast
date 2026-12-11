@@ -9,6 +9,9 @@ updates:
     directory: /ui
     schedule: {interval: monthly}
     groups: {ui: {patterns: ["*"]}}
+    ignore:  # Next, React and Tailwind majors are planned migrations, not monthly updates
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /core/worker
     schedule: {interval: monthly}
