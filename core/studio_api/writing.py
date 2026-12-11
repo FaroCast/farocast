@@ -308,9 +308,11 @@ Answer with JSON only: {{"text": "<the fixed post>"}}"""
 
 @router.get("/api/derive/targets")
 def derive_targets():
+    """Platforms Write can draft for: those you turned on (all of them while none is on yet)."""
     c = _app().cfg()
+    on = {k for k, v in (c.get("platforms") or {}).items() if v.get("enabled")}
     return [{"platform": k, "label": v.get("label", k), "count": v.get("count", 1)}
-            for k, v in ((c.get("derive") or {}).get("targets") or {}).items()]
+            for k, v in ((c.get("derive") or {}).get("targets") or {}).items() if not on or k in on]
 
 
 @router.post("/api/derive")
@@ -342,7 +344,8 @@ def derive(body: Derive):
             continue
         # Models sometimes wrap each post as {"text": ...}; accept both shapes.
         posts = [p.get("text", "") if isinstance(p, dict) else p for p in (r.get("posts") or [])]
-        posts = [p for p in posts if isinstance(p, str) and p.strip()]
+        posts = [p for p in posts if isinstance(p, str) and p.strip()][: int(spec.get("count", 1)) or None]
+        wants_link = link and "{link}" in spec["instructions"]
         done = []
         for p in posts:
             p, fixed = p.strip(), 0
@@ -362,6 +365,8 @@ def derive(body: Derive):
                 new_found = lint_text(new, target, lcfg)
                 if len(new_found) <= len(found):
                     p, found, fixed = new, new_found, fixed + 1
+            if wants_link and link not in p:  # small models drop the link now and then; the post needs it
+                p = f"{p.rstrip()}\n\n{link}"
             done.append({"text": p, "fixed": fixed, "findings": [x.__dict__ for x in found]})
         out[target] = {"label": spec.get("label", target), "model": r.get("_model"), "link": link,
                        "warning": None if link else "The article has no live link yet; add it before posting.",

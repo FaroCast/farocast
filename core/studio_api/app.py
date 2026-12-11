@@ -214,6 +214,15 @@ def topics():
             out.append({"slug": t.slug, "title": t.title or t.slug, "status": t.status, "items": len(its),
                         "live": sum(1 for i in its if i.id in pubs), "platforms": platforms,
                         "last_published": iso(last)})
+    have = {t["slug"] for t in out}
+    try:  # project folders in the workspace that the ledger has not seen yet (a new workspace, a folder made by hand)
+        from studio_api.library import scan
+        for p in scan(cfg()):
+            if p["slug"] not in have and not p.get("parent"):
+                out.append({"slug": p["slug"], "title": p["title"], "status": p["stage"], "items": p["counts"]["posts"],
+                            "live": p["counts"]["live"], "platforms": {}, "last_published": None})
+    except Exception:  # an unreadable folder never hides the ledger's topics
+        pass
     out.sort(key=lambda x: (x["last_published"] or "", x["slug"]), reverse=True)
     return out
 

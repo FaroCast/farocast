@@ -150,12 +150,14 @@ platforms:
     base_url: "https://bsky.social"
     handle: ""                       # you.bsky.social; the app password goes in Settings > Keys (BLUESKY_APP_PASSWORD)
     char_limit: 300
+    link_length: "its full length"
   mastodon:
     enabled: false
     method: api
     methods: [api, manual]
     base_url: ""                     # your server, e.g. https://mastodon.social; token in Settings > Keys (MASTODON_TOKEN)
     char_limit: 500
+    link_length: 23                  # Mastodon counts every link as 23 characters
   x:
     enabled: false
     method: manual
@@ -299,6 +301,16 @@ derive:
       count: 1
       link_key: [substack_url, medium_url]
       instructions: "Write {count} LinkedIn post of 1,000 to 1,500 characters that leads with the point or a short personal line, gives one real example from the article, and ends with the link {link}."
+    bluesky:
+      label: "Bluesky post"
+      count: 1
+      link_key: [substack_url, medium_url]
+      instructions: "Write {count} Bluesky post under {char_limit} characters, where the link counts as {link_length}. Lead with one concrete point from the article in a plain voice and end with the link {link}."
+    mastodon:
+      label: "Mastodon post"
+      count: 1
+      link_key: [substack_url, medium_url]
+      instructions: "Write {count} Mastodon post under {char_limit} characters, where the link counts as {link_length}. Give the main idea and one specific detail, add one or two relevant hashtags at the end, then the link {link}."
     instagram:
       label: "Instagram caption"
       count: 1
