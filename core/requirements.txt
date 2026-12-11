@@ -10,7 +10,7 @@ pydantic>=2.5
 python-multipart>=0.0.9  # media uploads (File, Form)
 
 # Settings and the publishing ledger (SQLite by default; tables are created at startup)
-pyyaml>=6.0
+pyyaml>=6.0.4
 sqlalchemy[asyncio]>=2.0,<2.1
 
 # Model providers (shared/llm_providers imports all three); same major-version bounds as shared/pyproject.toml
