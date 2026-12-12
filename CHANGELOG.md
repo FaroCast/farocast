@@ -3,7 +3,7 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-11
+## [0.1.0] - 2026-12-12
 
 The first public release.
 
@@ -25,4 +25,9 @@ The first public release.
   until turned on.
 - **Activity log** with desktop notifications and the `farocast activity` command.
 - **`farocast` command** for start, stop, status, logs, activity and doctor; the UI is served by the API on one port.
-- Sample workspace, documentation, CI, secret scanning.
+- **Write from an article**: drafts one post per platform you turned on, from a finished article, with the link kept.
+- **Model server on another computer**: the wizard takes its address; addresses on your network, `.local` names and
+  Tailscale addresses count as local.
+- Sample workspace, documentation, a demo video, CI, secret scanning.
+
+[0.1.0]: https://github.com/FaroCast/farocast/releases/tag/v0.1.0
