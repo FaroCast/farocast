@@ -468,8 +468,7 @@ read and edit it before anything is sent. Rules from the owner:
 {rules}
 
 For this reply: answer the comment itself, in one to three short plain sentences (under {limit} characters). Thank
-the person only if it is natural, once. No emojis, no em dashes, no hashtags, no hype words, no questions that lead
-nowhere. Do not invent facts that are not in the post or the comment. If the comment is spam or hostile, say so in
+the person only if it is natural, once. Follow the owner's rules above for style. Do not invent facts that are not in the post or the comment. If the comment is spam or hostile, say so in
 "note" and keep the reply empty. Answer with JSON only: {{"text": "<the reply>", "note": "<optional note to the owner>"}}"""
 
 

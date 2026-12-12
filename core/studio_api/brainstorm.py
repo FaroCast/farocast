@@ -276,7 +276,7 @@ SYNTH = """You are the research partner of a writer who publishes evidence-led l
 Medium next, short posts after). Using ONLY the numbered sources below, return JSON with these keys:
 "summary": six to ten sentences on what the evidence says, each claim followed by its source number like [3];
   say plainly where sources disagree or are thin.
-"title": a working title, plain and specific, no colon-subtitle formula, no hype.
+"title": a working title, plain and specific.
 "angle": one or two sentences stating the position the article could take.
 "audience": who the article is for, in a few words.
 "outline": a list of five to nine objects {{"heading": short sentence-case heading, "line": one sentence on what the
@@ -284,7 +284,7 @@ Medium next, short posts after). Using ONLY the numbered sources below, return J
 "check": a list of claims or figures that must be verified in a primary source before they are written.
 "gaps": what the sources do not cover that the writer should look for.
 Do not invent sources, numbers or quotes. Background sources (Wikipedia) and discussions (Hacker News) show context
-and interest, never proof. No emojis, no em dashes.{rules}"""
+and interest, never proof.{rules}"""
 
 
 def _run(sid: str) -> None:
@@ -502,10 +502,10 @@ def create(sid: str, b: Create):
     return {"slug": slug, "brief": brief["path"], "draft": b.draft}
 
 
-DRAFT = """Write a first draft of a long article for Substack in the writer's voice, following the outline and using
+DRAFT = """Write a first draft of a long article in the writer's voice, following the outline and using
 ONLY the numbered sources for facts, each cited in the text like [3] with a References list at the end. Where the
-outline needs a fact the sources do not give, write [CHECK: what is needed] instead of inventing it. First person,
-analytical, short sentences, plain words, no emojis, no em dashes, no hype words, no "In conclusion".
+outline needs a fact the sources do not give, write [CHECK: what is needed] instead of inventing it. Follow the
+writer's rules below for voice and style; without rules, write plainly.
 This is a draft the writer will rework; mark nothing as final.{rules}"""
 
 

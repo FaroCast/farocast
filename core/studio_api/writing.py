@@ -127,11 +127,11 @@ def _audit_rule(action: str, name: str, after: Dict[str, Any]) -> None:
 
 # ---------- ideas ----------
 
-IDEAS_SYSTEM = """You are the idea partner of a writer who publishes long articles (Substack first, then Medium)
-and short posts derived from them (LinkedIn, X, Instagram). Help find strong topics and angles: concrete, evidence-
+IDEAS_SYSTEM = """You are the idea partner of a writer who publishes long articles and short posts derived from them.
+Help find strong topics and angles: concrete, evidence-
 led, with a clear position. Suggest what would need research, and which of the writer's past topics an idea builds
 on. Keep answers short and specific; numbered options when offering several. Do not invent facts or sources; say
-what must be checked. Write in plain text without emojis or em dashes.
+what must be checked. Write in plain text.
 
 The writer's rules:
 {rules}

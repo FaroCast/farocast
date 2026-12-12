@@ -22,6 +22,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   openers are off until you turn them on. `examples/rules/plain-style.yaml` and `plain-style.md` are an optional
   style pack to copy in; `docs/writing-rules.md` explains both.
 
+- **No built-in house style in the model prompts.** Drafts, replies, ideas, brainstorm outlines and the writer profile
+  no longer tell the model to avoid emoji, em dashes or hashtags, or assume a Substack-then-Medium routine; they
+  follow your own rule files instead. Signature phrases were taken out of the connector list the writer profile
+  counts.
+
 ### Fixed
 
 - The comments in `config/defaults.yaml`, the setup wizard and the settings loader now say where your settings and

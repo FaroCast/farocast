@@ -72,8 +72,9 @@ profile:
   embed_timeout: 30         # seconds
   tones: [analytical, reflective, wry, firm, grateful, critical, hopeful, instructive, personal, sarcastic]
   connectors: [moreover, however, hence, therefore, further, furthermore, in addition, in contrast, on the other hand,
-               as a result, which is why, yet, still, conclusively speaking, precisely speaking, honestly speaking, in conclusion]
-  # Words that make text read as machine-made; counted in your posts and in drafts.
+               as a result, which is why, yet, still, in conclusion]
+  # Words often found in machine-made text; counted in your posts and drafts for your information, never blocked.
+  # Empty the list to stop counting.
   watch_words: [delve, underscore, showcase, pivotal, crucial, vital, intricate, realm, tapestry, landscape, testament,
                 meticulous, seamless, robust, comprehensive, foster, leverage, enhance, unlock, unleash, harness, empower,
                 elevate, transformative, game-changer, synergy, paradigm]

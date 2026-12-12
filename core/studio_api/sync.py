@@ -2,7 +2,7 @@
 the missing links (after a backup), so the Library and the ledger show what really went out.
 
 Articles (Medium, Substack, the LinkedIn newsletter) are matched by title; feed posts (LinkedIn, X) by their opening
-text. A Substack or newsletter copy of a Medium-first article, with no file of its own, is written into the article's
+text. A Substack or newsletter copy of an article first published elsewhere, with no file of its own, is written into the article's
 file as `substack_url` or `newsletter_url`.
 """
 from __future__ import annotations

@@ -314,9 +314,9 @@ def quote_in(quote: str, text: str) -> bool:
 
 EXTRACT = """You read one published post by a writer and list what it holds, for the writer's own records. Use only
 what the post says. Every story, claim and entity needs "quote": words copied exactly from the post (8 to 30 words),
-or it will be discarded. No emojis, no em dashes. JSON only:
+or it will be discarded. JSON only:
 {{"tone": [up to three of: {tones}],
- "stories": [{{"title": "<short name>", "summary": "<one sentence addressed to the writer as you, e.g. You steered by the stars when the radar failed>", "quote": "..."}}],
+ "stories": [{{"title": "<short name>", "summary": "<one sentence addressed to the writer as you, e.g. You rebuilt the site in a weekend after the host shut down>", "quote": "..."}}],
  "themes": ["<two to four words each, at most five>"],
  "entities": [{{"name": "...", "kind": "person|organisation|tool|place|work|event", "quote": "..."}}],
  "claims": [{{"claim": "<the claim in one sentence>", "source": "<the source the post cites for it, or null>", "quote": "..."}}]}}

@@ -152,8 +152,7 @@ def insights_posts():
 
 ADVICE_SYSTEM = """You advise a writer on what their own numbers suggest. You get their recent posts with platform,
 date, title and counts (impressions, reactions, comments, reposts, saves). Base every point on these numbers only;
-name the posts and figures you rely on; say when the sample is too small to tell. No hype, no emojis, no em dashes,
-plain sentences. Answer with JSON only:
+name the posts and figures you rely on; say when the sample is too small to tell. Plain sentences, no hype. Answer with JSON only:
 {"summary": "<two or three sentences>",
  "working": [{"point": "...", "evidence": "..."}],
  "not_working": [{"point": "...", "evidence": "..."}],
@@ -297,7 +296,7 @@ those subjects."""
 PLAN_SYSTEM = """You help a writer plan the next articles. You get (1) their posts with the best numbers, (2) what
 their readers comment on, (3) recent discussions and papers found by a search, numbered. Propose four to six topics
 the writer is well placed to write. Every reason must point to the evidence given: a post and its figures, a
-comment theme, or a numbered search result like [4]. Say when evidence is thin. No hype, no emojis, no em dashes.
+comment theme, or a numbered search result like [4]. Say when evidence is thin. Plain sentences, no hype.
 JSON only:
 {"summary": "<two sentences on the pattern>",
  "topics": [{"title": "...", "angle": "...", "why": "...", "platforms": ["substack", "linkedin", ...], "evidence": [numbers]}],
@@ -401,8 +400,8 @@ def project_detail(slug: str):
 PROJECT_ADVICE = """You advise a writer on one of their projects: one topic published on several platforms. You get each
 post with platform, date and numbers, the platforms it is not on yet, and the comments readers left. Base every point
 on these figures and comments; name the post or comment you rely on; say when the numbers are too few to tell, and
-remember that numbers mean different things on each platform (no impressions are read for some). No hype, no
-emojis, no em dashes. JSON only:
+remember that numbers mean different things on each platform (no impressions are read for some). Plain
+sentences, no hype. JSON only:
 {"summary": "<two or three sentences on how the project did>",
  "strongest": "<which platform or post did best and why you think so>",
  "readers": "<what the comments say, or that there are none>",
