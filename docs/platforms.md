@@ -14,12 +14,21 @@ Official AT Protocol API. In the wizard, enter your handle (`you.bsky.social`) a
 bsky.app > Settings > Privacy and security > App passwords. Never use your account password. Links in a post become
 clickable. Limit: 300 characters. "Check the connection" signs in and posts nothing.
 
+Numbers (likes, reposts, replies, quotes) and replies are read from Bluesky's public API
+(`app.bsky.feed.getPosts` and `app.bsky.feed.getPostThread` on `public.api.bsky.app`), with no sign-in. They appear
+in Insights and in Comments like any other platform. Replies of replies are included up to `reply_depth` (6) levels;
+you answer them on Bluesky.
+
 ## Mastodon
 
 Official REST API, on any Mastodon-compatible server. Enter your server's address (`https://mastodon.social`) and an
 access token from Preferences > Development > New application, with the scopes `write:statuses` and
 `read:accounts`. Limit: 500 characters (some servers allow more; change `char_limit` in Settings). A retried post
 uses the same idempotency key, so a timeout never makes it post twice.
+
+Numbers (favourites, boosts, replies) come from `GET /api/v1/statuses/:id` and replies from
+`GET /api/v1/statuses/:id/context`, for public posts and without your token (the token only needs to post). A server
+returns at most 60 replies to a reader without a token. You answer replies on your server.
 
 ## LinkedIn, X, Substack, Medium and Instagram
 

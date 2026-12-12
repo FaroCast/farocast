@@ -74,3 +74,84 @@ def test_mastodon_post_sends_an_idempotency_key(monkeypatch):
 def test_mastodon_needs_an_https_server():
     with pytest.raises(ApiError, match="server's address"):
         mastodon.check({"base_url": "mastodon.social"})
+
+
+# ---------- reading numbers and replies back (mocked HTTP) ----------
+
+def _bsky_fake(calls):
+    def fake(method, url, body=None, token=None, headers=None, timeout=30):
+        calls.append(url)
+        assert method == "GET" and token is None  # public AppView, no sign-in
+        if "resolveHandle" in url:
+            return {"did": "did:plc:alex"}
+        if "getPosts" in url:
+            return {"posts": [{"uri": "at://did:plc:alex/app.bsky.feed.post/3k1", "likeCount": 12, "repostCount": 3,
+                               "replyCount": 2, "quoteCount": 1}]}
+        if "getPostThread" in url:
+            me = {"did": "did:plc:alex", "handle": "alex.bsky.social", "displayName": "Alex"}
+            sam = {"did": "did:plc:sam", "handle": "sam.bsky.social", "displayName": "Sam"}
+            return {"thread": {"post": {"uri": "at://did:plc:alex/app.bsky.feed.post/3k1", "author": me, "replyCount": 2},
+                               "replies": [{"post": {"uri": "at://did:plc:sam/app.bsky.feed.post/r1", "author": sam,
+                                                     "record": {"text": "Nice one", "createdAt": "2026-12-10T10:00:00Z"}},
+                                            "replies": [{"post": {"uri": "at://did:plc:alex/app.bsky.feed.post/r2", "author": me,
+                                                                  "record": {"text": "Thanks", "createdAt": "2026-12-10T11:00:00Z"}}}]},
+                                           {"$type": "app.bsky.feed.defs#notFoundPost", "uri": "at://x/y/z", "notFound": True}]}}
+        raise AssertionError(url)
+    return fake
+
+
+def test_bluesky_metrics_map_counts_and_resolve_the_handle_once(monkeypatch):
+    calls = []
+    monkeypatch.setattr(bluesky, "call", _bsky_fake(calls))
+    urls = ["https://bsky.app/profile/alex.bsky.social/post/3k1", "https://bsky.app/profile/alex.bsky.social/post/gone",
+            "https://example.com/not-bluesky"]
+    got = bluesky.metrics(urls, {})
+    assert got[urls[0]] == {"reactions": 12, "reposts": 3, "comments": 2, "shares": 1, "quotes": 1}
+    assert "not found" in got[urls[1]]["error"] and "not a bsky.app" in got[urls[2]]["error"]
+    assert sum("resolveHandle" in c for c in calls) == 1
+    assert all(c.startswith("https://public.api.bsky.app/xrpc/") for c in calls)
+
+
+def test_bluesky_comments_walk_the_thread(monkeypatch):
+    monkeypatch.setattr(bluesky, "call", _bsky_fake([]))
+    url = "https://bsky.app/profile/alex.bsky.social/post/3k1"
+    got = bluesky.comments([url], {})[url]
+    assert got["count"] == 2 and [r["text"] for r in got["comments"]] == ["Nice one", "Thanks"]
+    sam, mine = got["comments"]
+    assert sam["author_is_me"] is False and sam["parent_external_id"].endswith("/3k1")
+    assert mine["author_is_me"] is True and mine["parent_external_id"].endswith("/r1")
+    assert sam["url"] == "https://bsky.app/profile/sam.bsky.social/post/r1"
+
+
+def _masto_fake(calls):
+    def fake(method, url, body=None, token=None, headers=None, timeout=30):
+        calls.append((url, token))
+        if url.endswith("/context"):
+            return {"descendants": [
+                {"id": "201", "url": "https://mastodon.social/@sam/201", "in_reply_to_id": "100", "created_at": "2026-12-10T10:00:00Z",
+                 "content": "<p>Good point &amp; well put</p>", "account": {"id": "9", "acct": "sam", "display_name": "Sam", "url": "https://mastodon.social/@sam"}},
+                {"id": "202", "url": "https://mastodon.social/@alex/202", "in_reply_to_id": "201", "created_at": "2026-12-10T11:00:00Z",
+                 "content": "<p>Thank you</p>", "account": {"id": "1", "acct": "alex", "url": "https://mastodon.social/@alex"}}]}
+        return {"id": "100", "favourites_count": 7, "reblogs_count": 2, "replies_count": 2, "account": {"id": "1"}}
+    return fake
+
+
+def test_mastodon_metrics_and_replies_need_no_token(monkeypatch):
+    monkeypatch.setenv("MASTODON_TOKEN", "tok")
+    calls = []
+    monkeypatch.setattr(mastodon, "call", _masto_fake(calls))
+    url = "https://mastodon.social/@alex/100"
+    assert mastodon.metrics([url], {})[url] == {"reactions": 7, "reposts": 2, "comments": 2}
+    got = mastodon.comments([url], {})[url]
+    assert [r["text"] for r in got["comments"]] == ["Good point & well put", "Thank you"]
+    assert got["comments"][0]["author_is_me"] is False and got["comments"][1]["author_is_me"] is True
+    assert got["comments"][1]["parent_external_id"] == "201"
+    assert all(tok is None for _, tok in calls)  # the posting token is never sent on reads
+    assert calls[0][0] == "https://mastodon.social/api/v1/statuses/100"
+    assert "not a Mastodon" in mastodon.metrics(["https://example.com/x"], {})["https://example.com/x"]["error"]
+
+
+def test_reads_are_found_for_api_platforms_only():
+    from platform_api import reads
+    assert reads("bluesky", "metrics") is bluesky.metrics and reads("mastodon", "comments") is mastodon.comments
+    assert reads("x", "metrics") is None

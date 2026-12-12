@@ -129,8 +129,8 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 
 | Platform | How it posts | Post | Comments | Metrics |
 |---|---|:---:|:---:|:---:|
-| Bluesky | Official API (app password) | ✓ | | |
-| Mastodon | Official API (access token) | ✓ | | |
+| Bluesky | Official API (app password) | ✓ | API | API |
+| Mastodon | Official API (access token) | ✓ | API | API |
 | LinkedIn | Manual, or experimental browser mode | ✓ | browser | browser |
 | X | Manual, or experimental browser mode | ✓ | browser | browser |
 | Substack | Manual, or experimental browser mode | manual | browser | browser |

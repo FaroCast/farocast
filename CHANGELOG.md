@@ -17,6 +17,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   running at <time> for this to go out". The getting-started guide explains what happens to a post whose time passed
   while Farocast was closed.
 
+- **Bluesky and Mastodon numbers and replies.** The metrics pass reads likes, reposts, replies and quotes
+  (Bluesky `getPosts`) and favourites, boosts and replies (Mastodon `statuses/:id`) through the official APIs, with no
+  browser and no token. The comments pass reads replies (Bluesky `getPostThread`, Mastodon `statuses/:id/context`)
+  into the Comments page. Both platforms are in `metrics.platforms` and `comments.platforms` by default.
+
 ### Changed
 
 - **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app

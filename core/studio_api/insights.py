@@ -1,5 +1,6 @@
-"""Metrics agent and Insights: reads each live post's numbers through the browser worker (the pages you see when
-logged in), keeps them as a time series, and asks the local model what the numbers suggest.
+"""Metrics agent and Insights: reads each live post's numbers, through the official API where the platform has one
+(Bluesky, Mastodon) and otherwise through the browser worker (the pages you see when logged in), keeps them as a time
+series, and asks the local model what the numbers suggest.
 """
 from __future__ import annotations
 
@@ -46,20 +47,25 @@ def refresh(actor: str = "studio") -> Dict[str, Any]:
             for p in pubs:
                 targets.setdefault(p.platform, {})[p.url] = p.id
         result: Dict[str, Any] = {}
+        from platform_api import reads
         for platform, by_url in targets.items():
+            api_read = reads(platform, "metrics")
             try:
-                r = worker(f"{platform}.metrics", {"urls": list(by_url)}, c, timeout=60 + 30 * len(by_url))
-            except Exception as exc:  # worker down or task missing: report it for this platform
+                if api_read:
+                    got = api_read(list(by_url), (c.get("platforms") or {}).get(platform) or {})
+                else:
+                    r = worker(f"{platform}.metrics", {"urls": list(by_url)}, c, timeout=60 + 30 * len(by_url))
+                    got = ((r.get("result") or r).get("metrics")) or {}
+            except Exception as exc:  # worker down, task missing or API unreachable: report it for this platform
                 result[platform] = {"read": 0, "failed": len(by_url), "error": str(exc)[:200]}
                 continue
-            got = ((r.get("result") or r).get("metrics")) or {}
             ok = failed = 0
             with A.db() as s:
                 for url, vals in got.items():
                     if not isinstance(vals, dict) or vals.get("error") or not any(vals.get(f) is not None for f in FIELDS):
                         failed += 1
                         continue
-                    s.add(L.MetricSnapshot(publication_id=by_url[url], source="browser", raw=vals,
+                    s.add(L.MetricSnapshot(publication_id=by_url[url], source="api" if api_read else "browser", raw=vals,
                                            **{f: vals.get(f) for f in FIELDS if vals.get(f) is not None}))
                     ok += 1
                 s.add(L.AuditEvent(actor=actor, action="metrics_read", entity_type="platform", entity_id=platform,

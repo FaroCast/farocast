@@ -352,7 +352,8 @@ metrics:
   # Substack: the publication archive (reactions, comments, restacks) and, for the owner, the dashboard's post list
   # (views, email sends, opens and open rate, clicks, shares, signups). Medium: each story's stats page, and claps and
   # responses from the story page. LinkedIn newsletter: each edition's analytics page (the same page as a post).
-  platforms: [x, linkedin, substack, medium, linkedin_newsletter]
+  # Bluesky and Mastodon: their official APIs (likes or favourites, reposts or boosts, replies, quotes), no browser.
+  platforms: [x, linkedin, substack, medium, linkedin_newsletter, bluesky, mastodon]
   substack_pages: 4        # archive pages of 25 posts read per publication
   max_age_days: 120        # posts older than this are no longer refreshed
   max_posts_per_run: 40
@@ -403,7 +404,8 @@ sync:
 # posts are checked). Medium is left out: its responses need a login and a heavy page.
 comments:
   enabled: true
-  platforms: [x, linkedin, substack]
+  # X and LinkedIn through the browser; Substack, Bluesky and Mastodon through their public APIs.
+  platforms: [x, linkedin, substack, bluesky, mastodon]
   max_posts_per_run: 15
   max_age_days: 120        # posts older than this are no longer read
   load_more_clicks: 5      # LinkedIn: "load more comments" clicks per post

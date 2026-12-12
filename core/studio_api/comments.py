@@ -1,5 +1,5 @@
 """Comments: reads the comments under live posts (X and LinkedIn through the browser worker, Substack through its
-public JSON), keeps them in the ledger as an inbox, drafts replies with the local model in the owner's voice, and
+public JSON, Bluesky and Mastodon through their official APIs), keeps them in the ledger as an inbox, drafts replies with the local model in the owner's voice, and
 replies through the browser only when the owner clicks Post reply in Studio.
 
 Only posts whose comment count went up since the last read are opened, so a browser run stays short. Settings live
@@ -245,9 +245,11 @@ def refresh_comments(actor: str = "studio", force: bool = False) -> Dict[str, An
         result: Dict[str, Any] = {}
         state = _load_state(c)
         for platform in cc.get("platforms") or []:
+            from platform_api import reads
+            api_read = reads(platform, "comments")
             with A.db() as s:
-                # Substack is a cheap JSON call, so every post in the window is checked.
-                targets = _targets(s, platform, c, force=force or platform == "substack")
+                # Substack, Bluesky and Mastodon are cheap JSON calls, so every post in the window is checked.
+                targets = _targets(s, platform, c, force=force or platform == "substack" or bool(api_read))
             res = {"checked": len(targets), "opened": 0, "comments": 0, "new": 0, "failed": 0}
             got: Dict[str, Any] = {}
             if not targets:
@@ -259,6 +261,13 @@ def refresh_comments(actor: str = "studio", force: bool = False) -> Dict[str, An
                         got[t["url"]] = _substack_comments(t["url"], cc)
                     except Exception as exc:  # one post failing never stops the rest
                         got[t["url"]] = {"error": str(exc)[:200]}
+            elif api_read:
+                try:
+                    got = api_read([t["url"] for t in targets], (c.get("platforms") or {}).get(platform) or {})
+                except Exception as exc:  # one platform failing never stops the rest
+                    res.update(failed=len(targets), error=str(exc)[:200])
+                    result[platform] = res
+                    continue
             else:
                 try:
                     r = worker(f"{platform}.comments", {"urls": [t["url"] for t in targets]}, c,
@@ -285,7 +294,7 @@ def refresh_comments(actor: str = "studio", force: bool = False) -> Dict[str, An
                         res["failed"] += 1
                         res.setdefault("errors", []).append(f'{t["url"]}: the comment list did not load')
                         continue
-                    if platform != "substack":
+                    if platform != "substack" and not api_read:
                         res["opened"] += 1
                     up = _upsert(s, t["id"], platform, rows)
                     res["comments"] += len(rows)
