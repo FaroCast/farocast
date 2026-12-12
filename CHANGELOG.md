@@ -11,6 +11,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   icon, favicon, desktop icons, README wordmarks and social preview. Versions for white backgrounds are in
   `docs/assets/brand/`.
 
+- **Model review reads your rules, not ours.** The review before publishing now asks only for typos, broken or
+  cut-off text and contradictions with a source text, plus breaks of your own rules: rule files whose header lists
+  `review`, and the style switches in your `.farocast/lint.yaml`. It no longer has built-in opinions about ellipses,
+  emoji or em dashes. Compose and publish runs share one prompt builder (`core/agent/review.py`).
+
 ### Fixed
 
 - The comments in `config/defaults.yaml`, the setup wizard and the settings loader now say where your settings and

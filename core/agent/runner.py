@@ -19,25 +19,23 @@ import urllib.request
 import uuid
 from typing import Any, Dict, Optional
 
+from agent import review as review_prompt
 from agent.runtime import chat_json, session_factory, settings
 from content_lint import lint_text, load_config as lint_config
 from db import ledger
 
-REVIEW_SYSTEM = """You review a short social post before it is published. Report only real problems:
-misspelt words, stray or doubled characters, broken words, a missing space, text cut off, an emoji, an em dash.
-Ellipses (...) are the author's own style and are fine. Do not rewrite for taste.
-Answer with JSON only: {"ok": true|false, "issues": ["..."], "corrected": "<text with only those fixes>"}"""
-
 _LOCK = threading.Lock()
-_REVIEWS: Dict[str, dict] = {}  # text hash -> model review; the same text checked for four platforms is read once
+_REVIEWS: Dict[str, dict] = {}  # prompt and text hash -> model review; the same check is not asked twice
 
 
-def review(text: str, cfg) -> dict:
-    """Local-model review of a post, cached by text so Compose and the publish run do not ask twice."""
+def review(text: str, cfg, platform: Optional[str] = None, source: Optional[str] = None) -> dict:
+    """Model review of a post (prompt from agent.review), cached so Compose and the publish run do not ask twice."""
     import hashlib
-    key = hashlib.sha256(text.encode()).hexdigest()
+    system = review_prompt.build_prompt(cfg, platform)
+    user = review_prompt.user_message(text, source)
+    key = hashlib.sha256((system + "\0" + user).encode()).hexdigest()
     if key not in _REVIEWS:
-        r = chat_json("lint_rewrite", REVIEW_SYSTEM, text, cfg)
+        r = chat_json("lint_rewrite", system, user, cfg)
         if len(_REVIEWS) > 200:
             _REVIEWS.clear()
         _REVIEWS[key] = r
@@ -259,7 +257,7 @@ def execute(run_id) -> None:
         rec.end("ok", "Passes your writing rules.")
 
         rec.begin("Model review")
-        rv = review(text, cfg)
+        rv = review(text, cfg, platform)
         if not rv.get("ok", False):
             return fail(f'{rv.get("_model")} found: ' + "; ".join(rv.get("issues") or ["a problem"]), data=rv)
         rec.end("ok", f'{rv.get("_model")} found no typos or stray characters.', rv)

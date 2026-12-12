@@ -250,6 +250,7 @@ class Draft(BaseModel):
     platform: str
     general: bool = False
     review: bool = True
+    source: Optional[str] = None  # the article the post comes from; the review reports contradictions with it
 
 
 @app.post("/api/compose/check")
@@ -258,7 +259,7 @@ def compose_check(d: Draft):
     out: Dict[str, Any] = {"findings": [f.__dict__ for f in findings]}
     if d.review and not any(f.severity == "error" for f in findings):
         try:
-            out["review"] = runner.review(d.text, cfg())
+            out["review"] = runner.review(d.text, cfg(), d.platform, d.source)
         except Exception as exc:
             out["review"] = {"ok": None, "error": str(exc)[:300]}
     return out

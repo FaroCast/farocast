@@ -1,6 +1,6 @@
 """Publish one short post through the browser worker, checked first by code and by a local model.
 
-Steps: house-rule lint (code) -> local-model review (spelling, stray characters, rule breaks) -> dry run in the
+Steps: rules check (code) -> model review (agent/review.py: typos, broken text, breaks of your own rules) -> dry run in the
 browser -> live post only with an approval -> ledger rows (item, schedule, publication) and audit events.
 """
 from __future__ import annotations
@@ -13,15 +13,10 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from agent import review as review_prompt  # noqa: E402
 from agent.runtime import chat_json, session_factory, settings, worker  # noqa: E402
 from content_lint import lint_text, load_config  # noqa: E402
 from db import ledger  # noqa: E402
-
-REVIEW_SYSTEM = """You review a short social post before it is published. Report only real problems:
-misspelt words, stray or doubled characters, broken words, a missing space, text cut off, an emoji, an em dash.
-Ellipses (...) are the author's own style and are fine. Do not rewrite for taste.
-Answer with JSON only: {"ok": true|false, "issues": ["..."], "corrected": "<text with only those fixes>"}"""
-
 
 def now():
     return dt.datetime.now(dt.timezone.utc)
@@ -41,7 +36,7 @@ def run(text: str, platform: str, approved_by: str | None, general: bool, topic_
     if findings:
         return {"stage": "lint", "ok": False, "findings": [f.message for f in findings]}
 
-    review = chat_json("lint_rewrite", REVIEW_SYSTEM, text, cfg)
+    review = chat_json("lint_rewrite", review_prompt.build_prompt(cfg, platform), text, cfg)
     if not review.get("ok", False):
         return {"stage": "model_review", "ok": False, "review": review}
 
