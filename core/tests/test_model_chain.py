@@ -1,4 +1,4 @@
-"""Model routing: jobs point at slots (everyday, strong, vision, embeddings) that the setup wizard fills.
+"""Model routing: jobs point at slots (everyday, strong, embeddings) that the setup wizard fills.
 
 Checks that nothing is chosen on a fresh install (a clear error, no hidden default), that one choice fills every job,
 that a server that cannot be reached is skipped, and that the privacy check tells local from hosted.
@@ -44,10 +44,8 @@ def test_one_choice_fills_every_text_job(home):
     cfg = R.settings()
     jobs = R._routing(cfg)["jobs"]
     for job, spec in jobs.items():
-        if job == "browser_vision":
-            assert spec is None  # vision is its own slot
-        else:
-            assert spec["model"] == "qwen3:8b", job
+        assert spec["model"] == "qwen3:8b", job
+    assert "browser_vision" not in jobs and "browser_recovery" not in jobs  # routed but never used; removed in 0.1.1
     # strong and everyday are the same model here, so the chain asks it once
     assert len(R.model_chain("longform_draft", cfg)) == 1
 

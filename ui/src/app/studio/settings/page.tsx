@@ -308,7 +308,7 @@ function ModelPick({ id, spec, onChange, avail, providers }:
 type Pick2 = { provider: string; model: string; options?: Obj };
 type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown };
 const SLOTS: [string, string][] = [["everyday", "Everyday: checks, short posts, replies"], ["strong", "Strong: long drafts, weekly analysis"],
-  ["vision", "Vision: reading screenshots (browser mode)"], ["embeddings", "Embeddings: searching your archive by meaning"]];
+  ["embeddings", "Embeddings: searching your archive by meaning"]];
 
 function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => void; choices: Choices }) {
   const avail = useApi<Available>("/api/models/available");

@@ -10,7 +10,6 @@
 slots:
   everyday: null
   strong: null
-  vision: null
   embeddings: null
 jobs:
   longform_draft:   {slot: strong, fallback: [{slot: everyday}]}
@@ -21,6 +20,4 @@ jobs:
   ideas:            {slot: everyday}
   derive:           {slot: everyday}
   reply:            {slot: everyday}
-  browser_recovery: {slot: everyday}
-  browser_vision:   {slot: vision}
 embeddings:         {slot: embeddings}

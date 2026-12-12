@@ -39,6 +39,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   follow your own rule files instead. Signature phrases were taken out of the connector list the writer profile
   counts.
 
+### Removed
+
+- **The vision slot and the browser-recovery and browser-vision jobs.** They were routed but nothing used them. The
+  setup wizard, Settings > Models and `docs/models.md` no longer offer them. An old `models.yaml` that still names them
+  keeps working; the extra entries are ignored.
+
 ### Fixed
 
 - The comments in `config/defaults.yaml`, the setup wizard and the settings loader now say where your settings and

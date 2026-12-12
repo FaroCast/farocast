@@ -10,7 +10,6 @@ a model.
 |---|---|---|
 | Everyday | Rule checks and rewrites, short posts, replies, ideas, deriving platform versions | A 7B to 8B local model (`qwen3:8b`, `llama3.1:8b`) or a small hosted one |
 | Strong | Long drafts, the weekly analysis, building your writer profile | A larger local model, or a hosted one |
-| Vision | Reading a screenshot when a browser step goes wrong (browser mode only) | Any vision model; optional |
 | Embeddings | Searching your archive by meaning | `nomic-embed-text` in Ollama; optional |
 
 If you choose only an everyday model, the strong jobs use it too. Each job falls back to the everyday model when the

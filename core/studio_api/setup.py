@@ -231,7 +231,6 @@ def test_model(body: Pick):
 class Slots(BaseModel):
     everyday: Optional[Pick] = None
     strong: Optional[Pick] = None
-    vision: Optional[Pick] = None
     embeddings: Optional[Pick] = None
 
 
@@ -242,7 +241,7 @@ def set_models(body: Slots):
     src, dst = routing_path(_cfg()), user_routing_path()
     raw = yaml.safe_load(src.read_text()) or {}
     slots = raw.get("slots") or {}
-    for k in ("everyday", "strong", "vision", "embeddings"):
+    for k in ("everyday", "strong", "embeddings"):
         v = getattr(body, k)
         slots[k] = {"provider": v.provider, "model": v.model} if v and v.model else slots.get(k)
     if slots.get("everyday") and not slots.get("strong"):
