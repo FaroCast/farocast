@@ -13,11 +13,17 @@ class ApiError(RuntimeError):
 
 
 def call(method: str, url: str, body: Optional[Dict[str, Any]] = None, token: Optional[str] = None,
-         headers: Optional[Dict[str, str]] = None, timeout: float = 30) -> Dict[str, Any]:
-    data = json.dumps(body).encode() if body is not None else None
+         headers: Optional[Dict[str, str]] = None, timeout: float = 30, form: Optional[Dict[str, str]] = None,
+         with_headers: bool = False) -> Any:
+    """JSON in and out. `form` sends application/x-www-form-urlencoded instead (OAuth token requests);
+    `with_headers` returns (body, response headers) for APIs that put the new id in a header."""
+    if form is not None:
+        data = urllib.parse.urlencode(form).encode()
+    else:
+        data = json.dumps(body).encode() if body is not None else None
     h = {"Accept": "application/json", "User-Agent": "Farocast/0.1"}
     if data is not None:
-        h["Content-Type"] = "application/json"
+        h["Content-Type"] = "application/x-www-form-urlencoded" if form is not None else "application/json"
     if token:
         h["Authorization"] = f"Bearer {token}"
     h.update(headers or {})
@@ -25,7 +31,8 @@ def call(method: str, url: str, body: Optional[Dict[str, Any]] = None, token: Op
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
-            return json.loads(raw) if raw else {}
+            out = json.loads(raw) if raw else {}
+            return (out, {k.lower(): v for k, v in r.headers.items()}) if with_headers else out
     except urllib.error.HTTPError as e:
         try:
             msg = json.loads(e.read() or b"{}")

@@ -30,7 +30,29 @@ Numbers (favourites, boosts, replies) come from `GET /api/v1/statuses/:id` and r
 `GET /api/v1/statuses/:id/context`, for public posts and without your token (the token only needs to post). A server
 returns at most 60 replies to a reader without a token. You answer replies on your server.
 
-## LinkedIn, X, Substack, Medium and Instagram
+## LinkedIn through its official API (opt-in)
+
+LinkedIn is manual by default. If you want Farocast to post for you without the browser mode, you can use LinkedIn's
+official **Share on LinkedIn** product with a developer app of your own. It is free, but it takes a few minutes:
+
+1. Sign in at [developer.linkedin.com](https://developer.linkedin.com/) and create an app. LinkedIn asks for a company
+   page to associate the app with; any page you admin works, and the app only posts to your own feed.
+2. On the app's **Products** tab, add **Share on LinkedIn** (gives the `w_member_social` scope) and **Sign In with
+   LinkedIn using OpenID Connect** (gives `openid` and `profile`, used once to learn your member id).
+3. On the **Auth** tab, add this Authorized redirect URL exactly: `http://127.0.0.1:8765/api/connect/linkedin/callback`
+   (use your own port if you changed `studio.api_port`; the wizard shows the address to copy).
+4. In the setup wizard (`/studio/welcome`, step Platforms), turn LinkedIn on, choose **Official API**, paste the app's
+   client id and client secret, press **Connect LinkedIn** and approve on LinkedIn's page. Then press **Check the
+   connection**. Nothing is posted by either step.
+
+Posts go through LinkedIn's Posts API (`POST /rest/posts` with a `Linkedin-Version` header; `api.endpoint: ugc`
+switches to `POST /v2/ugcPosts`). Text posts and link posts work: the first link becomes an article card titled with
+the post's opening line. Images are not sent yet. The access token is kept in `$FAROCAST_HOME/secrets.env` and lasts
+about 60 days; after that the post stops with a clear message and you press Connect LinkedIn again. LinkedIn keeps
+the scope for reading numbers and comments (`r_member_social`) for approved partners, so those still come through
+the browser mode or not at all. Settings live under `platforms.linkedin.api` in `config/defaults.yaml`.
+
+## X, Substack, Medium and Instagram (and LinkedIn without a developer app)
 
 None of these offers individuals a simple way to post through an API, so they are manual by default. Manual still
 gets you the checks, the calendar, the approval and the record; you press Post yourself.

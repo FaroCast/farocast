@@ -180,7 +180,16 @@ platforms:
   linkedin:
     enabled: false
     method: manual
-    methods: [manual, browser]
+    methods: [manual, api, browser]
+    # method: api posts through LinkedIn's official "Share on LinkedIn" product with your own developer app
+    # (docs/platforms.md). Client id and secret go in Settings > Keys; Connect LinkedIn signs you in once.
+    api:
+      endpoint: posts          # posts: POST /rest/posts (LinkedIn's current Posts API); ugc: POST /v2/ugcPosts
+      version: "202611"        # Linkedin-Version header for the Posts API (YYYYMM; LinkedIn supports each for about a year)
+      visibility: PUBLIC       # PUBLIC or CONNECTIONS
+      link_card: true          # the first link becomes an article card titled with the post's opening line
+      redirect_uri: ""         # empty: http://127.0.0.1:<studio.api_port>/api/connect/linkedin/callback
+      state_minutes: 10        # how long a started sign-in stays valid
     profile_url: "https://www.linkedin.com/in/{profile}"
     base_url: "https://www.linkedin.com"
     feed_url: "https://www.linkedin.com/feed/"
@@ -344,6 +353,9 @@ secrets:
   OPENROUTER_API_KEY: "OpenRouter API key"
   OPENAI_API_KEY: "OpenAI API key"
   ANTHROPIC_API_KEY: "Anthropic API key"
+  LINKEDIN_CLIENT_ID: "LinkedIn developer app: client id (only for posting to LinkedIn through the API)"
+  LINKEDIN_CLIENT_SECRET: "LinkedIn developer app: client secret"
+  LINKEDIN_ACCESS_TOKEN: "LinkedIn access token (written by Connect LinkedIn; lasts about 60 days)"
   GEMINI_API_KEY: "Google Gemini API key"
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
 

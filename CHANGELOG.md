@@ -22,6 +22,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   browser and no token. The comments pass reads replies (Bluesky `getPostThread`, Mastodon `statuses/:id/context`)
   into the Comments page. Both platforms are in `metrics.platforms` and `comments.platforms` by default.
 
+- **LinkedIn through its official API, opt-in.** A Share on LinkedIn adapter with 3-legged OAuth on a localhost
+  callback (scopes `openid profile w_member_social`), the token kept in `$FAROCAST_HOME/secrets.env`, and posting
+  through the Posts API (`/rest/posts`; `ugcPosts` as an option). Text posts and link posts. You bring your own
+  LinkedIn developer app; `docs/platforms.md` explains the setup. LinkedIn stays manual until you choose it.
+
 ### Changed
 
 - **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app

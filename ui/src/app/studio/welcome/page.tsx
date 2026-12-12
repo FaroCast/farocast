@@ -240,6 +240,16 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
       if (next) onDone();
     } catch (e) { setErr((e as Error).message); }
   };
+  const [li, setLi] = useState<{ connected: boolean; name: string | null; has_app: boolean; redirect_uri: string } | null>(null);
+  useEffect(() => { api<typeof li>("/api/connect/linkedin/status").then(setLi).catch(() => {}); }, []);
+  const connectLinkedIn = async () => {
+    await save(false);
+    try {
+      const r = await api<{ url: string }>("/api/connect/linkedin/start", { method: "POST" });
+      window.open(r.url, "_blank", "noopener");
+      setCheck((c) => ({ ...c, linkedin: "Finish signing in on LinkedIn, then press Check the connection." }));
+    } catch (e) { setErr((e as Error).message); }
+  };
   const test = async (p: string) => {
     await save(false);
     const r = await api<{ ok: boolean; account?: string; error?: string }>(`/api/setup/platforms/${p}/check`, { method: "POST" });
@@ -248,7 +258,8 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
   if (!data) return err ? <Notice kind="error">{err}</Notice> : <p className="text-sm text-ink-muted">Loading...</p>;
   return (
     <div className="space-y-4">
-      <p className="text-[15px] text-ink-soft">Turn on the places you publish. Bluesky and Mastodon post through their official APIs.
+      <p className="text-[15px] text-ink-soft">Turn on the places you publish. Bluesky and Mastodon post through their official APIs, and
+        LinkedIn can too with your own developer app.
         For the others Farocast prepares the post and you press Post yourself, unless you choose the experimental browser mode.</p>
       <ul className="space-y-2">
         {data.platforms.map((p0) => {
@@ -279,6 +290,19 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
                     <input className={input} placeholder="https://mastodon.social" value={p.base_url} onChange={(e) => set(p.platform, { base_url: e.target.value })} />
                     <input type="password" autoComplete="off" className={input} placeholder="Access token (Preferences > Development)"
                       value={secret.MASTODON_TOKEN || ""} onChange={(e) => setSecret((s) => ({ ...s, MASTODON_TOKEN: e.target.value }))} />
+                  </>}
+                  {p.platform === "linkedin" && <>
+                    <p className="text-xs text-ink-soft sm:col-span-2">Needs your own LinkedIn developer app with the Share on LinkedIn and
+                      Sign In with LinkedIn using OpenID Connect products. Add this Authorized redirect URL to it:{" "}
+                      <code className="select-all">{li?.redirect_uri || "..."}</code>. Posts only; numbers and comments stay manual or browser.</p>
+                    <input className={input} placeholder="Client ID" autoComplete="off"
+                      value={secret.LINKEDIN_CLIENT_ID || ""} onChange={(e) => setSecret((s) => ({ ...s, LINKEDIN_CLIENT_ID: e.target.value }))} />
+                    <input type="password" autoComplete="off" className={input} placeholder={li?.has_app ? "Client secret (saved)" : "Client secret"}
+                      value={secret.LINKEDIN_CLIENT_SECRET || ""} onChange={(e) => setSecret((s) => ({ ...s, LINKEDIN_CLIENT_SECRET: e.target.value }))} />
+                    <div className="flex items-center gap-2 sm:col-span-2">
+                      <Button variant="quiet" onClick={connectLinkedIn}>{li?.connected ? "Connect again" : "Connect LinkedIn"}</Button>
+                      <span className="text-xs text-ink-muted">{li?.connected ? `Connected as ${li.name || "you"}.` : "Opens LinkedIn's sign-in page in a new tab."}</span>
+                    </div>
                   </>}
                   <div className="flex items-center gap-2 sm:col-span-2">
                     <Button variant="quiet" onClick={() => test(p.platform)}>Check the connection</Button>

@@ -43,10 +43,11 @@ HOSTED = {
 }
 # What each platform can do and how, for the Platforms step. The method list comes from settings.
 PLATFORM_INFO = {
-    "bluesky": {"label": "Bluesky", "can": ["post"], "api_note": "Official AT Protocol API with an app password."},
-    "mastodon": {"label": "Mastodon", "can": ["post"], "api_note": "Official REST API with an access token from your server."},
+    "bluesky": {"label": "Bluesky", "can": ["post", "comments", "metrics"], "api_note": "Official AT Protocol API with an app password."},
+    "mastodon": {"label": "Mastodon", "can": ["post", "comments", "metrics"], "api_note": "Official REST API with an access token from your server."},
     "x": {"label": "X", "can": ["post", "reply", "comments", "metrics"], "terms": "https://x.com/en/tos"},
-    "linkedin": {"label": "LinkedIn", "can": ["post", "reply", "comments", "metrics"], "terms": "https://www.linkedin.com/legal/user-agreement"},
+    "linkedin": {"label": "LinkedIn", "can": ["post", "reply", "comments", "metrics"], "terms": "https://www.linkedin.com/legal/user-agreement",
+                 "api_note": "Official Share on LinkedIn API with your own LinkedIn developer app; posts only."},
     "substack": {"label": "Substack", "can": ["comments", "metrics"], "terms": "https://substack.com/tos"},
     "medium": {"label": "Medium", "can": ["metrics"], "terms": "https://policy.medium.com/medium-terms-of-service-9db0094a1e0f"},
     "instagram": {"label": "Instagram", "can": [], "terms": "https://help.instagram.com/581066165581870"},

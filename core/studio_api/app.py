@@ -596,6 +596,8 @@ app.include_router(comments.router)
 app.include_router(sync.router)
 from studio_api import setup as setup_routes  # noqa: E402  (first-run wizard, model privacy)
 app.include_router(setup_routes.router)
+from studio_api import connect  # noqa: E402  (OAuth connections: LinkedIn)
+app.include_router(connect.router)
 
 
 @app.get("/api/capabilities")
