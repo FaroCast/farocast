@@ -1,0 +1,43 @@
+# Writing rules and checks
+
+Every post passes two checks before it can go out. Both read your own rules; Farocast ships no style of its own.
+
+## 1. Automatic checks (no model)
+
+These run in code, in a fraction of a second, on every save in Compose and again before publishing. An error blocks
+approval and publishing; a warning only asks you to look.
+
+The defaults that ship with Farocast (`shared/content_lint/default.yaml`) only catch mechanical problems:
+
+| Check | Severity | What it catches |
+|---|---|---|
+| Empty post | error | A post with no text |
+| Placeholders | error | Text left from a template, such as `[insert link]`, `{{name}}`, `TODO` or `lorem ipsum` |
+| Broken links | error | `[text]()`, or `https://` with nothing after it |
+| Length | error | More characters than the platform takes (X 280, Bluesky 300, Mastodon and Threads 500, Instagram 2,200, LinkedIn 3,000); X counts every link as 23 characters, and threads written as `1/`, `2/` are checked tweet by tweet |
+| Missing link | error | Only for platforms you list under `require_link`, and never for a post marked general |
+
+Everything about style is off by default: banned words, em dashes, emoji, currency symbols, "Label:" frames, colon
+counts and repeated paragraph openers. Turn on what you want in your workspace's `.farocast/lint.yaml`, edited in
+**Studio > Rules > Automatic checks**. Your file is merged over the defaults: `banned_phrases` adds to the list,
+every other key replaces the default value.
+
+### An optional style pack
+
+`examples/rules/plain-style.yaml` is one ready-made set of style checks (a list of stock phrases, no em dashes or
+emoji, warnings on "Label:" frames, colon counts and repeated openers). It is not used unless you copy it in. Paste
+the lines you want into `.farocast/lint.yaml` and change them to match how you write.
+
+## 2. Model review
+
+After the automatic checks pass, your everyday model reads the post once and reports typos, stray or doubled
+characters, broken or cut-off text, and statements that contradict the source text when Compose sends one along.
+It does not judge style on its own. It also reports breaks of your own rules, which it reads from two places:
+
+- every rule file in `.farocast/rules/` whose header lists `review` under `used_by` (and that applies to the post's
+  platform or to `all`), and
+- the style switches you turned on in `.farocast/lint.yaml` (em dashes, emoji, currency symbols, banned phrases).
+
+`examples/rules/plain-style.md` is a sample rule file for the model steps. Copy it into `.farocast/rules/` to try it.
+
+When the review finds a problem, the post is held until you fix it.

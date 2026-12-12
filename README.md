@@ -98,7 +98,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 |---|---|
 | **Projects** | Every piece of writing with its platform versions, live links, stage and what is still missing. |
 | **Write and compose** | An editor on your own files, with platform previews and character counts. |
-| **Writing rules** | Each post is checked against rules you write in plain Markdown (banned words, link format, length) before it can be approved. |
+| **Writing rules** | Each post is checked before it can be approved: mechanical checks out of the box (empty post, placeholders, broken links, length), plus any style rules you add yourself ([docs/writing-rules.md](docs/writing-rules.md)). |
 | **Approvals and calendar** | Drafts wait in a queue; an approved post goes out at its time, outside your quiet hours and under your daily cap. |
 | **Insights** | Reach and engagement per post and per platform, compared with the period before. |
 | **Comments** | Comments from your posts in one list, with replies drafted by your model for you to edit. |

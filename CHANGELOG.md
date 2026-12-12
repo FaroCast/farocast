@@ -16,6 +16,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   `review`, and the style switches in your `.farocast/lint.yaml`. It no longer has built-in opinions about ellipses,
   emoji or em dashes. Compose and publish runs share one prompt builder (`core/agent/review.py`).
 
+- **Neutral default checks.** The automatic checks that ship with Farocast now catch only mechanical problems: an
+  empty post, leftover placeholders (`[insert link]`, `{{name}}`, `TODO`), broken links and platform length limits
+  (Bluesky, Mastodon and Threads added). Banned phrases, em dashes, emoji, "Label:" frames, colon counts and repeated
+  openers are off until you turn them on. `examples/rules/plain-style.yaml` and `plain-style.md` are an optional
+  style pack to copy in; `docs/writing-rules.md` explains both.
+
 ### Fixed
 
 - The comments in `config/defaults.yaml`, the setup wizard and the settings loader now say where your settings and

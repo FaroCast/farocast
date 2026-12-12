@@ -1,20 +1,36 @@
-# Neutral defaults shipped with Farocast. A creator's own profile (.farocast/lint.yaml in their
-# content store) is merged over this file.
-banned_phrases:
-  - delve
-  - game-changer
-  - in today's fast-paced world
-  - let's dive in
-  - unlock the power
-banned_regex: {}
-forbid_em_dash: true
-forbid_emoji: false
-forbid_currency_symbols: false
-label_colon_frames: true
-max_colons_per_paragraph: 2
-repeated_opener_run: 3
+# The automatic checks every post gets, shipped with Farocast. They only catch mechanical problems most writers
+# would want caught. Style checks (banned words, em dashes, emoji, colon frames) are all off here; turn on the ones
+# you want in your workspace's .farocast/lint.yaml (Studio > Rules > Automatic checks), which is merged over this file.
+# examples/rules/plain-style.yaml is one optional set to copy in.
+
+# Blocks a post with no text at all.
+empty_post: true
+# Text a draft should never go out with (regular expressions; (?i) at the start ignores case).
+placeholders:
+  - '(?i)\[(?:insert|add|todo|tbd|link|url)\b[^\]]*\]'
+  - '(?i)<(?:insert|add)\b[^>]*>'
+  - '\{\{[^}]*\}\}'
+  - '\bTODO\b'
+  - '(?i)\blorem ipsum\b'
+# A link with no address, such as [text]() or "https://" with nothing after it.
+broken_links: true
+# Longest post each platform accepts, in characters. X counts every link as 23 characters.
 char_limits:
   x: 280
+  bluesky: 300
+  mastodon: 500
+  threads: 500
   linkedin: 3000
   instagram: 2200
+# Platforms where a post must carry a link to the article (a post marked "general" never needs one).
 require_link: {}
+# Style checks, off by default.
+banned_phrases: []
+banned_regex: {}
+warn_phrases: []
+forbid_em_dash: false
+forbid_emoji: false
+forbid_currency_symbols: false
+label_colon_frames: false
+max_colons_per_paragraph: 0   # 0: no limit
+repeated_opener_run: 0        # 0: off

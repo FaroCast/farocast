@@ -48,7 +48,8 @@ mapped in Settings > Writing (the `layout` block). See `examples/workspace` for 
 ## A first post
 
 1. Open **Compose**, pick a platform and write, or open a project and send one of its post files to the queue.
-2. The post is checked against your writing rules. Fix what it finds or accept it.
+2. The post is checked for mechanical problems and against any rules you added ([writing rules](writing-rules.md)).
+   Fix what it finds.
 3. Open **Calendar > Approvals** and approve it. A platform with an official API posts at the chosen time. For a
    manual platform, press **Copy and open**, paste and post on the site, then paste the link back and press
    **Mark as posted**.

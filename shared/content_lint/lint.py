@@ -1,8 +1,10 @@
-"""Deterministic draft checker: catches house-style and AI-tell problems before any human or model sees a draft.
+"""Deterministic draft checker: catches mechanical problems before any human or model sees a draft.
 
-No model, no network. The rules come from a YAML profile. Farocast ships a neutral default
-(`default.yaml`); a creator's own profile lives in their content store at `.farocast/lint.yaml`
-and is merged over the default. A finding is a prompt to look, not an automatic rewrite.
+No model, no network. The rules come from a YAML profile. Farocast ships a neutral default (`default.yaml`: an empty
+post, leftover placeholders, broken links, platform length limits). Everything about style is off until the writer
+turns it on in their own profile, `.farocast/lint.yaml` in the workspace, which is merged over the default.
+`examples/rules/plain-style.yaml` is one optional set of style checks to start from. A finding is a prompt to look,
+not an automatic rewrite.
 """
 
 from __future__ import annotations
@@ -32,12 +34,15 @@ class LintConfig:
     banned_phrases: List[str] = field(default_factory=list)
     banned_regex: Dict[str, str] = field(default_factory=dict)  # a value starting "warn:" gives a warning
     warn_phrases: List[str] = field(default_factory=list)  # words with legitimate technical senses
-    forbid_em_dash: bool = True
-    forbid_emoji: bool = True
+    forbid_em_dash: bool = False
+    forbid_emoji: bool = False
     forbid_currency_symbols: bool = False
-    label_colon_frames: bool = True
-    max_colons_per_paragraph: int = 1
-    repeated_opener_run: int = 3
+    label_colon_frames: bool = False
+    max_colons_per_paragraph: int = 0  # 0: no limit
+    repeated_opener_run: int = 0  # 0: off
+    empty_post: bool = True
+    placeholders: List[str] = field(default_factory=list)  # regular expressions; a match blocks approval
+    broken_links: bool = True
     char_limits: Dict[str, int] = field(default_factory=dict)
     require_link: Dict[str, bool] = field(default_factory=dict)
     long_form_platforms: List[str] = field(default_factory=lambda: ["substack", "medium", "linkedin_newsletter"])
@@ -71,8 +76,12 @@ _LABEL_COLON = re.compile(r"(?:^|(?<=[.!?]\s))([A-Z][A-Za-z'â€™]*(?:\s+[A-Za-z'â
 _FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
 
+# A markdown link with no address, a scheme with nothing after it, or a scheme with one slash.
+_BROKEN_LINK = re.compile(r"\[[^\]\n]*\]\(\s*\)|https?://(?=[\s)\]>]|$)|\bhttps?:/(?!/)", re.M)
+
+
 _REFS = re.compile(r"^#{1,6}\s*(references|sources|bibliography|further reading)\b.*", re.I | re.M)
-# Tweet markers used across the archive: "1/" (alone or followed by text), "**Tweet 1**", "## Tweet 1".
+# Tweet markers: "1/" (alone or followed by text), "**Tweet 1**", "## Tweet 1".
 _TWEET_MARK = re.compile(r"^\s*(?:(\d{1,2})/(?=\s)|(?:\*\*|#{1,6}\s*)Tweet\s+(\d{1,2})\b[^\n]*$)", re.M | re.I)
 
 
@@ -108,6 +117,16 @@ def lint_text(text: str, platform: str, cfg: LintConfig, general: bool = False) 
     """general=True: a standalone post not tied to an article, so no link is required."""
     out: List[Finding] = []
     body = _strip_markup(text)
+    if cfg.empty_post and not body.strip():
+        return [Finding("empty", "error", "the post has no text")]
+    for rx in cfg.placeholders:
+        for m in re.finditer(rx, body, flags=re.M):
+            out.append(Finding("placeholder", "error", f"placeholder left in: {m.group()!r}", _line_of(body, m.start()),
+                               _excerpt(body, m.start(), m.end())))
+    if cfg.broken_links:
+        for m in _BROKEN_LINK.finditer(body):
+            out.append(Finding("broken-link", "error", "a link has no address or a broken address",
+                               _line_of(body, m.start()), _excerpt(body, m.start(), m.end())))
     keep = lambda l: not l.lstrip().startswith(("|", "#", "![", ">", "[", "*")) and not _URL.fullmatch(l.strip())  # noqa: E731
     prose_lines = [(i, l) for i, l in enumerate(body.splitlines(), 1) if l.strip() and keep(l)]
     prose = "\n".join(l if (not l.strip() or keep(l)) else "" for l in body.splitlines())
@@ -146,20 +165,20 @@ def lint_text(text: str, platform: str, cfg: LintConfig, general: bool = False) 
                 if line.rstrip().endswith(":"):
                     continue  # lead-in line before a list
                 if _URL.match(line[m.end() - 1:].strip()):
-                    continue  # "The full article: <URL>" is the house link line
+                    continue  # "The full article: <URL>" is a link line, not a frame
                 out.append(Finding("label-colon", "warn", "short label then colon; write the full sentence", ln, line.strip()[:120]))
     paragraphs = [p for p in re.split(r"\n\s*\n", prose) if p.strip()]
     _item = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")
     for p in paragraphs:
         p_prose = "\n".join(l for l in p.splitlines() if not _item.match(l))  # list items may carry colons
         n = len(re.findall(r":(?!//)", p_prose))
-        if n > cfg.max_colons_per_paragraph and not p.rstrip().endswith(":"):
+        if cfg.max_colons_per_paragraph and n > cfg.max_colons_per_paragraph and not p.rstrip().endswith(":"):
             out.append(Finding("colon-count", "warn", f"{n} colons in one paragraph", 0, p.strip()[:120]))
     openers = [" ".join(p.split()[:2]).lower() for p in paragraphs]
     run = 1
     for a, b in zip(openers, openers[1:]):
         run = run + 1 if a == b and a else 1
-        if run == cfg.repeated_opener_run:
+        if cfg.repeated_opener_run and run == cfg.repeated_opener_run:
             out.append(Finding("repeated-opener", "warn", f"{run} paragraphs in a row open with {a!r}"))
 
     limit = cfg.char_limits.get(platform)

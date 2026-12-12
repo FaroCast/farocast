@@ -1,0 +1,38 @@
+# Plain style: an optional set of automatic checks for writers who want to keep stock phrases, em dashes and
+# templated sentence shapes out of their posts. Farocast does not use it unless you copy it in.
+#
+# To use it, paste the lines you want into your workspace's .farocast/lint.yaml (Studio > Rules > Automatic checks).
+# Your file is merged over Farocast's defaults: banned_phrases adds to the list, every other key replaces the default.
+# Change or delete anything here; these are one writer's taste, not rules of good writing.
+
+# Words and phrases that block approval wherever they appear (case ignored, whole words only).
+banned_phrases:
+  - delve
+  - game-changer
+  - in today's fast-paced world
+  - let's dive in
+  - unlock the power
+  - rich tapestry
+  - navigate the landscape
+  - embark on a journey
+  - it's worth noting
+  - seamless
+  - synergy
+# Words with a legitimate sense that are often filler: a warning asks you to check the sense, nothing is blocked.
+warn_phrases:
+  - leverage
+  - robust
+  - crucial
+  - pivotal
+# Em dashes (and " -- ") block approval.
+forbid_em_dash: true
+# Emoji block approval.
+forbid_emoji: true
+# Currency symbols before amounts, such as $5, block approval (a code such as USD 5 passes).
+forbid_currency_symbols: false
+# Warn on a short label followed by a colon ("The result: it failed."); list lead-ins and list items are fine.
+label_colon_frames: true
+# Warn when one paragraph has more colons than this (0: no limit).
+max_colons_per_paragraph: 2
+# Warn when this many paragraphs in a row open with the same two words (0: off).
+repeated_opener_run: 3
