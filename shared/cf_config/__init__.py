@@ -1,6 +1,7 @@
 """Farocast settings: one loader for every part of the product.
 
-Order (later wins): config/defaults.yaml, config/local.yaml (or $FAROCAST_CONFIG), then the workspace's
+Order (later wins): config/defaults.yaml, your settings file (local_path(): $FAROCAST_CONFIG, else $FAROCAST_HOME/config.yaml,
+or config/local.yaml from older installs), then the workspace's
 .farocast/workspace.yaml under the `workspace_settings` key. `${NAME}` is filled from the environment.
 
 Keys and tokens live in one file in Farocast's data folder, $FAROCAST_HOME/secrets.env (mode 600, NAME=value lines),
@@ -209,7 +210,7 @@ def load(expand: bool = True) -> Dict[str, Any]:
 
 
 def save_local(changes: Dict[str, Any]) -> pathlib.Path:
-    """Merge `changes` into config/local.yaml atomically, keeping a timestamped backup of the old file."""
+    """Merge `changes` into your settings file (local_path()) atomically, keeping a timestamped backup of the old file."""
     lp = local_path()
     current = yaml.safe_load(lp.read_text()) if lp.exists() else {}
     merged = deep_merge(current or {}, changes)

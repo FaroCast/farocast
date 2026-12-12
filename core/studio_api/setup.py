@@ -8,7 +8,7 @@ The wizard (Studio > Welcome) has five steps, each saved on its own so the user 
 4. safety         daily caps, quiet hours and the checks that run on their own (all off until chosen here)
 5. notifications  desktop pop-ups, with a test
 
-Everything is written where Settings writes it: config/local.yaml, $FAROCAST_HOME/models.yaml and the key file.
+Everything is written where Settings writes it: $FAROCAST_HOME/config.yaml, $FAROCAST_HOME/models.yaml and the key file.
 """
 from __future__ import annotations
 

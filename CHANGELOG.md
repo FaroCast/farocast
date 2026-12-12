@@ -11,6 +11,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   icon, favicon, desktop icons, README wordmarks and social preview. Versions for white backgrounds are in
   `docs/assets/brand/`.
 
+### Fixed
+
+- The comments in `config/defaults.yaml`, the setup wizard and the settings loader now say where your settings and
+  keys really live (`$FAROCAST_HOME/config.yaml` and `$FAROCAST_HOME/secrets.env`), instead of `config/local.yaml`
+  and a `.env` file in the code folder.
+
 ## [0.1.0] - 2026-12-12
 
 The first public release.
