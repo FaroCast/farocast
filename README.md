@@ -30,7 +30,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/assets/farocast-demo.mp4"><b>Watch the 95-second demo</b></a> (setup wizard, writing with a local model, approvals, desktop app)
+  <a href="docs/assets/farocast-demo.mp4"><b>Watch the 95-second demo</b></a> (setup wizard, writing with a local model, approvals, desktop app)<br>
+  <sub>Music: <a href="https://www.youtube.com/watch?v=5Ba440lx4_U">Technology Innovation Motivational</a> by cleanmindsounds, offered by the composer for free use in videos.</sub>
 </p>
 
 > [!WARNING]

@@ -81,7 +81,7 @@ ffmpeg -loglevel error -y -i "$work/s1.mp4" -i "$work/s2.mp4" -i "$work/s3.mp4" 
   [v0][v1]xfade=transition=fade:duration=$XF:offset=$o1[a];\
   [a][v2]xfade=transition=fade:duration=$XF:offset=$o2[b];\
   [b][v3]xfade=transition=fade:duration=$XF:offset=$o3,format=yuv420p[v];\
-  [4:a]atrim=0:$total,afade=t=in:d=1.5,afade=t=out:st=$(python3 -c "print($total-3.5)"):d=3.5[m]" \
+  [4:a]atrim=0:$total,asetpts=PTS-STARTPTS,loudnorm=I=-18:TP=-2:LRA=11,aresample=48000,afade=t=in:d=1.5,afade=t=out:st=$(python3 -c "print($total-3.5)"):d=3.5[m]" \
   -map '[v]' -map '[m]' -c:v libx264 -crf 20 -preset slow -c:a aac -b:a 160k -movflags +faststart "$OUT/farocast-demo.mp4"
 
 # ---- GIFs for the README (from the framed recording, half size, a little faster) ----
