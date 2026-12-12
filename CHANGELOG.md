@@ -13,6 +13,10 @@ the project uses [Semantic Versioning](https://semver.org/).
   automatic checks". Editing the text ends the override. API: `override_review`, `override_lint` and `reason` on
   `POST /api/schedule/{id}/approve`.
 
+- **Scheduled posts need Farocast running.** Approvals now says so, and each scheduled post shows "Farocast must be
+  running at <time> for this to go out". The getting-started guide explains what happens to a post whose time passed
+  while Farocast was closed.
+
 ### Changed
 
 - **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app

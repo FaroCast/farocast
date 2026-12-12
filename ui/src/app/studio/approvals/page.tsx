@@ -76,6 +76,9 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           : e.destination.label}</span>
         <StatusPill status={running ? "working" : e.status} />
         <span className="text-ink-muted">{e.status === "posted" ? "" : due ? "Goes out on approval" : fmtDate(e.scheduled_for, true)}</span>
+        {auto && !due && (e.status === "planned" || e.status === "queued") && (
+          <span className="text-xs text-ink-muted">Farocast must be running at {fmtDate(e.scheduled_for, true)} for this to go out.</span>
+        )}
         {!auto && e.status !== "posted" && <span className="text-xs text-ink-muted">You post this one yourself; Studio checks it and keeps the record.</span>}
         {e.approved_by && <span className="ml-auto text-xs text-ink-muted">Approved by {e.approved_by}</span>}
       </div>
@@ -206,7 +209,7 @@ export default function Approvals() {
 
   return (
     <>
-      <PageHeader title="Approvals" lead="Nothing goes live until you approve it. An approved post starts at once if its time has come, otherwise at its time. Each post shows where it is; open Details to see every step." />
+      <PageHeader title="Approvals" lead="Nothing goes live until you approve it. An approved post starts at once if its time has come, otherwise at its time. Each post shows where it is; open Details to see every step. Scheduled posts only go out while Farocast is running; one whose time passed while it was closed goes out when it starts again." />
       {(open.error || caps.error) && <Notice kind="error">{open.error || caps.error}</Notice>}
       {caps.data && !caps.data.worker_running && Object.values(caps.data.platforms).some((x) => x.method === "browser" && x.enabled !== false) && <div className="mb-4"><Notice kind="info">The browser worker is not running, so platforms set to browser mode cannot post. Manual and API platforms are not affected. Start it with: ./farocast start --browser</Notice></div>}
       {msg && <div className="mb-4"><Notice kind={msg.kind}>{msg.text}</Notice></div>}

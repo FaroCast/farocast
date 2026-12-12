@@ -55,6 +55,10 @@ mapped in Settings > Writing (the `layout` block). See `examples/workspace` for 
    **Mark as posted**.
 4. The link goes into your ledger and, once numbers are read, into **Insights**.
 
+Scheduled posts only go out while Farocast is running. If it is closed at a post's time, the post goes out as soon
+as Farocast starts again (after your quiet hours, if it is inside them). The desktop window can keep Farocast running
+after you close it (`desktop.keep_server_running: true`).
+
 ## Updating
 
 ```bash
