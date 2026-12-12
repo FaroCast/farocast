@@ -5,6 +5,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Approve anyway.** When the model review holds a post, Approvals offers Approve anyway, with a confirmation step
+  and a required reason. Who, when, why and what the review found go into the audit and activity logs, and the run
+  shows the skipped review. Errors from your own automatic checks still block unless you also tick "Also override my
+  automatic checks". Editing the text ends the override. API: `override_review`, `override_lint` and `reason` on
+  `POST /api/schedule/{id}/approve`.
+
 ### Changed
 
 - **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app

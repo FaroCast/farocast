@@ -47,6 +47,14 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
   const canRehearse = caps?.platforms[e.platform]?.dry_run;
   const running = e.run?.status === "running";
   const due = new Date(e.scheduled_for) <= new Date();
+  // Which check held the post in its last run: the model review, or the writer's own automatic checks.
+  const heldBy = e.status === "failed" ? e.run?.steps?.find((st) => st.status === "failed")?.name : undefined;
+  const canOverride = heldBy === "Model review" || heldBy === "Rules check";
+  const [anyway, setAnyway] = useState<null | "ask" | "confirm">(null);
+  const [reason, setReason] = useState("");
+  const [skipReview, setSkipReview] = useState(true);
+  const [skipLint, setSkipLint] = useState(false);
+  const anywayReady = reason.trim().length > 0 && (skipReview || skipLint) && (heldBy !== "Rules check" || skipLint);
 
   async function act(what: string, body?: unknown, method = "POST") {
     setBusy(what); setMsg(null);
@@ -54,7 +62,8 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
       await api(`/api/schedule/${e.id}${what === "save" ? "" : "/" + what}`, { method, body: body ? JSON.stringify(body) : undefined });
       if (what === "save") setEditing(false);
       onDone();
-    } catch (x) { setMsg({ kind: "error", text: (x as Error).message }); }
+      return true;
+    } catch (x) { setMsg({ kind: "error", text: (x as Error).message }); return false; }
     finally { setBusy(null); }
   }
 
@@ -91,6 +100,33 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
         </div>
       )}
       {e.error && e.status !== "posted" && !running && <div className="px-4 pb-3 pt-1"><Notice kind="error">{e.error}</Notice></div>}
+      {e.override && e.status !== "posted" && (
+        <p className="px-4 pb-3 text-xs text-ink-muted">
+          Approved anyway by {e.override.by} ({fmtDate(e.override.at, true)}), overriding {[e.override.review && "the model review", e.override.lint && "your automatic checks"].filter(Boolean).join(" and ")}. Reason: {e.override.reason}
+        </p>
+      )}
+      {anyway && (
+        <div className="mx-4 mb-3 rounded-md border border-line bg-paper p-3 text-sm">
+          <p className="mb-2">
+            {heldBy === "Rules check" ? "Your automatic checks stopped this post." : "The model review held this post."} Approving anyway
+            sends it as it is. Your name, the time, your reason and what the check found are kept in the log.
+          </p>
+          <label className="mb-1 flex items-center gap-2"><input type="checkbox" checked={skipReview} onChange={(x) => setSkipReview(x.target.checked)} /> Skip the model review for this text</label>
+          <label className="mb-2 flex items-center gap-2"><input type="checkbox" checked={skipLint} onChange={(x) => setSkipLint(x.target.checked)} /> Also override my automatic checks{heldBy === "Rules check" ? " (needed: they stopped it)" : ""}</label>
+          <label htmlFor={`r-${e.id}`} className="mb-1 block text-ink-soft">Why is it fine to send?</label>
+          <input id={`r-${e.id}`} value={reason} onChange={(x) => setReason(x.target.value)} maxLength={500}
+            className="mb-2 w-full rounded-md border border-line px-2 py-1 focus:border-sea focus:outline-none" />
+          <div className="flex flex-wrap gap-2">
+            {anyway === "ask"
+              ? <Button onClick={() => setAnyway("confirm")} disabled={!anywayReady}>Continue</Button>
+              : <Button variant="danger" disabled={!anywayReady || !!busy}
+                  onClick={() => act("approve", { by: `${me} (Studio)`, override_review: skipReview, override_lint: skipLint, reason }).then((ok) => { if (ok) setAnyway(null); })}>
+                  {busy === "approve" ? "Approving..." : `Yes, approve anyway${due ? " and post now" : ""}`}
+                </Button>}
+            <Button variant="quiet" onClick={() => { setAnyway(null); setReason(""); }}>Cancel</Button>
+          </div>
+        </div>
+      )}
       {msg && <div className="px-4 pb-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
 
       {e.status !== "posted" && !running && !editing && (
@@ -102,6 +138,10 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           )}
           {auto && e.approved_by && (e.status === "failed" || (e.status === "queued" && !due)) && (
             <Button onClick={() => act("publish")} disabled={!!busy}>{e.status === "failed" ? "Try again" : "Post now"}</Button>
+          )}
+          {canOverride && !anyway && (
+            <Button variant="quiet" onClick={() => { setAnyway("ask"); setSkipLint(heldBy === "Rules check"); setSkipReview(heldBy === "Model review"); }}
+              title="Send it even though a check held it. You confirm first, and the reason is logged.">Approve anyway</Button>
           )}
           {canRehearse && <Button variant="quiet" onClick={() => act("rehearse")} disabled={!!busy}
             title="Runs every step and types the post in Chrome, then clears it. Nothing is posted.">Rehearse</Button>}

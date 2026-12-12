@@ -49,7 +49,11 @@ export type Entry = {
   id: string; platform: string; status: string; scheduled_for: string; approved_by: string | null;
   live_url: string | null; error: string | null; text: string | null; topic: string | null; general: boolean;
   method: string; group: string | null; run: Run | null; destination: Destination;
+  override?: Override | null;
 };
+
+/** "Approve anyway": who overrode which check, when and why (kept while the text is unchanged). */
+export type Override = { review: boolean; lint: boolean; by: string; at: string; reason: string; found: string | null };
 
 export type LivePost = { id: string; platform: string; url: string; at: string; title: string | null; topic: string | null; path: string | null };
 

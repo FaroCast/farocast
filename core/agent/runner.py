@@ -19,6 +19,7 @@ import urllib.request
 import uuid
 from typing import Any, Dict, Optional
 
+from agent import override
 from agent import review as review_prompt
 from agent.runtime import chat_json, session_factory, settings
 from content_lint import lint_text, load_config as lint_config
@@ -230,6 +231,7 @@ def execute(run_id) -> None:
         item = s.get(ledger.ContentItem, e.content_item_id)
         entry_id, platform, by, rehearsal = e.id, e.platform, e.approved_by, run.trigger == "rehearsal"
         text, general = (item.extra or {}).get("text", ""), (item.extra or {}).get("general", False)
+        ov = override.active(item.extra, text)  # "approve anyway", only while the text is unchanged
     shots = runs_dir(cfg) / str(run_id)
     shots.mkdir(parents=True, exist_ok=True)
     rec.label = f"Rehearsal on {platform} (nothing is posted)" if rehearsal else f"LIVE posting to {platform}"
@@ -252,15 +254,22 @@ def execute(run_id) -> None:
         rec.begin("Rules check")
         root = pathlib.Path(cfg["workspace"]["root"]).expanduser()
         errors = [f for f in lint_text(text, platform, lint_config(root), general=general) if f.severity == "error"]
-        if errors:
+        if errors and ov and ov.get("lint"):
+            rec.end("ok", "Your automatic checks found: " + "; ".join(f.message for f in errors) + ". Sent on because it was "
+                    + override.describe(ov), {"overridden": [f.__dict__ for f in errors], "override": ov})
+        elif errors:
             return fail("Your writing rules stopped it: " + "; ".join(f.message for f in errors), data=[f.__dict__ for f in errors])
-        rec.end("ok", "Passes your writing rules.")
+        else:
+            rec.end("ok", "Passes your writing rules.")
 
         rec.begin("Model review")
-        rv = review(text, cfg, platform)
-        if not rv.get("ok", False):
-            return fail(f'{rv.get("_model")} found: ' + "; ".join(rv.get("issues") or ["a problem"]), data=rv)
-        rec.end("ok", f'{rv.get("_model")} found no typos or stray characters.', rv)
+        if ov and ov.get("review"):
+            rec.end("skipped", "Skipped: " + override.describe(ov), {"override": ov})
+        else:
+            rv = review(text, cfg, platform)
+            if not rv.get("ok", False):
+                return fail(f'{rv.get("_model")} found: ' + "; ".join(rv.get("issues") or ["a problem"]), data=rv)
+            rec.end("ok", f'{rv.get("_model")} found no typos or stray characters.', rv)
 
         pc = (cfg.get("platforms") or {}).get(platform) or {}
         method = pc.get("method", "manual")

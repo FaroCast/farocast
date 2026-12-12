@@ -28,7 +28,7 @@ from fastapi.responses import FileResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import cf_config  # noqa: E402
-from agent import runner  # noqa: E402
+from agent import override, runner  # noqa: E402
 from agent.runtime import session_factory  # noqa: E402
 from content_lint import lint_text, load_config as lint_config  # noqa: E402
 from db import ledger  # noqa: E402
@@ -350,7 +350,8 @@ def _entry_view(e, item, topic, run=None, c=None):
     return {"run": _run_view(run), "destination": destination(e.platform, c), "group": (item.extra or {}).get("group") if item else None,"id": str(e.id), "platform": e.platform, "status": e.status, "scheduled_for": iso(e.scheduled_for),
             "approved_by": e.approved_by, "live_url": e.live_url, "error": e.error, "method": e.method,
             "text": (item.extra or {}).get("text") if item else None, "topic": topic.slug if topic else None,
-            "general": (item.extra or {}).get("general", False) if item else False}
+            "general": (item.extra or {}).get("general", False) if item else False,
+            "override": override.active(item.extra, (item.extra or {}).get("text")) if item else None}
 
 
 @app.get("/api/schedule")
@@ -375,6 +376,10 @@ def schedule(status: Optional[str] = None, id: Optional[str] = None, since_hours
 class Decision(BaseModel):
     by: str
     note: Optional[str] = None
+    # Approve anyway: each part must be asked for on purpose, with a reason; see agent/override.py.
+    override_review: bool = False  # skip the model review for this text
+    override_lint: bool = False    # let errors from the writer's own automatic checks pass for this text
+    reason: Optional[str] = None
 
 
 def _entry(s, entry_id):
@@ -391,12 +396,34 @@ def _due(e) -> bool:
 
 @app.post("/api/schedule/{entry_id}/approve")
 def approve(entry_id: str, d: Decision):
+    ov = None
     with db() as s:
         e = _entry(s, entry_id)
+        if e.status == "posted":
+            raise HTTPException(400, "this post is already live")
+        item = s.get(ledger.ContentItem, e.content_item_id)
+        extra = dict(item.extra or {}) if item else {}
+        extra.pop("override", None)  # every approval decides afresh; an old override never carries over
+        if d.override_review or d.override_lint:
+            last = s.query(ledger.PublishRun).filter_by(schedule_entry_id=e.id).order_by(ledger.PublishRun.started_at.desc()).first()
+            try:
+                ov = override.make(extra.get("text", ""), d.by, d.reason, review=d.override_review, lint=d.override_lint,
+                                   found=(last.error if last else None) or e.error)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
+            extra["override"] = ov
+        if item:
+            item.extra = extra
         e.approved_by, e.approved_at, e.status, e.error = d.by, now(), "queued", None
-        s.add(ledger.AuditEvent(actor=d.by, action="approved", entity_type="schedule_entry", entity_id=entry_id, note=d.note))
+        s.add(ledger.AuditEvent(actor=d.by, action="approved_anyway" if ov else "approved", entity_type="schedule_entry",
+                                entity_id=entry_id, note=(ov or {}).get("reason") or d.note, after=ov))
         s.commit()
-        due = _due(e)
+        due, platform = _due(e), e.platform
+    if ov:
+        from agent import activity
+        parts = " and ".join(p for p, on in (("the model review", ov["review"]), ("your automatic checks", ov["lint"])) if on)
+        activity.emit("approval.override", f"Approved anyway on {platform}: overrides {parts}", override.describe(ov),
+                      level="warn", source="studio", data={"entry": entry_id, **{k: ov[k] for k in ("review", "lint", "by", "at", "reason", "found")}})
     run = runner.start(entry_id, "approval") if due else None  # due now: start at once, not at the next scheduler tick
     return {"ok": True, "run": run}
 
@@ -445,7 +472,7 @@ def edit_entry(entry_id: str, body: EditText):
         if e.status == "posted":
             raise HTTPException(400, "already live; edit it on the platform")
         item = s.get(ledger.ContentItem, e.content_item_id)
-        item.extra = {**(item.extra or {}), "text": body.text}
+        item.extra = {k: v for k, v in {**(item.extra or {}), "text": body.text}.items() if k != "override"}  # new text, new checks
         item.body_sha256 = hashlib.sha256(body.text.encode()).hexdigest()
         s.add(ledger.AuditEvent(actor="studio", action="edited", entity_type="schedule_entry", entity_id=entry_id))
         s.commit()

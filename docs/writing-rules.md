@@ -40,4 +40,19 @@ It does not judge style on its own. It also reports breaks of your own rules, wh
 
 `examples/rules/plain-style.md` is a sample rule file for the model steps. Copy it into `.farocast/rules/` to try it.
 
-When the review finds a problem, the post is held until you fix it.
+When the review finds a problem, the post is held. You can fix it, or approve it anyway from **Calendar > Approvals**
+(see below).
+
+## Approving anyway
+
+A model can be wrong. When the model review holds a post, Approvals shows **Approve anyway**. It asks you to confirm
+and to give a short reason, then records who approved it, when, why and what the review had found in the activity
+log. The publish run then skips the model review for that post and says so in its steps.
+
+Errors from your own automatic checks still block. To send a post past them as well, tick "Also override my
+automatic checks" in the same dialog; that choice is recorded too. Overrides apply to that post only, and editing
+the post's text clears them.
+
+Through the API: `POST /api/schedule/{id}/approve` with
+`{"by": "your name", "override_review": true, "override_lint": false, "reason": "..."}`. A reason is required for
+any override, and the audit log records it as `approved_anyway`.
