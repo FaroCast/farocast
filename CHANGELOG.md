@@ -3,6 +3,14 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app
+  icon, favicon, desktop icons, README wordmarks and social preview. Versions for white backgrounds are in
+  `docs/assets/brand/`.
+
 ## [0.1.0] - 2026-12-12
 
 The first public release.
