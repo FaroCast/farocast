@@ -33,6 +33,7 @@ from studio_api import security  # noqa: E402
 from agent import override, runner  # noqa: E402
 from agent.runtime import session_factory  # noqa: E402
 from content_lint import lint_text, load_config as lint_config  # noqa: E402
+from content_lint.images import image_findings  # noqa: E402
 from db import ledger  # noqa: E402
 from db.ledger_io import import_calendar, import_catalogue  # noqa: E402
 
@@ -266,11 +267,30 @@ class Draft(BaseModel):
     general: bool = False
     review: bool = True
     source: Optional[str] = None  # the article the post comes from; the review reports contradictions with it
+    # Images that go with the post but are not in its text: {"path": ..., "alt": ...}, the path relative to the
+    # workspace or the media folder. The image check also reads images embedded in the text.
+    images: List[Dict[str, Any]] = []
+
+
+def _attached(images: List[Dict[str, Any]], bases: List[pathlib.Path]) -> List[Dict[str, Any]]:
+    out = []
+    for im in images or []:
+        rel = str(im.get("path") or "")
+        hit = None
+        for base in bases if rel else []:
+            cand = (base / rel).resolve()
+            if cand.is_file() and base.resolve() in cand.parents:
+                hit = cand
+                break
+        out.append({"src": rel, "alt": im.get("alt"), "path": str(hit) if hit else None})
+    return out
 
 
 @app.post("/api/compose/check")
 def compose_check(d: Draft):
     findings = lint_text(d.text, d.platform, lint_config(workspace_root()), general=d.general)
+    bases = [workspace_root(), media_root()]
+    findings += image_findings(d.text, d.platform, cfg(), bases, _attached(d.images, bases))
     out: Dict[str, Any] = {"findings": [f.__dict__ for f in findings]}
     if d.review and not any(f.severity == "error" for f in findings):
         try:

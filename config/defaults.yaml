@@ -152,6 +152,13 @@ platforms:
   #   browser - Farocast drives your own signed-in Chrome. EXPERIMENTAL: automating a site can break its terms of
   #             service and put your account at risk. Off until you accept the warning in Settings > Platforms.
   # methods: the methods a platform supports, in the order Studio offers them.
+  # images: what the platform takes, read by the image check before approval and by Write when it drafts posts. The
+  #   numbers come from each platform's own help or developer pages (sources in examples/rules/platforms/).
+  #   check: warn (default), error (blocks approval) or off. kind: post or article. image: required, recommended or
+  #   optional (the first two warn when no image is attached). min_count/max_count: images per post. formats: file
+  #   types. max_bytes: largest file. min_width/min_height: smallest size in pixels. aspect_min/aspect_max: the
+  #   narrowest and widest width:height kept without cropping. recommended: sizes to aim for. alt: wanted, and the
+  #   platform's length limit (null when it states none). A key left out is not checked.
   bluesky:
     enabled: false
     method: api
@@ -160,6 +167,12 @@ platforms:
     handle: ""                       # you.bsky.social; the app password goes in Settings > Keys (BLUESKY_APP_PASSWORD)
     char_limit: 300
     link_length: "its full length"
+    images:
+      image: optional
+      max_count: 4
+      formats: [jpg, png, gif, webp]
+      max_bytes: 2000000             # per image (app.bsky.embed.images)
+      alt: {wanted: true, max_chars: null}
   mastodon:
     enabled: false
     method: api
@@ -167,6 +180,12 @@ platforms:
     base_url: ""                     # your server, e.g. https://mastodon.social; token in Settings > Keys (MASTODON_TOKEN)
     char_limit: 500
     link_length: 23                  # Mastodon counts every link as 23 characters
+    images:                          # server defaults; your server may differ (see /api/v2/instance)
+      image: optional
+      max_count: 4
+      formats: [png, jpg, heif, webp, avif]
+      max_bytes: 16000000
+      alt: {wanted: true, max_chars: 1500}
   x:
     enabled: false
     method: manual
@@ -183,6 +202,12 @@ platforms:
       dialog: {url: "https://x.com/compose/post", scope: '[role="dialog"] form', box: "textarea", button: "button", button_label: "post"}
     char_limit: 280
     link_length: 23
+    images:
+      image: optional
+      max_count: 4                   # in the app; the API documentation allows 20
+      formats: [jpg, png, gif, webp]
+      max_bytes: 5000000             # animated GIFs up to 15 MB on the web
+      alt: {wanted: true, max_chars: 1000}
   linkedin:
     enabled: false
     method: manual
@@ -210,16 +235,41 @@ platforms:
     post_button: "post"
     composer: {input: editor, url: "https://www.linkedin.com/sharing/compose/", open_button: "start a post", scope: '[data-sdui-screen*="ShareCompose"]', box: 'div[role="textbox"][contenteditable="true"]', discard_button: "discard"}
     char_limit: 3000
+    images:
+      image: optional                # images, or one link card, or one document per post
+      max_count: 20
+      formats: [jpg, png, gif]
+      max_bytes: 5000000
+      min_width: 552
+      min_height: 276
+      aspect_min: "4:5"
+      aspect_max: "3:1"
+      recommended: [{use: feed portrait, width: 1080, height: 1350}, {use: link card, width: 1200, height: 627}]
+      alt: {wanted: true, max_chars: null}
   substack:
     enabled: false
     method: manual
     methods: [manual, browser]
     url_template: "https://{publication}.substack.com"
+    images:
+      kind: article
+      image: recommended             # the first image becomes the email and social preview
+      formats: [avif, gif, jpg, png, webp]
+      aspect_min: "1:1"              # full-width images show up to 1:1; taller ones are cropped
+      recommended: [{use: social preview, width: 1200, height: 630}]
+      alt: {wanted: true, max_chars: null}
   medium:
     enabled: false
     method: manual
     methods: [manual, browser]
     base_url: "https://medium.com"
+    images:
+      kind: article
+      image: recommended             # not required, but feeds and previews show it
+      formats: [jpg, gif, png]
+      max_bytes: 25000000
+      min_width: 1192                # below this, not every layout is offered
+      alt: {wanted: true, max_chars: null}
   instagram:
     enabled: false
     method: manual
@@ -227,6 +277,34 @@ platforms:
     profile_url: "https://www.instagram.com/{handle}"
     base_url: "https://www.instagram.com"
     char_limit: 2200
+    images:
+      image: required                # a feed post needs a photo or video
+      min_count: 1
+      max_count: 10                  # in the app; the publishing API allows 20
+      formats: [jpg, png]            # the publishing API takes JPEG only
+      max_bytes: 8000000
+      min_width: 1080
+      aspect_min: "4:5"
+      aspect_max: "1.91:1"
+      recommended: [{use: feed portrait, width: 1080, height: 1350}, {use: square, width: 1080, height: 1080}]
+      alt: {wanted: true, max_chars: 1000}
+
+# Image specs for kinds of post that are not platforms in Farocast; same keys as platforms.<name>.images.
+image_specs:
+  linkedin_newsletter:
+    kind: article
+    image: recommended               # a cover for each edition
+    formats: [jpg, png, webp]        # GIFs can no longer be covers
+    aspect_min: "16:9"               # covers are cropped to 16:9
+    aspect_max: "16:9"
+    recommended: [{use: cover, width: 1920, height: 1080}]
+    alt: {wanted: true, max_chars: null}
+  facebook:
+    image: optional
+    formats: [jpg, png]
+    max_bytes: 15000000              # Facebook's recommended ceiling
+    recommended: [{use: link card, width: 1200, height: 630}]
+    alt: {wanted: true, max_chars: null}
 
 scheduler:
   # Approved posts whose time has come are published by the publish agent (lint, model review, dry run, post).

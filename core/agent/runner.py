@@ -23,6 +23,7 @@ from agent import override
 from agent import review as review_prompt
 from agent.runtime import chat_json, session_factory, settings
 from content_lint import lint_text, load_config as lint_config
+from content_lint.images import image_findings
 from db import ledger
 
 _LOCK = threading.Lock()
@@ -221,6 +222,17 @@ def start(entry_id: str, trigger: str = "manual", background: bool = True) -> Di
     return {"run": str(run_id), "already_running": False}
 
 
+def _attached(images, root: pathlib.Path):
+    """Images stored with a queued post ({"path", "alt"}, paths inside the workspace) in the image check's shape."""
+    out = []
+    for im in images or []:
+        rel = str(im.get("path") or "")
+        p = (root / rel).resolve() if rel else None
+        ok = p is not None and p.is_file() and root.resolve() in p.parents
+        out.append({"src": rel, "alt": im.get("alt"), "path": str(p) if ok else None})
+    return out
+
+
 def execute(run_id) -> None:
     cfg = settings()
     Session = session_factory(cfg)
@@ -232,6 +244,7 @@ def execute(run_id) -> None:
         entry_id, platform, by, rehearsal = e.id, e.platform, e.approved_by, run.trigger == "rehearsal"
         text, general = (item.extra or {}).get("text", ""), (item.extra or {}).get("general", False)
         ov = override.active(item.extra, text)  # "approve anyway", only while the text is unchanged
+        attached = list((item.extra or {}).get("images") or [])
     shots = runs_dir(cfg) / str(run_id)
     shots.mkdir(parents=True, exist_ok=True)
     rec.label = f"Rehearsal on {platform} (nothing is posted)" if rehearsal else f"LIVE posting to {platform}"
@@ -254,13 +267,17 @@ def execute(run_id) -> None:
         rec.begin("Rules check")
         root = pathlib.Path(cfg["workspace"]["root"]).expanduser()
         errors = [f for f in lint_text(text, platform, lint_config(root), general=general) if f.severity == "error"]
+        imgs = image_findings(text, platform, cfg, [root], _attached(attached, root))
+        errors += [f for f in imgs if f.severity == "error"]
+        img_warn = [f.message for f in imgs if f.severity != "error"]
         if errors and ov and ov.get("lint"):
             rec.end("ok", "Your automatic checks found: " + "; ".join(f.message for f in errors) + ". Sent on because it was "
                     + override.describe(ov), {"overridden": [f.__dict__ for f in errors], "override": ov})
         elif errors:
             return fail("Your writing rules stopped it: " + "; ".join(f.message for f in errors), data=[f.__dict__ for f in errors])
         else:
-            rec.end("ok", "Passes your writing rules.")
+            rec.end("ok", "Passes your writing rules." + (" Image check: " + "; ".join(img_warn) + "." if img_warn else ""),
+                    {"image_warnings": img_warn} if img_warn else None)
 
         rec.begin("Model review")
         if ov and ov.get("review"):
