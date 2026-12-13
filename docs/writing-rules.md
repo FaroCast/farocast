@@ -56,3 +56,18 @@ the post's text clears them.
 Through the API: `POST /api/schedule/{id}/approve` with
 `{"by": "your name", "override_review": true, "override_lint": false, "reason": "..."}`. A reason is required for
 any override, and the audit log records it as `approved_anyway`.
+
+## Platform rules and the image check
+
+`examples/rules/platforms/` is a starter pack of rule files, one per platform (Substack, Medium, LinkedIn posts,
+LinkedIn articles, X, Bluesky, Mastodon, Instagram, Facebook) plus `images.md`: what reads well on each, link
+handling, accessibility, image sizes per platform, and advice on generated images, licences, faces and alt text.
+Each file names the official pages its numbers come from. Copy it in from **Settings > Rules > Add the platform
+rules**, or run `farocast rules install-pack platforms`. Either way, a file you already have is never replaced. Then
+edit the files to match how you write.
+
+The image check runs with the automatic checks. It warns when a platform that needs or usually carries an image has
+none, and when an image has the wrong format, is too large or too small, has a ratio the platform crops, or has no
+alt text. The specs are in `config/defaults.yaml` under `platforms.<name>.images`; see
+[docs/platforms.md](platforms.md#images-per-platform). When Write drafts posts for a platform, it also says what image
+the post needs and suggests one, with a draft alt text.

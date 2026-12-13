@@ -76,3 +76,29 @@ To use it, run `./install.sh --browser`, install the Playwright MCP Bridge exten
 Settings > Keys (`PLAYWRIGHT_MCP_EXTENSION_TOKEN`), choose Browser for the platform and accept the warning. Then
 `farocast restart` starts the browser worker. Page selectors live in `config/defaults.yaml` under each platform, so a
 site redesign can usually be fixed in settings, without a code change.
+
+## Images per platform
+
+Each platform's image needs are in `config/defaults.yaml` under `platforms.<name>.images` (and `image_specs` for a
+LinkedIn newsletter edition or Facebook, which are not platforms in Farocast). The check before approval and Write
+both read them. The numbers come from the platforms' own help and developer pages; the platform rule files in
+`examples/rules/platforms/` list the source for each and say where a platform is silent.
+
+| Platform | Image | Per post | Size to make | Ratio kept | Largest file | Alt text |
+|---|---|---|---|---|---|---|
+| Substack | recommended (the first image is the preview) | | preview 1200 x 630 | up to 1:1 inline | not stated | yes |
+| Medium | recommended | | at least 1192 px wide | any | 25 MB | yes |
+| LinkedIn post | optional | up to 20 | 1080 x 1350, at least 552 x 276 | 3:1 to 4:5 | 5 MB | yes |
+| LinkedIn article (`linkedin_newsletter`) | recommended cover | | 1920 x 1080 | cropped to 16:9 | not stated | yes |
+| X | optional | up to 4 | not stated | not stated | 5 MB (GIF 15 MB) | up to 1,000 characters |
+| Bluesky | optional | up to 4 | not stated | any | 2 MB | yes |
+| Mastodon | optional | up to 4 (server default) | up to 3840 x 2160 kept | any | 16 MB (server default) | up to 1,500 (server default) |
+| Instagram | required | up to 10 in the app | 1080 x 1350 | 1.91:1 to 4:5 | 8 MB | up to 1,000 characters |
+| Facebook | optional | | not stated (link card 1200 x 630) | not stated | under 15 MB | yes |
+
+The check reads images embedded in a post (`![alt text](file.png)` or `<img>`) and any sent with it, measures local
+files with Pillow (size, format, file size) and reads their alt text. Images on a web address are counted and their
+alt text checked, but not measured, since the check never goes online. Its findings are warnings; set
+`images.check: error` for a platform to make them block approval, or `off` to skip it. A link card's image comes from
+the linked page's `og:image`, so one share image at 1200 x 630 under 1 MB suits LinkedIn, Facebook, X, Bluesky and
+Mastodon.

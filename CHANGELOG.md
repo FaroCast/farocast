@@ -5,6 +5,17 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Platform starter pack** (`examples/rules/platforms/`): rule files for Substack, Medium, LinkedIn posts and
+  articles, X, Bluesky, Mastodon, Instagram and Facebook, plus image guidance and an `images.yaml` reference, with the
+  official source for every number. Copy it in from Settings > Rules or with `farocast rules install-pack platforms`;
+  your own files are never replaced.
+- **Image check.** Before approval, a post's images are checked against its platform (count, format, file size,
+  dimensions, ratio, alt text), as warnings by default. Specs live in `config/defaults.yaml` under
+  `platforms.<name>.images`.
+- **Write says what image each post needs**, with a suggested image and a draft alt text.
+
 ### Changed
 
 - **Desktop notifications are one switch, off by default.** When on, pop-ups come only for warnings, errors and a

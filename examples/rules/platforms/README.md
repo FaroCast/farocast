@@ -19,8 +19,14 @@ are written for any writer and carry no particular style. Nothing here is used u
 
 ## Install
 
-Copy the `.md` files you want into your workspace's rules folder (`.farocast/rules/` unless you changed
-`content.rules_dir`). Existing files with the same name are yours; the copy should not replace them.
+In Studio, open **Settings > Rules** and press **Add the platform rules**, or run:
+
+```bash
+farocast rules install-pack platforms
+```
+
+Both copy the `.md` files into your workspace's rules folder (`.farocast/rules/` unless you changed
+`content.rules_dir`) and never replace a file you already have. To copy by hand instead:
 
 ```bash
 cp -n examples/rules/platforms/platform-*.md examples/rules/platforms/images.md /path/to/workspace/.farocast/rules/

@@ -1,7 +1,8 @@
 # Image specs per platform, in a form the image check can read. The prose version, with advice and sources, is
 # images.md in this folder; every number below comes from the source listed for that platform there.
 #
-# A reference copy of the researched numbers, for writers who want to start their own image settings from it.
+# Farocast's image check reads the same numbers from config/defaults.yaml (platforms.<name>.images, and image_specs
+# for kinds of post that are not platforms). This file is a readable reference to start your own settings from.
 #
 # Keys:
 #   kind         post or article. Articles are checked for a cover or preview image, posts for attached images.
