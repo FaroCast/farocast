@@ -65,7 +65,7 @@ function activity(level, kind, title, detail = "") {
 const PUBLIC_WRITE = /\.(post|reply)$/;
 let hasNotify = null;
 function popup(title, body, urgency = "normal") {
-  if ((cfg.notifications || {}).desktop === false) return;
+  if ((cfg.notifications || {}).desktop !== true) return;  // one switch, off by default
   if (hasNotify === null) hasNotify = spawnSync("sh", ["-c", "command -v notify-send"]).status === 0;
   if (!hasNotify) return;
   try { spawn("notify-send", ["-a", "Farocast", "-u", urgency, title, String(body).slice(0, 300)], { stdio: "ignore", detached: true }).unref(); }

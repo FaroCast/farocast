@@ -29,7 +29,7 @@ and Settings can change all of it later.
    Keys for hosted providers are optional.
 3. **Platforms.** Turn on where you publish and choose manual, official API or browser mode for each.
 4. **Safety.** Quiet hours, and whether numbers and comments are checked on their own.
-5. **Notifications.** Desktop pop-ups when something runs without you.
+5. **Notifications.** Desktop pop-ups, off by default. When on, only warnings, errors and posts going out.
 
 ## How a content folder is laid out
 
@@ -57,8 +57,8 @@ mapped in Settings > Writing (the `layout` block). See `examples/workspace` for 
 4. The link goes into your ledger and, once numbers are read, into **Insights**.
 
 Scheduled posts only go out while Farocast is running. If it is closed at a post's time, the post goes out as soon
-as Farocast starts again (after your quiet hours, if it is inside them). The desktop window can keep Farocast running
-after you close it (`desktop.keep_server_running: true`).
+as Farocast starts again (after your quiet hours, if it is inside them). The desktop window keeps Farocast running in
+the tray after you close it, so scheduled posts still go out.
 
 ## Updating
 
@@ -77,8 +77,10 @@ Your settings, keys and history live in `~/.local/share/farocast` and are not to
 applications menu (Linux) or `~/Applications` (macOS). `./farocast desktop` opens the window; it starts Farocast if
 it is not running yet and shows the same Studio as the browser, so you can use both.
 
-- Closing the window stops the Farocast it started. Set `desktop.keep_server_running: true` (Settings, Safety and
-  schedule) to keep Farocast in the tray instead, which scheduled posts need.
+- Closing the window leaves Farocast in the tray (top right on most Linux desktops, the menu bar on macOS), so
+  scheduled checks and posts keep running. Quit from the tray menu. To have closing the window stop Farocast, set
+  `desktop.keep_server_running: false` (Settings, Safety and schedule). On GNOME the tray icon needs the AppIndicator
+  extension, which Ubuntu ships turned on.
 - The window only shows Farocast's own local address. Links to anything else open in your usual browser.
 - On Ubuntu 24.04 and later, Electron's sandbox needs its helper owned by root. The installer prints the one
   `sudo` command for that; until then the window runs without Chromium's sandbox.

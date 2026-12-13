@@ -75,7 +75,7 @@ API token. The setup wizard walks you through five steps:
    a short prompt, and takes optional keys for OpenAI, Anthropic, Gemini, OpenRouter or Groq.
 3. **Platforms.** Turn on the places you publish and choose how each one posts.
 4. **Safety.** Quiet hours, daily caps and whether checks run on their own (they are off by default).
-5. **Notifications.** Desktop pop-ups for anything that runs without you, with a test.
+5. **Notifications.** Desktop pop-ups, off by default; when on, only warnings, errors and posts going out.
 
 ### Web or desktop, your choice
 
@@ -86,7 +86,7 @@ Farocast is one local app with two front doors, and both can be open at once.
 | Open with | `./farocast start`, then your browser | `./farocast desktop`, or Farocast in your applications menu |
 | Install | `./install.sh` | `./install.sh --desktop` (adds Electron and the menu launcher) |
 | Window | a browser tab | its own window and a tray icon |
-| When you close it | Farocast keeps running until `./farocast stop` | stops the Farocast it started, or stays in the tray with `desktop.keep_server_running: true` |
+| When you close it | Farocast keeps running until `./farocast stop` | stays in the tray; quit from the tray menu (or set `desktop.keep_server_running: false`) |
 
 Without Electron, `./farocast desktop` opens Studio in Chrome, Chromium, Edge or Brave in app mode instead.
 

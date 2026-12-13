@@ -5,6 +5,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Desktop notifications are one switch, off by default.** When on, pop-ups come only for warnings, errors and a
+  post or reply going out; the starts and ends of scheduled checks no longer pop up. The level and "clicks" settings
+  are gone. The bell in Studio and the activity log still have everything.
+- **Closing the desktop window keeps Farocast in the tray** by default, so scheduled checks and posts keep running;
+  quit from the tray menu. `desktop.keep_server_running: false` brings back the old behaviour.
+
 ## [0.1.1] - 2026-12-12
 
 Generic defaults, safer approvals and API, and more done through official APIs.

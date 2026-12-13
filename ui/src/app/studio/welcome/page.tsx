@@ -366,7 +366,7 @@ function StepSafety({ onDone }: { onDone: () => void }) {
           <input type="checkbox" checked={checks} onChange={(e) => setChecks(e.target.checked)} className="accent-sea" /> Check numbers and comments on their own
         </label>
         <p className="mt-1 text-xs text-ink-muted">Twice a day, plus a daily check of your folder. Off by default because, for browser platforms,
-          it opens your Chrome without you pressing anything. You get a desktop notification each time.</p>
+          it opens your Chrome without you pressing anything. Each run is in Logs, and in a pop-up if it fails and desktop notifications are on.</p>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       <Button onClick={save}>Save and continue</Button>
@@ -375,35 +375,26 @@ function StepSafety({ onDone }: { onDone: () => void }) {
 }
 
 function StepNotify({ onDone }: { onDone: () => void }) {
-  const [desktop, setDesktop] = useState(true);
-  const [level, setLevel] = useState("info");
+  const [desktop, setDesktop] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const test = async () => {
-    await api("/api/setup/notifications", { method: "POST", body: JSON.stringify({ desktop, min_level: level }) });
+    await api("/api/setup/notifications", { method: "POST", body: JSON.stringify({ desktop }) });
     const r = await api<{ shown: boolean; note: string }>("/api/setup/notifications/test", { method: "POST" });
     setNote(r.shown ? "Sent. Did you see it?" : r.note);
   };
   const finish = async () => {
-    await api("/api/setup/notifications", { method: "POST", body: JSON.stringify({ desktop, min_level: level }) });
+    await api("/api/setup/notifications", { method: "POST", body: JSON.stringify({ desktop }) });
     await api("/api/setup/finish", { method: "POST" });
     onDone();
   };
   return (
     <div className="space-y-5">
       <p className="text-[15px] text-ink-soft">Everything Farocast does is written to an activity log (Logs, or <code className="rounded bg-ink/[0.06] px-1">farocast activity -f</code>).
-        Desktop pop-ups tell you when something runs that you did not start.</p>
+        The bell in Studio shows what needs you. Desktop pop-ups are off unless you turn them on; then they come only for
+        warnings, errors and a post or reply going out.</p>
       <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" checked={desktop} onChange={(e) => setDesktop(e.target.checked)} className="accent-sea" /> Desktop notifications
       </label>
-      {desktop && (
-        <Field label="Show">
-          <select className={`${input} max-w-sm`} value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="info">Starts and ends of everything that runs on its own</option>
-            <option value="warn">Only live posts, warnings and errors</option>
-            <option value="error">Only errors</option>
-          </select>
-        </Field>
-      )}
       <div className="flex items-center gap-3">
         <Button variant="quiet" onClick={test} disabled={!desktop}>Send a test</Button>
         {note && <span className="text-xs text-ink-muted">{note}</span>}

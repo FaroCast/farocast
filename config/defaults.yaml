@@ -242,9 +242,10 @@ scheduler:
 # Activity log and desktop pop-ups (core/agent/activity.py). Everything Farocast does goes to
 # $FAROCAST_HOME/logs/activity.jsonl; read it with core/cf-activity (-f to follow, --now for what runs right now).
 notifications:
-  desktop: true              # pop-ups on this computer (notify-send on Linux, osascript on macOS)
-  desktop_min_level: info    # info: starts and ends of scheduled checks and publish runs; warn or error for fewer
-  desktop_for_clicks: false  # also pop up for things you started yourself in Studio (errors always pop up)
+  # Desktop pop-ups on this computer (notify-send on Linux, osascript on macOS): one switch, off by default.
+  # When on, they come only for what needs you: warnings, errors, and a post or reply going out. The bell in
+  # Studio and the activity log always have everything.
+  desktop: false
   stuck_minutes: 15          # warn once when a browser task runs longer than this; 0 turns it off
   log_max_mb: 5              # past this the log rolls over to activity.1.jsonl
 
@@ -558,7 +559,8 @@ setup:
 
 # The desktop window (farocast desktop). Scheduled posts only go out while Farocast runs.
 desktop:
-  keep_server_running: false   # true: closing the window leaves the server running in the background
+  keep_server_running: true    # closing the window leaves Farocast in the tray (scheduled checks keep running);
+                               # quit from the tray menu. false: closing the window stops Farocast.
 
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:

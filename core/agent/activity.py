@@ -96,8 +96,9 @@ def emit(kind: str, title: str, detail: str = "", level: str = "info", source: s
     except OSError as exc:  # a full disk or a read-only folder: say so on the console, keep working
         print("activity log:", exc, flush=True)
     if notify is None:
-        notify = bool(n.get("desktop", True)) and LEVELS.get(level, 20) >= LEVELS.get(n.get("desktop_min_level", "info"), 20) \
-            and (source != "studio" or n.get("desktop_for_clicks", False) or level == "error")
+        # one switch, off by default; when on, only what needs the writer: warnings, errors, a post or reply going out
+        public_write = kind.endswith((".post", ".reply")) or kind == "publish.finished"
+        notify = n.get("desktop") is True and (LEVELS.get(level, 20) >= LEVELS["warn"] or public_write)
     if notify:
         desktop(title, detail, level)
     return row

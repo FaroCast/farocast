@@ -369,15 +369,12 @@ def set_safety(body: Safety):
 # ---------- 5. notifications ----------
 
 class Notify(BaseModel):
-    desktop: bool = True
-    min_level: str = "info"
+    desktop: bool = False  # one switch, off by default
 
 
 @router.post("/api/setup/notifications")
 def set_notifications(body: Notify):
-    if body.min_level not in ("info", "warn", "error"):
-        raise HTTPException(400, "level is info, warn or error")
-    _save({"notifications": {"desktop": body.desktop, "desktop_min_level": body.min_level}})
+    _save({"notifications": {"desktop": body.desktop}})
     return {"saved": True}
 
 
