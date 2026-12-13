@@ -12,7 +12,7 @@ import { Button, fmtDate, Notice, platformName, StatusPill, useApi } from "@/stu
 type Record_ = { items: { id: string; platform: string; status: string; title: string; source_path: string | null; url: string | null; published_at: string | null }[] };
 const TABS = ["Overview", "Posts", "Research", "Images and videos", "Outline", "Record"] as const;
 type Tab = typeof TABS[number];
-const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "instagram", "facebook", "youtube", "tiktok"];
+const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "instagram", "facebook", "youtube", "rumble", "vimeo", "peertube", "internet_archive", "tiktok"];
 const rank = (p: string) => (ORDER.includes(p) ? ORDER.indexOf(p) : ORDER.length);
 
 /** Shows one text file of the project (a post, a source, the outline) beside the list. */

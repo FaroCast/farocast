@@ -77,6 +77,36 @@ Settings > Keys (`PLAYWRIGHT_MCP_EXTENSION_TOKEN`), choose Browser for the platf
 `farocast restart` starts the browser worker. Page selectors live in `config/defaults.yaml` under each platform, so a
 site redesign can usually be fixed in settings, without a code change.
 
+## Video hosts and mirrors
+
+Farocast does not upload video. YouTube, Rumble, Vimeo, PeerTube, the Internet Archive, Dailymotion and Odysee are
+listed as platforms posted by hand: an approved video post stops with "post it yourself", shows the host's upload page
+and any note, and you mark it posted with the live link. Record each copy's link in the video file's front matter
+(`youtube_url`, `rumble_url`, `vimeo_url`, `peertube_url`, `archive_org_url`, `dailymotion_url`, `odysee_url`).
+
+A host can remove a video or a whole channel, or go down, so it is worth keeping each video on more than one. Set your
+mirrors in `video_mirrors.required` (for example `[rumble, vimeo]`), and every video live on YouTube without a link
+for each of them shows an issue in Projects. Nothing is required by default.
+
+What the hosts' own pages said when this was written (December 2026):
+
+- **Rumble.** The upload form asks for one of four licence options, and the choice cannot be changed later without
+  Rumble's written permission. Options A and B make Rumble the exclusive, worldwide agent for the video for 50 years,
+  renewing automatically, and the video cannot be removed; you may no longer distribute it elsewhere (B excludes only
+  YouTube). Option C ("Rumble Only") and D ("Personal Use") keep your other copies yours and let you remove the video
+  at any time. The terms also forbid automated software without Rumble's prior written permission, which is why
+  Farocast never drives Rumble. Source: [Rumble Terms and Conditions](https://rumble.com/s/terms).
+- **Vimeo.** The free plan holds an unlimited number of public, non-embeddable videos; embeddable and private videos
+  share 3 GB. Source: [About the Vimeo Free plan](https://help.vimeo.com/hc/en-us/articles/12425432518801).
+- **PeerTube.** Federated and open source; limits are set by each instance. Thumbnails are PNG, JPG or WEBP, up to
+  8 MB, 1280 x 720 recommended. Source: [Create and upload a video](https://docs.joinpeertube.org/use/create-upload-video).
+- **Internet Archive.** A single file should stay under about 500 GB; items are public and meant to stay. Source:
+  [Uploading: troubleshooting](https://help.archive.org/help/uploading-troubleshooting/).
+- **Dailymotion.** Upload limits depend on the account type. Source:
+  [Upload videos](https://developers.dailymotion.com/guides/upload/).
+- **Odysee.** Besides manual upload, its YouTube Sync copies a channel from 50,000 monthly YouTube views. Source:
+  [Requirements & Limits](https://help.odysee.tv/category-syncprogram/limits).
+
 ## Images per platform
 
 Each platform's image needs are in `config/defaults.yaml` under `platforms.<name>.images` (and `image_specs` for a

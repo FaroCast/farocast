@@ -43,6 +43,34 @@ function Mark({ p }: { p: string }) {
           <path d="M8.2 6.8v6.4l5.4-3.2z" fill="#fff" />
         </>
       );
+    case "rumble":
+      return (
+        <>
+          <rect width="20" height="20" rx="4" fill="#85C742" />
+          <path d="M8 6.5v7l5.5-3.5z" fill="#fff" />
+        </>
+      );
+    case "vimeo":
+      return (
+        <>
+          <rect width="20" height="20" rx="4" fill="#17D5FF" />
+          <path d="M4.8 7.6 6 9c1-.8 1.5-1 1.8-.2l1.6 5.4c.5 1.2 1.1 1.6 2 .9 1.8-1.4 3.5-3.6 4-5.8.4-2-1-3-3.4-1.6.8-.3 1.6-.1 1.3 1-.3 1.2-1.6 3.1-2.2 3.1-.5 0-1.3-3.8-1.6-4.9-.4-1.3-1.5-1.5-2.6-.7z" fill="#fff" />
+        </>
+      );
+    case "peertube":
+      return (
+        <>
+          <rect width="20" height="20" rx="4" fill="#211F1F" />
+          <path d="M6 4.5v5.5l4.2-2.75zM6 10v5.5l4.2-2.75zM10.2 7.25v5.5l4.2-2.75z" fill="#F1680D" />
+        </>
+      );
+    case "internet_archive":
+      return (
+        <>
+          <rect width="20" height="20" rx="4" fill="#111" />
+          <path d="M4.5 5h11v1.3h-11zM5.6 7.2h1.4v6.2H5.6zM9.3 7.2h1.4v6.2H9.3zM13 7.2h1.4v6.2H13zM4.5 14.2h11v1.3h-11z" fill="#fff" />
+        </>
+      );
     case "instagram":
       return (
         <>

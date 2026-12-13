@@ -289,6 +289,45 @@ platforms:
       recommended: [{use: feed portrait, width: 1080, height: 1350}, {use: square, width: 1080, height: 1080}]
       alt: {wanted: true, max_chars: 1000}
 
+  # Video hosts. Farocast does not upload video: an approved video post stops with "post it yourself", shows
+  # upload_url and manual_note, and you mark it posted with the live link. Rumble's terms forbid automated software
+  # without its written permission, so it stays manual; Vimeo, PeerTube, Dailymotion and the Internet Archive have
+  # official upload APIs a later release may use. Sources: docs/platforms.md, "Video hosts".
+  youtube:
+    method: manual
+    upload_url: "https://studio.youtube.com"
+  rumble:
+    method: manual
+    upload_url: "https://rumble.com/upload.php"
+    manual_note: "Rumble's upload form asks for a licence option that cannot be changed later. Options A and B make Rumble the exclusive agent for the video for 50 years, so it could not stay on other sites; option C (Rumble Only) and D (Personal Use) do not."
+  vimeo:
+    method: manual
+    upload_url: "https://vimeo.com/upload"
+    manual_note: "On Vimeo's free plan public videos are unlimited; embeddable or private ones count against 3 GB."
+  peertube:
+    method: manual
+    manual_note: "Upload on your PeerTube instance."
+  internet_archive:
+    method: manual
+    upload_url: "https://archive.org/create"
+    manual_note: "Items on the Internet Archive are public and meant to stay; pick the licence before uploading."
+  dailymotion:
+    method: manual
+    upload_url: "https://www.dailymotion.com/partner"
+  odysee:
+    method: manual
+    upload_url: "https://odysee.com/$/upload"
+
+# Video mirrors: keep a copy of every video on more than one host, so a takedown, a ban or an outage on one does not
+# lose it. List the hosts in required (for example [rumble, vimeo]); a project whose video is live on a source
+# platform but has no link recorded for a required mirror (rumble_url, vimeo_url, ... in the file's front matter)
+# then shows an issue. Empty by default, so nothing is checked until you choose your mirrors.
+video_mirrors:
+  check: warn            # warn or off
+  source: [youtube]
+  required: []
+  recommended: []
+
 # Image specs for kinds of post that are not platforms in Farocast; same keys as platforms.<name>.images.
 image_specs:
   linkedin_newsletter:
@@ -343,11 +382,11 @@ safety:
 # How a content folder maps to platforms: <topic>/<folder>/posts/*.md. Folder names that differ from the platform.
 layout:
   posts_glob: "*/posts/*.md"
-  platform_folders: {twitter: x, linkedin-newsletter: linkedin_newsletter, "linkedin/newsletter": linkedin_newsletter}
+  platform_folders: {twitter: x, linkedin-newsletter: linkedin_newsletter, "linkedin/newsletter": linkedin_newsletter, internet-archive: internet_archive}
   # Folders in the content folder that are not topics.
   exclude: ["00-misc", docs, internal, references, scripts, shared-assets, node_modules]
   # A topic folder holds any of these.
-  topic_markers: [medium, substack, linkedin, twitter, x, bluesky, mastodon, instagram, facebook, youtube, tiktok, references, "outline-*.md"]
+  topic_markers: [medium, substack, linkedin, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, references, "outline-*.md"]
   # The fields that hold a post's own live link, per platform (other *_url fields point to the article).
   url_keys:
     medium: [medium_url, canonical_url, "Canonical URL"]
@@ -360,6 +399,12 @@ layout:
     facebook: [facebook_url]
     instagram: [instagram_url]
     youtube: [youtube_url, video_url]
+    rumble: [rumble_url]
+    vimeo: [vimeo_url]
+    peertube: [peertube_url]
+    internet_archive: [archive_org_url, internet_archive_url]
+    dailymotion: [dailymotion_url]
+    odysee: [odysee_url]
     tiktok: [tiktok_url]
   live_status: ["published", "done", "live", "posted"]
   # A bare "URL:" line at the top of an older file is the post's own link when it points at that platform.
@@ -373,6 +418,12 @@ layout:
     instagram: [instagram.com/]
     bluesky: [bsky.app/profile/]
     facebook: [facebook.com/]
+    youtube: [youtube.com/, youtu.be/]
+    rumble: [rumble.com/]
+    vimeo: [vimeo.com/]
+    internet_archive: [archive.org/details/]
+    dailymotion: [dailymotion.com/video/, dai.ly/]
+    odysee: [odysee.com/]
   # The platforms whose posts must have a PDF and images to count as archived (the repo's "published" rule).
   archive_platforms: [medium, substack, linkedin_newsletter]
   # Folders created for a new project, per platform plus the shared ones.

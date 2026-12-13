@@ -363,6 +363,8 @@ def destination(platform: str, c=None) -> Dict[str, Any]:
         if platform == "mastodon" and pc.get("base_url"):
             host = pc["base_url"].split("//")[-1].rstrip("/")
             return {"label": f"your account on {host}", "url": pc["base_url"]}
+        if pc.get("method") == "manual" and pc.get("upload_url"):  # video hosts: you upload, Farocast keeps the record
+            return {"label": f"{platform}, uploaded by you", "url": pc["upload_url"]}
     except (KeyError, IndexError, ValueError):
         pass
     names = {"x": "X", "linkedin": "LinkedIn", "linkedin_newsletter": "LinkedIn newsletter"}

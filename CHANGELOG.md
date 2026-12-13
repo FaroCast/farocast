@@ -15,6 +15,10 @@ the project uses [Semantic Versioning](https://semver.org/).
   dimensions, ratio, alt text), as warnings by default. Specs live in `config/defaults.yaml` under
   `platforms.<name>.images`.
 - **Write says what image each post needs**, with a suggested image and a draft alt text.
+- **Video hosts and mirrors.** YouTube, Rumble, Vimeo, PeerTube, the Internet Archive, Dailymotion and Odysee are
+  platforms posted by hand: the stop message gives the upload page and a note (Rumble's licence options, Vimeo's free
+  plan). `video_mirrors.required` lists the hosts every YouTube video should also be on; a video without a recorded
+  copy on each then shows an issue. Nothing is required by default. See docs/platforms.md, "Video hosts and mirrors".
 
 ### Changed
 

@@ -7,7 +7,7 @@ import { platformName } from "./ui";
 
 // Validated categorical palette (light surface), assigned to platforms in a fixed order. The ninth platform folds
 // into the last slot's neighbour only if it ever has data; today TikTok has none.
-const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "bluesky", "mastodon", "instagram", "facebook", "youtube", "tiktok"];
+const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "bluesky", "mastodon", "instagram", "facebook", "youtube", "tiktok", "rumble", "vimeo", "peertube", "internet_archive"];
 const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#64748B"];
 export const platformColor = (p: string) => SERIES[Math.max(0, ORDER.indexOf(p))] ?? SERIES[8];
 export const byPlatformOrder = (a: string, b: string) => ORDER.indexOf(a) - ORDER.indexOf(b);

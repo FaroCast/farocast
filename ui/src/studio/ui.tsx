@@ -6,7 +6,8 @@ import { api } from "./api";
 export const PLATFORMS: Record<string, string> = {
   substack: "Substack", medium: "Medium", linkedin_newsletter: "LinkedIn newsletter", linkedin: "LinkedIn",
   x: "X", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", bluesky: "Bluesky",
-  mastodon: "Mastodon",
+  mastodon: "Mastodon", rumble: "Rumble", vimeo: "Vimeo", peertube: "PeerTube", internet_archive: "Internet Archive",
+  dailymotion: "Dailymotion", odysee: "Odysee",
 };
 export const platformName = (p: string) => PLATFORMS[p] || p;
 

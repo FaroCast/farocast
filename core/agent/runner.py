@@ -362,6 +362,11 @@ def execute(run_id) -> None:
         if f"{platform}.post" not in tasks:
             rec.begin("Post")
             msg = f"Posting to {platform} is not automated yet. Post it yourself, then use Mark as posted with the link."
+            pc = (cfg.get("platforms") or {}).get(platform) or {}
+            if pc.get("upload_url"):
+                msg += f' Upload page: {pc["upload_url"]}'
+            if pc.get("manual_note"):
+                msg += " " + pc["manual_note"]
             rec.end("skipped", msg)
             rec.finish("stopped", msg)
             with Session() as s:

@@ -182,11 +182,27 @@ def read_post(f: pathlib.Path, topic_dir: pathlib.Path, c) -> Dict[str, Any]:
             issues.append("live but no PDF of the published page in pdf/")
         if not images:
             issues.append("live but no images extracted to images/")
+    if own:
+        issues += missing_mirrors(platform, links, c)
     return {"path": str(f.relative_to(_app().workspace_root(c))), "file": f.name, "platform": platform,
             "title": keyed.get("title") or _title_of(body) or stem, "status": "live" if live else (status_raw.lower() or "draft"),
             "status_note": status_raw, "live": live, "url": own, "links": links, "date": str(date)[:10] if date else stem[:10],
             "words": len(body.split()), "has_front_matter": has_front, "pdfs": [str(p.relative_to(topic_dir)) for p in pdfs],
             "images": len(images), "issues": issues, "notes": notes, "sha": hashlib.sha256(text.encode()).hexdigest()}
+
+
+def missing_mirrors(platform: str, links: Dict[str, str], c) -> List[str]:
+    """Issues for a video live on a source platform whose copy on a required mirror has no link in the same file's
+    front matter (video_mirrors in the settings; nothing is required by default)."""
+    vm = c.get("video_mirrors") or {}
+    if vm.get("check", "warn") == "off" or platform not in (vm.get("source") or []):
+        return []
+    keys = _layout(c).get("url_keys") or {}
+    out = []
+    for m in vm.get("required") or []:
+        if not any(links.get(_key(k)) for k in keys.get(m, [f"{m}_url"])):
+            out.append(f"live on {platform} but no {m} copy recorded ({(keys.get(m) or [m + '_url'])[0]})")
+    return out
 
 
 def mirror_links(posts: List[Dict], c) -> List[tuple]:
