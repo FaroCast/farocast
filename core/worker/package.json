@@ -1,6 +1,6 @@
 {
   "name": "farocast-browser-worker",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Deterministic publishing scripts that drive the user's own Chrome through the Playwright Extension (no LLM per click).",

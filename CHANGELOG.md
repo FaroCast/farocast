@@ -5,6 +5,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
+Generic defaults, safer approvals and API, and more done through official APIs.
+
 ### Added
 
 - **Approve anyway.** When the model review holds a post, Approvals offers Approve anyway, with a confirmation step
@@ -94,4 +98,5 @@ The first public release.
   Tailscale addresses count as local.
 - Sample workspace, documentation, a demo video, CI, secret scanning.
 
+[0.1.1]: https://github.com/FaroCast/farocast/releases/tag/v0.1.1
 [0.1.0]: https://github.com/FaroCast/farocast/releases/tag/v0.1.0
