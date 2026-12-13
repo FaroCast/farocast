@@ -29,19 +29,19 @@ from studio_api import profile as P  # noqa: E402
 
 client = TestClient(A.app)
 
-POST = """# Lessons from the bridge
+POST = """# Lessons from the outage
 
 **Author**: Alex Writer
 **Status**: Published
 
-I remember my first night on watch, when the radar failed and we steered by the stars for an hour. Nobody panicked.
+I remember my first night on call, when the main server failed and we ran the shop from a laptop for an hour. Nobody panicked.
 That night taught me more about redundancy than any textbook. Moreover, the habit stayed with me.
 
 Open source is free in money and expensive in time. Teams forget that the bill arrives later.
 
 The Linux Foundation reported that most companies now depend on open source for critical systems. Does yours?
 
-We patched the old chart table the next morning. It took two hours, a borrowed laptop and a lot of tea. The captain
+We patched the old server rack the next morning. It took two hours, a borrowed laptop and a lot of tea. The owner
 asked one question only, which was whether the backup would work next time, and I could not answer him honestly.
 So we wrote the drill down, ran it every week after that, and nobody complained once the second failure came.
 
@@ -55,7 +55,7 @@ def test_prose_drops_labels_and_references():
     t = P._prose(POST)
     assert "**Author**" not in t and "Status" not in t
     assert "very long reference line" not in t
-    assert "radar failed" in t
+    assert "server failed" in t
 
 
 def test_measure_counts_the_writing():
@@ -68,17 +68,17 @@ def test_measure_counts_the_writing():
 
 
 def test_quote_must_be_in_the_post_and_long_enough():
-    assert P.quote_in("when the radar failed and we steered by the stars", POST)
-    assert P.quote_in("When the radar failed, and we steered by the stars", POST)  # punctuation and case aside
-    assert not P.quote_in("when the engine failed and we drifted for days", POST)
-    assert not P.quote_in("radar", POST)
+    assert P.quote_in("when the main server failed and we ran the shop from a laptop", POST)
+    assert P.quote_in("When the main server failed, and we ran the shop from a laptop", POST)  # punctuation and case aside
+    assert not P.quote_in("when the network failed and we waited for days", POST)
+    assert not P.quote_in("server", POST)
 
 
 @pytest.fixture()
 def one_post(monkeypatch):
     item = "11111111-1111-1111-1111-111111111111"
-    posts = [{"id": item, "platform": "substack", "title": "Lessons from the bridge", "path": "t/substack/posts/x.md",
-              "topic": "lessons-from-the-bridge", "topic_title": "Lessons from the bridge", "date": "2026-11-02",
+    posts = [{"id": item, "platform": "substack", "title": "Lessons from the outage", "path": "t/substack/posts/x.md",
+              "topic": "lessons-from-the-outage", "topic_title": "Lessons from the outage", "date": "2026-11-02",
               "url": "https://example.substack.com/p/lessons"}]
     monkeypatch.setattr(P, "_posts", lambda c=None: posts)
     monkeypatch.setattr(P, "_text", lambda path: POST)
@@ -87,8 +87,8 @@ def one_post(monkeypatch):
         assert job == "profile_extract"
         return {"tone": ["reflective", "not-a-tone"],
                 "stories": [
-                    {"title": "Radar failure on watch", "summary": "Steering by the stars.", "quote": "I remember my first night on watch, when the radar failed"},
-                    {"title": "Invented story", "summary": "x", "quote": "I sailed around the world alone in a week"},
+                    {"title": "Server failure on call", "summary": "Running the shop from a laptop.", "quote": "I remember my first night on call, when the main server failed"},
+                    {"title": "Invented story", "summary": "x", "quote": "I rebuilt the whole company alone in a week"},
                     {"title": "Not a story", "summary": "x", "quote": "Open source is free in money and expensive in time"}],
                 "themes": ["redundancy", "open source costs"],
                 "entities": [{"name": "Linux Foundation", "kind": "organisation", "quote": "The Linux Foundation reported that most companies now depend"},
@@ -107,7 +107,7 @@ def test_analyse_keeps_only_quoted_proposals_and_stories_stay_private(one_post):
     assert r["dropped"]["story"] == 2 and r["dropped"]["entity"] == 1
 
     stories = client.get("/api/profile/review?type=story&status=proposed").json()
-    assert [s["label"] for s in stories] == ["Radar failure on watch"]
+    assert [s["label"] for s in stories] == ["Server failure on call"]
     assert stories[0]["visibility"] == "private"
     assert stories[0]["seen_in"][0]["quote"].startswith("I remember my first night")
 
@@ -121,14 +121,14 @@ def test_analyse_keeps_only_quoted_proposals_and_stories_stay_private(one_post):
 def test_only_confirmed_public_stories_reach_drafting(one_post):
     P.analyse(actor="test", force=True)
     story = client.get("/api/profile/review?type=story&status=all").json()[0]
-    assert "Radar failure" not in P.voice_context("substack")
+    assert "Server failure" not in P.voice_context("substack")
 
     client.post(f"/api/profile/nodes/{story['id']}", json={"status": "confirmed"})
-    assert "Radar failure" not in P.voice_context("substack")  # confirmed but still private
+    assert "Server failure" not in P.voice_context("substack")  # confirmed but still private
 
     r = client.post(f"/api/profile/nodes/{story['id']}", json={"visibility": "public"}).json()
     assert r["visibility"] == "public" and r["status"] == "confirmed"
-    assert "Radar failure on watch" in P.voice_context("substack")
+    assert "Server failure on call" in P.voice_context("substack")
 
     assert client.post(f"/api/profile/nodes/{story['id']}", json={"status": "maybe"}).status_code == 400
 
