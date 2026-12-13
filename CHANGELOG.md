@@ -27,6 +27,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   through the Posts API (`/rest/posts`; `ugcPosts` as an option). Text posts and link posts. You bring your own
   LinkedIn developer app; `docs/platforms.md` explains the setup. LinkedIn stays manual until you choose it.
 
+- **A guarded local API.** The API on 127.0.0.1 now answers only requests addressed to 127.0.0.1, localhost or
+  [::1] on its port (no DNS rebinding), refuses browser requests from other sites, and needs a per-install token
+  (`$FAROCAST_HOME/api-token`) for every change and every read of a stored key. `farocast open` and the desktop
+  window sign the browser in; `farocast token` prints the token for scripts and agents. Approvals record which
+  client sent them (`X-Farocast-Client`). `docs/api.md` shows how to call the API, including from a coding agent.
+
 ### Changed
 
 - **New mark.** The lighthouse now broadcasts from its lantern, with sound waves going out on both sides, in the app

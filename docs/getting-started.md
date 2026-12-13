@@ -10,6 +10,7 @@ git clone https://github.com/FaroCast/farocast.git
 cd farocast
 ./install.sh            # add --browser for the experimental browser mode
 ./farocast start
+./farocast open         # opens Studio and signs this browser in (docs/api.md)
 ```
 
 `./install.sh --check` reports what is missing without changing anything. Running `./install.sh` again is safe, since

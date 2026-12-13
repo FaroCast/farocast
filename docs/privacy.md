@@ -1,6 +1,7 @@
 # Privacy and outbound connections
 
-Farocast listens on `127.0.0.1` only. It has no account, no telemetry, no analytics and no update check. Your
+Farocast listens on `127.0.0.1` only, refuses requests from other web sites and needs a per-install token for every
+change ([the local API](api.md)). It has no account, no telemetry, no analytics and no update check. Your
 writing, settings, keys, ledger and logs stay in your content folder and in `$FAROCAST_HOME`
 (default `~/.local/share/farocast`).
 

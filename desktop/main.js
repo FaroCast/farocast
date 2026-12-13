@@ -6,6 +6,8 @@ const { execFile } = require("node:child_process");
 const path = require("node:path");
 
 const URL_BASE = process.env.FAROCAST_URL || "http://127.0.0.1:8765";
+// The launcher passes the API token; the page keeps it and drops it from the address (core/studio_api/security.py).
+const START_URL = `${URL_BASE}/studio/${process.env.FAROCAST_API_TOKEN ? `#farocast-token=${process.env.FAROCAST_API_TOKEN}` : ""}`;
 const CLI = process.env.FAROCAST_CLI || "farocast";
 const KEEP = process.env.FAROCAST_KEEP_RUNNING === "1";
 const icon = nativeImage.createFromPath(path.join(__dirname, "icon-256.png"));
@@ -42,12 +44,12 @@ function createWindow() {
   win.webContents.on("will-navigate", (e, url) => {
     if (!local(url)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); }
   });
-  win.webContents.on("did-fail-load", () => setTimeout(() => win && win.loadURL(`${URL_BASE}/studio/`), 1500));
+  win.webContents.on("did-fail-load", () => setTimeout(() => win && win.loadURL(START_URL), 1500));
   win.on("close", (e) => {
     if (KEEP && !quitting) { e.preventDefault(); win.hide(); }
   });
   win.on("closed", () => { win = null; });
-  win.loadURL(`${URL_BASE}/studio/`);
+  win.loadURL(START_URL);
 }
 
 function createTray() {

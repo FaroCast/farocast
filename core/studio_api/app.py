@@ -22,12 +22,14 @@ sys.path.insert(0, str(ROOT / "core"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 import yaml  # noqa: E402
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import FileResponse  # noqa: E402
+from starlette.middleware.base import BaseHTTPMiddleware  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import cf_config  # noqa: E402
+from studio_api import security  # noqa: E402
 from agent import override, runner  # noqa: E402
 from agent.runtime import session_factory  # noqa: E402
 from content_lint import lint_text, load_config as lint_config  # noqa: E402
@@ -39,9 +41,22 @@ SECRET_KEY = re.compile(r"(api_key|token|secret|password)$", re.I)
 
 app = FastAPI(title="Farocast Studio API")
 _boot = cf_config.load()
+
+
+async def _local_guard(request, call_next):
+    """Host, origin and token checks for the local API (studio_api/security.py)."""
+    bad = security.check(request.method, request.url.path, request.headers, _boot)
+    if bad:
+        return JSONResponse(bad[1], status_code=bad[0])
+    return await call_next(request)
+
+
+# The guard sits inside CORS, so a refusal still carries CORS headers and the UI can show why.
+app.add_middleware(BaseHTTPMiddleware, dispatch=_local_guard)
 app.add_middleware(CORSMiddleware, allow_origins=[f"http://localhost:{_boot['studio']['ui_port']}",
                                                   f"http://127.0.0.1:{_boot['studio']['ui_port']}"],
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["content-type", security.TOKEN_HEADER, security.CLIENT_HEADER, "authorization"])
 
 
 def cfg() -> Dict[str, Any]:
@@ -395,7 +410,7 @@ def _due(e) -> bool:
 
 
 @app.post("/api/schedule/{entry_id}/approve")
-def approve(entry_id: str, d: Decision):
+def approve(entry_id: str, d: Decision, request: Request):
     ov = None
     with db() as s:
         e = _entry(s, entry_id)
@@ -415,15 +430,16 @@ def approve(entry_id: str, d: Decision):
         if item:
             item.extra = extra
         e.approved_by, e.approved_at, e.status, e.error = d.by, now(), "queued", None
+        via = security.client_of(request.headers)  # the token-holding client that sent it (studio, cli, an agent)
         s.add(ledger.AuditEvent(actor=d.by, action="approved_anyway" if ov else "approved", entity_type="schedule_entry",
-                                entity_id=entry_id, note=(ov or {}).get("reason") or d.note, after=ov))
+                                entity_id=entry_id, note=(ov or {}).get("reason") or d.note, after={**(ov or {}), "via": via}))
         s.commit()
         due, platform = _due(e), e.platform
     if ov:
         from agent import activity
         parts = " and ".join(p for p, on in (("the model review", ov["review"]), ("your automatic checks", ov["lint"])) if on)
         activity.emit("approval.override", f"Approved anyway on {platform}: overrides {parts}", override.describe(ov),
-                      level="warn", source="studio", data={"entry": entry_id, **{k: ov[k] for k in ("review", "lint", "by", "at", "reason", "found")}})
+                      level="warn", source="studio", data={"entry": entry_id, "via": via, **{k: ov[k] for k in ("review", "lint", "by", "at", "reason", "found")}})
     run = runner.start(entry_id, "approval") if due else None  # due now: start at once, not at the next scheduler tick
     return {"ok": True, "run": run}
 
@@ -704,6 +720,7 @@ def _scheduler_loop():
 @app.on_event("startup")
 def _start_scheduler():
     import threading
+    security.ensure_token()  # the API token the UI, the CLI and agents use; made once per install
     stale = runner.recover_stale()
     if stale:
         print(f"marked {stale} interrupted run(s) as stopped", flush=True)

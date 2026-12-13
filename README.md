@@ -67,7 +67,8 @@ cd farocast
 ./farocast start
 ```
 
-Open the address it prints, `http://127.0.0.1:8765/studio/`. The setup wizard walks you through five steps:
+Then run `./farocast open`, which opens `http://127.0.0.1:8765/studio/` and signs your browser in with this install's
+API token. The setup wizard walks you through five steps:
 
 1. **Your writing.** Point Farocast at your Markdown folder, or start with the bundled sample workspace.
 2. **Models.** Farocast looks for Ollama, LM Studio, llama.cpp and vLLM on their usual ports, lets you test one with
@@ -181,7 +182,8 @@ farocast build-ui
 
 ## Privacy
 
-Farocast listens on `127.0.0.1` only and has no account, telemetry or update check. It talks to the outside world
+Farocast listens on `127.0.0.1` only, refuses requests from other web sites, and needs a per-install token for every
+change ([docs/api.md](docs/api.md)). It has no account, telemetry or update check. It talks to the outside world
 only where you ask it to: the model providers you add keys for, the platforms you turn on, and Openverse when you
 search for images. The full list is in [docs/privacy.md](docs/privacy.md).
 

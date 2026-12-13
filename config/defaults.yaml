@@ -38,6 +38,12 @@ studio:
   api_host: "127.0.0.1"
   api_port: 8765
   ui_port: 3100            # only for UI development (npm run dev); the built UI is served on api_port
+  # The API answers only requests addressed to 127.0.0.1, localhost or [::1] on api_port, refuses requests from
+  # other web sites, and needs the API token ($FAROCAST_HOME/api-token) for every change (docs/api.md).
+  # Add other local names here only if you serve Studio under one, e.g. "farocast.localhost:8765".
+  security:
+    allowed_hosts: []
+    allowed_origins: []    # e.g. "http://farocast.localhost:8765"
   timezone: "UTC"
   # Home, the notification bell and the Update button (studio_api/hub.py).
   hub:

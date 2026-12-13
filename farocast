@@ -5,7 +5,8 @@
 #   farocast stop           stop everything Farocast started
 #   farocast restart        stop, then start
 #   farocast status         what is running, where, and the data folder
-#   farocast open           open Studio in your web browser
+#   farocast open           open Studio in your web browser (signs that browser in with the API token)
+#   farocast token          print the API token, for scripts and agents (header X-Farocast-Token; docs/api.md)
 #   farocast desktop        open Studio in its own window (--install adds it to the applications menu)
 #   farocast logs [name]    follow a process log: api (default) or browser-worker
 #   farocast activity [-f]  what Farocast did and is doing (-f follows, --now shows the current task)
@@ -46,6 +47,9 @@ halt() {
   fi
   rm -f "$f"
 }
+token() { # this install's API token, made once (core/studio_api/security.py)
+  (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" -c "from studio_api.security import ensure_token; print(ensure_token())")
+}
 wait_api() { for _ in $(seq 1 40); do curl -fsS "$url/api/health" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
 
 cmd="${1:-help}"; shift || true
@@ -62,6 +66,7 @@ case "$cmd" in
       else echo "  browser mode is on for a platform, but the worker is not installed: ./install.sh --browser"; fi
     fi
     if wait_api; then echo; echo "Farocast $version is running: $url/studio/"
+      echo "First time in a browser? Run: farocast open (it signs the browser in)"
     else echo "The API did not answer within 20 s. See: farocast logs api"; exit 1; fi ;;
   stop) halt browser-worker; halt api ;;
   restart) "$0" stop; "$0" start "$@" ;;
@@ -73,7 +78,8 @@ case "$cmd" in
     echo "  address: $url/studio/"
     echo "  data:    $HOME_DIR" ;;
   desktop) exec "$py" "$repo/desktop/launcher.py" "$@" ;;
-  open) xdg-open "$url/studio/" 2>/dev/null || open "$url/studio/" 2>/dev/null || echo "$url/studio/" ;;
+  open) u="$url/studio/#farocast-token=$(token)"; xdg-open "$u" 2>/dev/null || open "$u" 2>/dev/null || echo "$u" ;;
+  token) token ;;
   logs) tail -n 50 -f "$logs/${1:-api}.log" ;;
   activity) exec "$py" "$repo/core/cf-activity" "$@" ;;
   build-ui) (cd "$repo/ui" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npx next build) && echo "UI built; reload the page." ;;

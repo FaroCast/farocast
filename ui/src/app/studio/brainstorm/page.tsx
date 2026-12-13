@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, API_BASE } from "@/studio/api";
+import { api, API_BASE, authHeaders } from "@/studio/api";
 import BrainstormChat from "@/studio/BrainstormChat";
 import { Icon } from "@/studio/icons";
 import PlatformLogo from "@/studio/PlatformLogo";
@@ -79,7 +79,7 @@ export default function Brainstorm() {
       const f = new FormData();
       Object.entries(idea).forEach(([k, v]) => f.append(k, v));
       files.forEach((x) => f.append("files", x));
-      const r = await fetch(`${API_BASE}/api/brainstorm`, { method: "POST", body: f });
+      const r = await fetch(`${API_BASE}/api/brainstorm`, { method: "POST", body: f, headers: authHeaders() });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.detail || `Studio answered ${r.status}`);
       setS(body as Session); setStep("Research"); setFiles([]); past.reload();

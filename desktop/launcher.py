@@ -26,8 +26,9 @@ import webbrowser
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
 CLI = str(REPO / "farocast")
-sys.path.insert(0, str(REPO / "shared"))
+sys.path[:0] = [str(REPO / "shared"), str(REPO / "core")]
 import cf_config  # noqa: E402
+from studio_api.security import ensure_token  # noqa: E402  (the API token; the window signs in with it)
 
 APP_ID = "farocast"
 BROWSERS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser",
@@ -93,7 +94,8 @@ def electron_window(url: str, keep: bool) -> None:
         # The window loads only Farocast's own local address (main.js refuses anything else), so it runs without
         # Chromium's process sandbox rather than not at all. ./install.sh --desktop prints how to enable it.
         args.append("--no-sandbox")
-    env = dict(os.environ, FAROCAST_URL=url, FAROCAST_CLI=CLI, FAROCAST_KEEP_RUNNING="1" if keep else "0")
+    env = dict(os.environ, FAROCAST_URL=url, FAROCAST_CLI=CLI, FAROCAST_KEEP_RUNNING="1" if keep else "0",
+               FAROCAST_API_TOKEN=ensure_token())
     subprocess.call(args, env=env)
 
 
@@ -104,7 +106,7 @@ def app_mode_window(url: str, home: pathlib.Path) -> bool:
         if exe:
             profile = home / "desktop" / "browser-profile"
             profile.mkdir(parents=True, exist_ok=True)
-            subprocess.call([exe, f"--app={url}/studio/", f"--user-data-dir={profile}", "--window-size=1360,880",
+            subprocess.call([exe, f"--app={url}/studio/#farocast-token={ensure_token()}", f"--user-data-dir={profile}", "--window-size=1360,880",
                              f"--class={APP_ID}", "--no-first-run", "--no-default-browser-check"])
             return True
     return False
@@ -189,7 +191,7 @@ def main(argv=None) -> None:
     if electron() and not a.browser_window:
         electron_window(url, keep)
     elif not app_mode_window(url, home):
-        webbrowser.open(f"{url}/studio/")
+        webbrowser.open(f"{url}/studio/#farocast-token={ensure_token()}")
         print(f"Farocast is open in your web browser: {url}/studio/  (stop it with: farocast stop)")
         return
     if started and not keep:

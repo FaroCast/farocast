@@ -4,17 +4,47 @@ export const API_BASE = process.env.NEXT_PUBLIC_STUDIO_API || "";
 
 export class ApiError extends Error {}
 
-export async function api<T = unknown>(path: string, init?: RequestInit): Promise<T> {
+// The API token (studio_api/security.py). Farocast opens Studio with #farocast-token=... in the address; the page keeps
+// it in this browser's storage and takes it out of the address bar. Scripts read it with `farocast token` instead.
+const TOKEN_KEY = "farocast-token";
+
+export function apiToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const m = window.location.hash.match(/(?:^#|&)farocast-token=([A-Za-z0-9_-]{20,})/);
+  if (m) {
+    window.localStorage.setItem(TOKEN_KEY, m[1]);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+/** Headers every Studio request carries: the token and the client name the audit log records. */
+export function authHeaders(): Record<string, string> {
+  const t = apiToken();
+  return { "x-farocast-client": "studio", ...(t ? { "x-farocast-token": t } : {}) };
+}
+
+function askForToken(): boolean {
+  if (typeof window === "undefined" || typeof window.prompt !== "function") return false;
+  const t = (window.prompt("This browser is not signed in to Farocast yet. Paste the token that `farocast token` prints (or open Studio with `farocast open`).") || "").trim();
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(t)) return false;
+  window.localStorage.setItem(TOKEN_KEY, t);
+  return true;
+}
+
+export async function api<T = unknown>(path: string, init?: RequestInit, retried = false): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: init?.body instanceof FormData ? init?.headers : { "content-type": "application/json", ...(init?.headers || {}) },
+      headers: init?.body instanceof FormData ? { ...authHeaders(), ...(init?.headers || {}) }
+        : { "content-type": "application/json", ...authHeaders(), ...(init?.headers || {}) },
     });
   } catch {
     throw new ApiError(`Farocast is not answering${API_BASE ? ` at ${API_BASE}` : ""}. Start it with: farocast start`);
   }
   const body = await res.json().catch(() => null);
+  if (res.status === 401 && body?.code === "token" && !retried && askForToken()) return api<T>(path, init, true);
   if (!res.ok) throw new ApiError((body && (body.detail || body.error)) || `Request failed (${res.status})`);
   return body as T;
 }
