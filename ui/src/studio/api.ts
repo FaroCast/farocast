@@ -104,8 +104,10 @@ export type TopicFile = { path: string; platform: string; status: string; title:
   preview: string; links: Record<string, string> };
 export type Finding = { rule: string; message: string; severity: string };
 export type DerivedPost = { text: string; fixed: number; findings: Finding[] };
+export type DerivedImage = { needs: string; required: string; sizes: { use: string; width: number; height: number }[];
+  type?: string; shows?: string; alt?: string; prompt?: string };
 export type Derived = { label?: string; model?: string; link?: string | null; warning?: string | null; error?: string;
-  posts?: DerivedPost[] };
+  posts?: DerivedPost[]; image?: DerivedImage };
 
 export type Project = {
   slug: string; title: string; stage: string; folder?: boolean; has_outline: boolean;

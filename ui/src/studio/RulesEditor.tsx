@@ -68,6 +68,19 @@ export default function RulesEditor() {
     } catch (e) { setRemoving(false); setMsg({ kind: "error", text: (e as Error).message }); }
   };
 
+  // the platform starter pack from examples/rules/platforms: copied in only when asked, never over your own files
+  const [packing, setPacking] = useState(false);
+  const installPack = async () => {
+    setPacking(true);
+    try {
+      const r = await api<{ copied: string[]; skipped: string[] }>("/api/rules/install-pack", { method: "POST", body: JSON.stringify({ pack: "platforms" }) });
+      await reload();
+      const kept = r.skipped.length ? ` Kept your own ${r.skipped.join(", ")} as they were.` : "";
+      setMsg({ kind: "ok", text: r.copied.length ? `Added ${r.copied.length} rule files: ${r.copied.join(", ")}.${kept}` : `Nothing to add; you already have every file in the pack.${kept}` });
+    } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
+    finally { setPacking(false); }
+  };
+
   const create = () => {
     const n = newName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
     if (!n) return;
@@ -119,6 +132,11 @@ export default function RulesEditor() {
               <Button type="submit" variant="quiet">Add</Button>
             </div>
           </form>
+          <div className="space-y-1.5 rounded-lg border border-line bg-white p-3">
+            <p className="text-sm font-medium">Platform starter pack</p>
+            <p className="text-xs text-ink-muted">Rule files for Substack, Medium, LinkedIn, X, Bluesky, Mastodon, Instagram and Facebook, plus image sizes per platform. Files you already have are left as they are.</p>
+            <Button variant="quiet" onClick={installPack} disabled={packing}>{packing ? "Adding..." : "Add the platform rules"}</Button>
+          </div>
           <p className="text-xs text-ink-muted">How the agents write and what they check. Files live in {data?.folder}. They stay in your content folder and never go into Farocast&apos;s own code.</p>
         </nav>
 

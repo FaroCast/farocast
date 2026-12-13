@@ -12,6 +12,7 @@
 #   farocast activity [-f]  what Farocast did and is doing (-f follows, --now shows the current task)
 #   farocast doctor         check the install, the settings, the model servers and the ports
 #   farocast build-ui       rebuild the Studio UI after changing its code
+#   farocast rules install-pack [platforms]   copy a starter pack of rule files into your workspace (never overwrites)
 #   farocast version
 set -euo pipefail
 repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -104,7 +105,28 @@ PY
       set -- $p; curl -fsS -m 2 "http://127.0.0.1:$2$3" >/dev/null 2>&1 && echo "  $1: answering on $2" || echo "  $1: not running on $2"
     done
     echo; alive api && echo "Farocast: running at $url/studio/" || echo "Farocast: stopped (farocast start)" ;;
+  rules)
+    [ "${1:-}" = "install-pack" ] || { echo "Usage: farocast rules install-pack [platforms]"; exit 2; }
+    (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" - "${2:-platforms}" <<'PY'
+import pathlib, sys
+import cf_config as c, rulefiles
+from rulefiles import packs
+s = c.load()
+root = (s.get("workspace") or {}).get("root")
+if not root:
+    sys.exit("No workspace yet: open Studio and finish the setup wizard first.")
+dest = rulefiles.rules_dir(pathlib.Path(root).expanduser(), s.get("workspace_settings"))
+try:
+    r = packs.install(sys.argv[1], dest)
+except FileNotFoundError as exc:
+    sys.exit(str(exc))
+print(f"Rules folder: {dest}")
+print(f"  added: {', '.join(r['copied']) or 'nothing new'}")
+if r["skipped"]:
+    print(f"  kept as they were (yours already): {', '.join(r['skipped'])}")
+PY
+    ) ;;
   version|--version|-v) echo "farocast $version" ;;
-  help|-h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
 esac

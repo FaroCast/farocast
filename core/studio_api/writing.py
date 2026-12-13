@@ -13,8 +13,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 import rulefiles
+from rulefiles import packs as rule_packs
 from agent.runtime import chat_json, chat_text
 from content_lint import lint_text, load_config as lint_config
+from content_lint.images import describe as describe_image, spec_for as image_spec
 from content_lint.lint import split_thread
 
 router = APIRouter()
@@ -97,6 +99,27 @@ def rules_delete(name: str):
     except FileNotFoundError:
         raise HTTPException(404, f"{name} does not exist")
     _audit_rule("rule_deleted", name, {"kept_at": r["kept_at"]})
+    return r
+
+
+class PackRequest(BaseModel):
+    pack: str = "platforms"
+
+
+@router.get("/api/rules/packs")
+def rules_packs():
+    """Starter packs that can be copied into the workspace (folders under examples/rules)."""
+    return {"packs": rule_packs.available()}
+
+
+@router.post("/api/rules/install-pack")
+def rules_install_pack(body: PackRequest):
+    """Copy a starter pack's rule files into the rules folder. Files you already have are never replaced."""
+    try:
+        r = rule_packs.install(body.pack, _rules_dir())
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc))
+    _audit_rule("rule_pack_installed", body.pack, r)
     return r
 
 
@@ -294,8 +317,14 @@ Use only facts that are in the article. Follow the rules below exactly.
 
 {rules}
 
-Task: {task}
-Answer with JSON only: {{"posts": ["<post 1>", "<post 2>"]}}"""
+Task: {task}{image_task}
+Answer with JSON only: {{"posts": ["<post 1>", "<post 2>"]{image_shape}}}"""
+
+IMAGE_TASK = """
+Image: {needs} Suggest the one image these posts should carry, following any image rules above: its type (diagram,
+chart, screenshot, photo or generated illustration), what it shows, a draft alt text, and for a generated image a short
+prompt that asks for no text in the image."""
+IMAGE_SHAPE = ', "image": {"type": "<type>", "shows": "<what it shows>", "alt": "<alt text>", "prompt": "<prompt or empty>"}'
 
 
 REPAIR_SYSTEM = """Fix the post so none of the listed problems remain. Keep its meaning, facts, link and voice; change
@@ -336,7 +365,11 @@ def derive(body: Derive):
         link = next((head.get(k) for k in spec.get("link_key") or [] if head.get(k)), None)
         task = spec["instructions"].format(count=spec.get("count", 1), link=link or "{article link}",
                                            char_limit=pc.get("char_limit", ""), link_length=pc.get("link_length", ""))
-        system = DERIVE_SYSTEM.format(rules=rulefiles.rules_for(_rules_dir(), target, "derive"), task=task)
+        ispec = image_spec(c, target)
+        needs = describe_image(target, ispec)
+        system = DERIVE_SYSTEM.format(rules=rulefiles.rules_for(_rules_dir(), target, "derive"), task=task,
+                                      image_task=IMAGE_TASK.format(needs=needs) if needs else "",
+                                      image_shape=IMAGE_SHAPE if needs else "")
         try:
             r = chat_json("derive", system, f"Article title: {head.get('title', '')}\n\n{article}", c, max_tokens=4000)
         except RuntimeError as exc:
@@ -371,6 +404,11 @@ def derive(body: Derive):
         out[target] = {"label": spec.get("label", target), "model": r.get("_model"), "link": link,
                        "warning": None if link else "The article has no live link yet; add it before posting.",
                        "posts": done}
+        if needs:  # what the platform takes (from settings) plus the model's suggestion for this piece
+            sug = r.get("image") if isinstance(r.get("image"), dict) else {}
+            out[target]["image"] = {"needs": needs, "required": ispec.get("image", "optional"),
+                                    "sizes": ispec.get("recommended") or [],
+                                    **{k: str(sug.get(k) or "").strip() for k in ("type", "shows", "alt", "prompt")}}
     return out
 
 

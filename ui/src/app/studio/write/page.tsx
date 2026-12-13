@@ -160,6 +160,16 @@ function Writer() {
               </div>
               {r.status === "failed" && <div className="p-4"><Notice kind="error">{r.data?.error}</Notice></div>}
               {r.data?.warning && <p className="px-4 pt-3 text-xs text-[#8a5d00]">{r.data.warning}</p>}
+              {r.data?.image && (
+                <div className="mx-4 mt-3 rounded-md border border-line bg-paper px-3 py-2 text-xs leading-relaxed">
+                  <p className="text-ink-muted">{r.data.image.needs}</p>
+                  {(r.data.image.type || r.data.image.shows) && (
+                    <p><span className="font-medium">Suggested image:</span> {[r.data.image.type, r.data.image.shows].filter(Boolean).join(", ")}</p>
+                  )}
+                  {r.data.image.alt && <p><span className="font-medium">Alt text draft:</span> {r.data.image.alt}</p>}
+                  {r.data.image.prompt && <p><span className="font-medium">Prompt:</span> {r.data.image.prompt}</p>}
+                </div>
+              )}
               <div className="divide-y divide-line">
                 {r.posts.map((d, i) => (
                   <div key={i} className="space-y-2 p-4">
