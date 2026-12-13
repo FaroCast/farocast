@@ -1,0 +1,150 @@
+# Image specs per platform, in a form the image check can read. The prose version, with advice and sources, is
+# images.md in this folder; every number below comes from the source listed for that platform there.
+#
+# A reference copy of the researched numbers, for writers who want to start their own image settings from it.
+#
+# Keys:
+#   kind         post or article. Articles are checked for a cover or preview image, posts for attached images.
+#   image        required | recommended | optional. required and recommended warn when no image is attached.
+#   min_count / max_count   images per post (null: not stated by the platform).
+#   formats      file extensions the platform accepts (lower case; jpg also covers jpeg).
+#   max_bytes    largest file the platform takes. "5 MB" is written as 5,000,000 bytes to stay on the safe side.
+#   min_width / min_height  smallest size in pixels the platform accepts or recommends as a floor.
+#   aspect_min / aspect_max the narrowest and widest width:height ratio kept without cropping.
+#   recommended  sizes worth aiming for, by use.
+#   alt          wanted: alt text should be written; max_chars: the platform's limit (null: none stated).
+#   null means the platform's documentation is silent; the check skips that test.
+
+substack:
+  kind: article
+  image: recommended            # the first image becomes the email and social preview
+  min_count: null
+  max_count: null
+  formats: [avif, gif, jpg, png, webp]
+  max_bytes: null               # not stated
+  min_width: null
+  min_height: null
+  aspect_min: "1:1"             # full-width images display up to 1:1; taller ones are cropped
+  aspect_max: null
+  recommended:
+    - {use: social preview, width: 1200, height: 630}   # help centre; older guides say 1456 x 1048 (14:10)
+  alt: {wanted: true, max_chars: null}
+
+medium:
+  kind: article
+  image: recommended            # not required for Boost, but feeds and previews show it
+  min_count: null
+  max_count: null
+  formats: [jpg, gif, png]
+  max_bytes: 25000000
+  min_width: 1192               # below this, not every layout (inset, outset, full width) is offered
+  min_height: null
+  aspect_min: null
+  aspect_max: null
+  recommended: []
+  alt: {wanted: true, max_chars: null}
+
+linkedin:
+  kind: post
+  image: optional               # a post carries images, or a link card, or one document
+  min_count: 0
+  max_count: 20
+  formats: [jpg, png, gif]
+  max_bytes: 5000000
+  min_width: 552
+  min_height: 276
+  aspect_min: "4:5"
+  aspect_max: "3:1"
+  recommended:
+    - {use: feed portrait, width: 1080, height: 1350}
+    - {use: link card (og:image of the linked page), width: 1200, height: 627}
+  alt: {wanted: true, max_chars: null}
+
+linkedin_newsletter:
+  kind: article
+  image: recommended            # a cover for each edition
+  min_count: null
+  max_count: null
+  formats: [jpg, png, webp]     # GIFs can no longer be covers
+  max_bytes: null
+  min_width: null
+  min_height: null
+  aspect_min: "16:9"            # covers are cropped to 16:9
+  aspect_max: "16:9"
+  recommended:
+    - {use: cover, width: 1920, height: 1080}
+    - {use: newsletter logo, width: 300, height: 300}
+  alt: {wanted: true, max_chars: null}
+
+x:
+  kind: post
+  image: optional
+  min_count: 0
+  max_count: 4                  # in the app; the API documentation allows 20
+  formats: [jpg, png, gif, webp]
+  max_bytes: 5000000            # animated GIF: 15 MB on the web
+  min_width: null
+  min_height: null
+  aspect_min: null
+  aspect_max: null
+  recommended: []
+  alt: {wanted: true, max_chars: 1000}
+
+bluesky:
+  kind: post
+  image: optional
+  min_count: 0
+  max_count: 4
+  formats: [jpg, png, gif, webp]  # the lexicon accepts any image type; these are the common ones
+  max_bytes: 2000000
+  min_width: null
+  min_height: null
+  aspect_min: null
+  aspect_max: null
+  recommended: []
+  alt: {wanted: true, max_chars: null}
+
+mastodon:
+  kind: post
+  image: optional
+  min_count: 0
+  max_count: 4                  # server default; your server may differ
+  formats: [png, jpg, heif, webp, avif]
+  max_bytes: 16000000           # server default
+  min_width: null
+  min_height: null
+  aspect_min: null
+  aspect_max: null
+  recommended: []               # images above about 8.3 megapixels are scaled down
+  alt: {wanted: true, max_chars: 1500}   # per server; 1,500 in the documentation's example
+
+instagram:
+  kind: post
+  image: required               # a feed post needs a photo or video
+  min_count: 1
+  max_count: 10                 # in the app; the API allows 20
+  formats: [jpg]                # JPEG only through the publishing API
+  max_bytes: 8000000
+  min_width: 1080               # help centre: upload at least 1080 px wide (API floor is 320)
+  min_height: null
+  aspect_min: "4:5"
+  aspect_max: "1.91:1"
+  recommended:
+    - {use: feed portrait, width: 1080, height: 1350}
+    - {use: feed square, width: 1080, height: 1080}
+  alt: {wanted: true, max_chars: 1000}
+
+facebook:
+  kind: post
+  image: optional
+  min_count: 0
+  max_count: null
+  formats: [jpg, png]
+  max_bytes: 15000000           # recommended ceiling; PNG ideally under 1 MB
+  min_width: null
+  min_height: null
+  aspect_min: null
+  aspect_max: null
+  recommended:
+    - {use: link card (og:image of the linked page), width: 1200, height: 630}
+  alt: {wanted: true, max_chars: null}
