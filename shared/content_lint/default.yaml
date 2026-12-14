@@ -35,3 +35,21 @@ forbid_currency_symbols: false
 label_colon_frames: false
 max_colons_per_paragraph: 0   # 0: no limit
 repeated_opener_run: 0        # 0: off
+
+# Where each feed cuts a post before "...more" (the mobile cut, approximate, from Polypost's platform specs, Dec 2026).
+# The checker warns when the first sentence has not finished by then.
+fold:
+  linkedin: {chars: 140, lines: 3, per_line: 47}
+  linkedin_page: {chars: 140, lines: 3, per_line: 47}
+  facebook: {chars: 125, lines: 2, per_line: 55}
+  instagram: {chars: 125, lines: 2, per_line: 60}
+  threads: {chars: 175, lines: 4, per_line: 45}
+# Most hashtags a post may carry (a warning, not a block).
+max_hashtags:
+  instagram: 30   # Instagram's own cap
+# Platforms whose captions do not make links clickable.
+no_clickable_links: [instagram]
+# Warn on Unicode bold/italic letters used as formatting.
+styled_letters: true
+# Set true if you type "1/5", "2/5" into each tweet of a thread, so the numbers count toward 280.
+x_thread_numbering: false

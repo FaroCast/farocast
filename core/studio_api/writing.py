@@ -321,7 +321,8 @@ class Derive(BaseModel):
 
 
 DERIVE_SYSTEM = """You write one platform's posts from the author's own article, in the author's voice.
-Use only facts that are in the article. Follow the rules below exactly.
+Use only facts that are in the article. Follow the rules below exactly. Keep every link exactly as written: when a
+post runs long, cut words, never a link.{fold_note}
 
 {rules}
 
@@ -336,7 +337,9 @@ IMAGE_SHAPE = ', "image": {"type": "<type>", "shows": "<what it shows>", "alt": 
 
 
 REPAIR_SYSTEM = """Fix the post so none of the listed problems remain. Keep its meaning, facts, link and voice; change
-as little as possible. Follow these rules:
+as little as possible. Every link stays exactly as written; to shorten, cut words or whole sentences, never a link.
+When a post is over its limit, aim about a tenth under the limit, since you cannot count characters reliably and
+the checker measures the result again. Follow these rules:
 
 {rules}
 
@@ -377,7 +380,11 @@ def derive(body: Derive):
                                            char_limit=pc.get("char_limit", ""), link_length=pc.get("link_length", ""))
         ispec = image_spec(c, target)
         needs = describe_image(target, ispec)
+        fold = lcfg.fold.get(target)
+        fold_note = (f" The {spec.get('label', target)} feed shows only about {fold['chars']} characters before "
+                     "'...more', so the first sentence must finish inside that and stand on its own.") if fold else ""
         system = DERIVE_SYSTEM.format(rules=rulefiles.rules_for(_rules_dir(), target, "derive"), task=task,
+                                      fold_note=fold_note,
                                       image_task=IMAGE_TASK.format(needs=needs) if needs else "",
                                       image_shape=IMAGE_SHAPE if needs else "")
         try:

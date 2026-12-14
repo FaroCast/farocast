@@ -80,7 +80,7 @@ def test_thread_checked_tweet_by_tweet():
     thread = "---\ntype: thread\n---\n\n1/\n" + "a" * 200 + "\n\n2/\n" + "b" * 200 + "\n\n3/\nEnd https://x.example/p\n"
     assert lint_text(thread, "x", cfg) == []
     bad = thread.replace("a" * 200, "a" * 300)
-    assert [f.message for f in lint_text(bad, "x", cfg)] == ["tweet 1 is 300 characters; limit is 280"]
+    assert [f.message for f in lint_text(bad, "x", cfg)] == ["tweet 1 is 300 characters; limit is 280 (20 over)"]
 
 
 def test_paragraphs_stay_separate_for_colon_count():
@@ -117,3 +117,43 @@ def test_general_post_needs_no_link():
     cfg = LintConfig(require_link={"x": True, "linkedin": True})
     assert lint_text("Stay tuned.", "x", cfg, general=True) == []
     assert [f.rule for f in lint_text("Stay tuned.", "x", cfg)] == ["missing-link"]
+
+
+def test_x_counts_bare_domains_as_links_and_wide_characters_as_two():
+    from content_lint.lint import count_chars
+    assert count_chars("Read it: example.substack.com/p/" + "a" * 100, "x") == len("Read it: ") + 23
+    assert count_chars("see package.json", "x") == len("see package.json")  # file names stay text
+    assert count_chars("日本", "x") == 4
+    assert count_chars("日本", "linkedin") == 2
+
+
+def test_fold_flags_an_opening_that_runs_past_more():
+    cfg = load_config()
+    long_open = "This opening sentence keeps going and going " * 5 + "until it finally ends.\n\nMore text."
+    assert "fold" in rules(lint_text(long_open, "linkedin", cfg))
+    short_open = "A short first line.\n\n" + "Then the body goes on for a while. " * 10
+    assert "fold" not in rules(lint_text(short_open, "linkedin", cfg))
+    assert "fold" not in rules(lint_text("Short post with no cut.", "linkedin", cfg))
+
+
+def test_styled_letters_hashtags_and_instagram_links():
+    cfg = load_config()
+    cfg.max_hashtags = {"linkedin": 2}
+    assert "styled-letters" in rules(lint_text("\U0001D5D5\U0001D5FC\U0001D5F9\U0001D5F1 text.", "linkedin", cfg))
+    assert "hashtags" in rules(lint_text("Text. #ai #dataops #ml", "linkedin", cfg))
+    assert "hashtags" not in rules(lint_text("Text. #ai #dataops", "linkedin", cfg))
+    assert "dead-link" in rules(lint_text("Caption https://example.substack.com", "instagram", cfg))
+
+
+def test_thread_numbering_counts_when_typed_into_tweets():
+    tweet = "x" * 278
+    text = f"1/\n{tweet}\n\n2/\n{tweet}"
+    assert lint_text(text, "x", LintConfig(char_limits={"x": 280})) == []
+    on = LintConfig(char_limits={"x": 280}, x_thread_numbering=True)
+    assert rules(lint_text(text, "x", on)) == ["length"]
+
+
+def test_bluesky_counts_graphemes_and_mastodon_links_as_23():
+    from content_lint.lint import count_chars
+    assert count_chars("é", "bluesky") == 1  # e plus a combining accent is one character
+    assert count_chars("see https://example.org/" + "a" * 100, "mastodon") == len("see ") + 23
