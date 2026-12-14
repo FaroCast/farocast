@@ -141,6 +141,11 @@ def get_settings():
         ws = yaml.safe_load(wp.read_text()) if wp.exists() else {}
     except HTTPException:
         pass
+    if isinstance(ws, dict):  # empty boxes for account details a platform asks for (a LinkedIn page), so they can be filled in
+        accounts = ws.setdefault("accounts", {}) if isinstance(ws.get("accounts", {}), dict) else {}
+        for p, pc in (raw.get("platforms") or {}).items():
+            if pc.get("account_fields") and isinstance(accounts.get(p, {}), dict):
+                accounts[p] = {**{k: "" for k in pc["account_fields"]}, **(accounts.get(p) or {})}
     from agent.runtime import routing_path
     routing = yaml.safe_load(routing_path(cfg()).read_text())
     return {"app": mask(raw), "workspace": ws, "models": routing,
@@ -357,6 +362,12 @@ def destination(platform: str, c=None) -> Dict[str, Any]:
             return {"label": url.split("//")[-1], "url": url}
         if platform == "instagram" and acc.get("handle"):
             return {"label": f'@{acc["handle"]} on Instagram', "url": fill(pc.get("profile_url"))}
+        if platform == "linkedin_page" and (acc.get("page_url") or acc.get("admin_url")):
+            name = str(acc.get("name") or "").strip()
+            url = acc.get("page_url") or acc["admin_url"]
+            # open_url: where you start the post (the page's admin view), when it differs from the page itself
+            return {"label": f"{name} LinkedIn page" if name else "your LinkedIn page", "url": url,
+                    "open_url": acc.get("admin_url") or url}
         if platform == "bluesky" and pc.get("handle"):
             h = pc["handle"].lstrip("@")
             return {"label": f"@{h} on Bluesky", "url": f"https://bsky.app/profile/{h}"}
@@ -367,8 +378,39 @@ def destination(platform: str, c=None) -> Dict[str, Any]:
             return {"label": f"{platform}, uploaded by you", "url": pc["upload_url"]}
     except (KeyError, IndexError, ValueError):
         pass
-    names = {"x": "X", "linkedin": "LinkedIn", "linkedin_newsletter": "LinkedIn newsletter"}
+    names = {"x": "X", "linkedin": "LinkedIn", "linkedin_newsletter": "LinkedIn newsletter", "linkedin_page": "LinkedIn page"}
     return {"label": f"your {names.get(platform, platform.title())} account", "url": None}
+
+
+def offered(platform: str, c=None) -> bool:
+    """Whether Studio offers this platform as a place to post. A platform with requires_account (a LinkedIn page) is
+    offered only once its accounts entry in the workspace settings has one of those fields filled in."""
+    c = c or cfg()
+    need = ((c.get("platforms") or {}).get(platform) or {}).get("requires_account")
+    if not need:
+        return True
+    acc = ((c.get("workspace_settings") or {}).get("accounts") or {}).get(platform) or {}
+    return isinstance(acc, dict) and any(str(acc.get(k) or "").strip() for k in need)
+
+
+def day0_extras(c=None) -> List[Dict[str, str]]:
+    """publishing.day0_extra_posts from the workspace settings, each as {platform, links_to, link_key}: a post on that
+    platform on the day an article (or video) goes live, linking to it. links_to names the platform whose live link the
+    post carries (substack, medium, youtube ...); link_key is the front-matter field that holds that link. Entries for a
+    platform Studio does not know or does not offer (a LinkedIn page not set up yet) are left out, never an error."""
+    c = c or cfg()
+    rows = ((c.get("workspace_settings") or {}).get("publishing") or {}).get("day0_extra_posts") or []
+    keys = (c.get("layout") or {}).get("url_keys") or {}
+    known = c.get("platforms") or {}
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
+            continue
+        plat, to = str(r.get("platform") or ""), str(r.get("links_to") or r.get("link") or "")
+        if plat not in known or not to or not offered(plat, c):
+            continue
+        out.append({"platform": plat, "links_to": to, "link_key": (keys.get(to) or [f"{to}_url"])[0]})
+    return out
 
 
 def _run_view(r, full=False):
@@ -648,6 +690,8 @@ def capabilities():
     from platform_api import ADAPTERS
     consent = (c.get("safety") or {}).get("browser_consent") or {}
     for p, pc in (c.get("platforms") or {}).items():
+        if not offered(p, c):  # a LinkedIn page only once the workspace names it
+            continue
         m, on = pc.get("method", "manual"), pc.get("enabled", True)
         if m == "api":
             post = dry = bool(on and p in ADAPTERS)
@@ -658,7 +702,8 @@ def capabilities():
         out[p] = {"method": m, "enabled": on, "post": post, "dry_run": dry,
                   "char_limit": pc.get("char_limit"), "link_length": pc.get("link_length"),
                   "destination": destination(p, c)}
-    return {"worker_running": bool(tasks), "platforms": out, "day0": ws.get("day0_platforms") or []}
+    return {"worker_running": bool(tasks), "platforms": out, "day0": ws.get("day0_platforms") or [],
+            "day0_extra": day0_extras(c)}
 
 
 # ---------- scheduler: approved posts whose time has come ----------

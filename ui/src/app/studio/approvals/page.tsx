@@ -149,9 +149,9 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           {canRehearse && <Button variant="quiet" onClick={() => act("rehearse")} disabled={!!busy}
             title="Runs every step and types the post in Chrome, then clears it. Nothing is posted.">Rehearse</Button>}
           <Button variant="quiet" onClick={() => setEditing(true)} disabled={!!busy}>Edit</Button>
-          {!auto && OPEN[e.platform] && (
+          {!auto && (OPEN[e.platform] || e.destination.open_url) && (
             <Button variant="quiet" disabled={!!busy} title="Copies the text, then opens the site so you can paste it and press Post"
-              onClick={() => { navigator.clipboard.writeText(e.text || "").catch(() => {}); window.open(OPEN[e.platform](e.text || ""), "_blank", "noopener"); }}>
+              onClick={() => { navigator.clipboard.writeText(e.text || "").catch(() => {}); window.open(OPEN[e.platform] ? OPEN[e.platform](e.text || "") : e.destination.open_url || "", "_blank", "noopener"); }}>
               Copy and open {platformName(e.platform)}
             </Button>
           )}

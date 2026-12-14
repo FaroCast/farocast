@@ -310,6 +310,11 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
                   </div>
                 </div>
               )}
+              {p.enabled && p.platform === "linkedin_page" && (
+                <p className="mt-2 text-xs text-ink-soft">Add the page&apos;s address and its admin view in Settings &gt; Workspace, under
+                  accounts, LinkedIn page. LinkedIn lets only approved partners post as a page through its API, so you post these
+                  yourself. Approvals copies the text and opens the page for you.</p>
+              )}
               {needRisk && (
                 <div className="mt-3 rounded-md border border-signal-wait/40 bg-signal-wait/5 p-3 text-xs text-ink-soft">
                   <p>{data.warning}</p>

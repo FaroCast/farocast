@@ -311,6 +311,11 @@ def execute(run_id) -> None:
             rec.begin("Post")
             msg = (f"{platform} is set to manual posting. Copy the text, post it yourself, then use Mark as posted with "
                    "the link." if method == "manual" else f"{platform} is turned off in Settings > Platforms.")
+            acc = ((cfg.get("workspace_settings") or {}).get("accounts") or {}).get(platform) or {}
+            if method == "manual" and isinstance(acc, dict) and (acc.get("admin_url") or acc.get("page_url")):
+                msg += f' Start the post here: {acc.get("admin_url") or acc["page_url"]}.'  # a LinkedIn page
+            if method == "manual" and pc.get("manual_note"):
+                msg += " " + pc["manual_note"]
             rec.end("skipped", msg)
             rec.finish("stopped", msg)
             with Session() as s:

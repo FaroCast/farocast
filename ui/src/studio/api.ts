@@ -87,10 +87,13 @@ export type Override = { review: boolean; lint: boolean; by: string; at: string;
 
 export type LivePost = { id: string; platform: string; url: string; at: string; title: string | null; topic: string | null; path: string | null };
 
-export type Destination = { label: string; url: string | null };
+/** open_url: where you start the post by hand when that differs from url (a LinkedIn page's admin view). */
+export type Destination = { label: string; url: string | null; open_url?: string | null };
 
 export type Capabilities = {
   worker_running: boolean; day0: string[];
+  /** publishing.day0_extra_posts: a post on `platform` linking to the `links_to` article or video, from `link_key`. */
+  day0_extra?: { platform: string; links_to: string; link_key: string }[];
   platforms: Record<string, { method: string; enabled?: boolean; post: boolean; dry_run: boolean; char_limit?: number; link_length?: number; destination: Destination }>;
 };
 

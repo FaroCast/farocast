@@ -10,6 +10,7 @@ from content_lint.images import image_findings  # noqa: E402
 import cf_config  # noqa: E402
 
 PLAT = {"medium": "medium", "substack": "substack", "newsletter": "linkedin_newsletter", "linkedin": "linkedin",
+        "page": "linkedin_page", "linkedin-page": "linkedin_page",  # <topic>/linkedin/page/ or <topic>/linkedin-page/
         "twitter": "x", "instagram": "instagram", "facebook": "facebook"}
 
 store, pattern = pathlib.Path(sys.argv[1]), sys.argv[2]

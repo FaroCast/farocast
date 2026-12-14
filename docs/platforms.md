@@ -52,6 +52,40 @@ about 60 days; after that the post stops with a clear message and you press Conn
 the scope for reading numbers and comments (`r_member_social`) for approved partners, so those still come through
 the browser mode or not at all. Settings live under `platforms.linkedin.api` in `config/defaults.yaml`.
 
+## LinkedIn page
+
+A LinkedIn company or showcase page that you admin is a platform of its own, `linkedin_page`, apart from your feed
+(`linkedin`) and your newsletter (`linkedin_newsletter`). Turn it on in the wizard or in Settings > Platforms like any
+other. It appears in Compose, Write and Approvals only once you also give the page's links in Settings > Workspace
+(the folder's `.farocast/workspace.yaml`):
+
+```yaml
+accounts:
+  linkedin_page:
+    name: "Example"                                              # shown as "Example LinkedIn page"
+    page_url: "https://www.linkedin.com/company/example-page/"   # the public page
+    admin_url: "https://www.linkedin.com/company/123456/admin/"  # the admin view, where "Start a post" is
+```
+
+Either link is enough to turn the page on; with both, Approvals links to the page and opens the admin view. Posting as
+a page through LinkedIn's API needs its Community Management API, which LinkedIn opens only to approved partners, so a
+page post is always manual. Approve it, press **Copy and open LinkedIn page**, check that the page's name shows as the
+author, press Post, then paste the link back with **Mark as posted**. Page posts follow the feed's limits (3,000
+characters, the same image rules) and live in `<topic>/linkedin/page/posts/` (or `linkedin-page/`), with the live link
+in `linkedin_page_url`.
+
+To plan a page post on the day an article or video goes live, list it in the workspace's `publishing` block, next to
+the X post you may already have:
+
+```yaml
+publishing:
+  day0_extra_posts:
+    - {platform: x, links_to: substack}
+    - {platform: linkedin_page, links_to: substack}    # or medium, or youtube for a video
+```
+
+`links_to` names the platform whose live link the post carries. An entry for a page that is not set up yet is skipped.
+
 ## X, Substack, Medium and Instagram (and LinkedIn without a developer app)
 
 None of these offers individuals a simple way to post through an API, so they are manual by default. Manual still

@@ -48,6 +48,8 @@ PLATFORM_INFO = {
     "x": {"label": "X", "can": ["post", "reply", "comments", "metrics"], "terms": "https://x.com/en/tos"},
     "linkedin": {"label": "LinkedIn", "can": ["post", "reply", "comments", "metrics"], "terms": "https://www.linkedin.com/legal/user-agreement",
                  "api_note": "Official Share on LinkedIn API with your own LinkedIn developer app; posts only."},
+    "linkedin_page": {"label": "LinkedIn page", "can": [],
+                      "api_note": "A company or showcase page you admin. You post it yourself; give the page's links in Settings > Workspace."},
     "substack": {"label": "Substack", "can": ["comments", "metrics"], "terms": "https://substack.com/tos"},
     "medium": {"label": "Medium", "can": ["metrics"], "terms": "https://policy.medium.com/medium-terms-of-service-9db0094a1e0f"},
     "instagram": {"label": "Instagram", "can": [], "terms": "https://help.instagram.com/581066165581870"},

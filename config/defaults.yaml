@@ -235,7 +235,7 @@ platforms:
     post_button: "post"
     composer: {input: editor, url: "https://www.linkedin.com/sharing/compose/", open_button: "start a post", scope: '[data-sdui-screen*="ShareCompose"]', box: 'div[role="textbox"][contenteditable="true"]', discard_button: "discard"}
     char_limit: 3000
-    images:
+    images: &linkedin_post_images
       image: optional                # images, or one link card, or one document per post
       max_count: 20
       formats: [jpg, png, gif]
@@ -246,6 +246,19 @@ platforms:
       aspect_max: "3:1"
       recommended: [{use: feed portrait, width: 1080, height: 1350}, {use: link card, width: 1200, height: 627}]
       alt: {wanted: true, max_chars: null}
+  # A LinkedIn company or showcase page you admin, apart from your own feed (linkedin) and your newsletter. Offered
+  # only once the workspace names the page (Settings > Workspace, accounts.linkedin_page: name, page_url, admin_url).
+  # Posting as a page through LinkedIn's API needs its Community Management approval, which is not open to
+  # individuals, so you post it yourself: Approvals copies the text and opens admin_url, where "Start a post" is.
+  linkedin_page:
+    enabled: false
+    method: manual
+    methods: [manual]
+    requires_account: [page_url, admin_url]      # offered when accounts.linkedin_page has one of these
+    account_fields: [name, page_url, admin_url]  # shown empty in Settings > Workspace until you fill them in
+    manual_note: "Check that the page's name shows as the author before you press Post."
+    char_limit: 3000                             # a short post, same limit as a feed post
+    images: *linkedin_post_images                # same image rules as a feed post
   substack:
     enabled: false
     method: manual
@@ -382,17 +395,19 @@ safety:
 # How a content folder maps to platforms: <topic>/<folder>/posts/*.md. Folder names that differ from the platform.
 layout:
   posts_glob: "*/posts/*.md"
-  platform_folders: {twitter: x, linkedin-newsletter: linkedin_newsletter, "linkedin/newsletter": linkedin_newsletter, internet-archive: internet_archive}
+  # A LinkedIn page's posts go in <topic>/linkedin/page/posts/ (or linkedin-page/); Write saves them in the last folder named.
+  platform_folders: {twitter: x, linkedin-newsletter: linkedin_newsletter, "linkedin/newsletter": linkedin_newsletter, linkedin-page: linkedin_page, "linkedin/page": linkedin_page, internet-archive: internet_archive}
   # Folders in the content folder that are not topics.
   exclude: ["00-misc", docs, internal, references, scripts, shared-assets, node_modules]
   # A topic folder holds any of these.
-  topic_markers: [medium, substack, linkedin, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, references, "outline-*.md"]
+  topic_markers: [medium, substack, linkedin, linkedin-page, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, references, "outline-*.md"]
   # The fields that hold a post's own live link, per platform (other *_url fields point to the article).
   url_keys:
     medium: [medium_url, canonical_url, "Canonical URL"]
     substack: [substack_url, canonical_url, "Canonical URL"]
     linkedin: [linkedin_url, linkedin_post_url, post_url]
     linkedin_newsletter: [newsletter_url, "Newsletter URL", linkedin_url]
+    linkedin_page: [linkedin_page_url, page_post_url]
     x: [thread_url, twitter_url, twitter_thread_url, x_thread_url, x_url, tweet_url, standalone_tweet_url]
     bluesky: [bluesky_url]
     mastodon: [mastodon_url]
@@ -413,6 +428,7 @@ layout:
     x: [x.com/, twitter.com/]
     linkedin: [linkedin.com/posts/, linkedin.com/feed/update/]
     linkedin_newsletter: [linkedin.com/pulse/]
+    linkedin_page: [linkedin.com/posts/, linkedin.com/feed/update/]
     medium: [medium.com/]
     substack: [substack.com/p/]
     instagram: [instagram.com/]
@@ -449,6 +465,12 @@ derive:
       count: 1
       link_key: [substack_url, medium_url]
       instructions: "Write {count} LinkedIn post of 1,000 to 1,500 characters that leads with the point or a short personal line, gives one real example from the article, and ends with the link {link}."
+    # Offered only when the workspace names a LinkedIn page (see platforms.linkedin_page).
+    linkedin_page:
+      label: "LinkedIn page post"
+      count: 1
+      link_key: [substack_url, medium_url, youtube_url]
+      instructions: "Write {count} post for a LinkedIn page of 800 to 1,300 characters. It goes out from the page, not from a person, so lead with what the reader gets from the piece, give one real example from it, and end with the link {link}."
     bluesky:
       label: "Bluesky post"
       count: 1

@@ -19,6 +19,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   platforms posted by hand: the stop message gives the upload page and a note (Rumble's licence options, Vimeo's free
   plan). `video_mirrors.required` lists the hosts every YouTube video should also be on; a video without a recorded
   copy on each then shows an issue. Nothing is required by default. See docs/platforms.md, "Video hosts and mirrors".
+- **LinkedIn page** (`linkedin_page`), a company or showcase page you admin, apart from your feed and your newsletter.
+  It is offered only once Settings > Workspace has the page's links (`accounts.linkedin_page`: `name`, `page_url`,
+  `admin_url`). Page posts are manual, since posting as a page through LinkedIn's API needs partner approval. Approvals
+  copies the text and opens the page's admin view, and the stop message names it too. `publishing.day0_extra_posts`
+  accepts `{platform: linkedin_page, links_to: substack}` (or `medium`, `youtube`). The stop message of every
+  manual platform now carries its `manual_note`. See docs/platforms.md, "LinkedIn page".
 
 ### Changed
 

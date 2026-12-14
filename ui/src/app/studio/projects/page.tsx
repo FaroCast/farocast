@@ -11,7 +11,7 @@ import FilterMenu, { FilterValue, passes } from "@/studio/FilterMenu";
 import PlatformLogo from "@/studio/PlatformLogo";
 
 // Platform columns: those your projects actually use, in this order (the first five when there are none yet).
-const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "bluesky", "mastodon", "instagram", "facebook", "youtube", "rumble", "vimeo"];
+const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "linkedin_page", "x", "bluesky", "mastodon", "instagram", "facebook", "youtube", "rumble", "vimeo"];
 function Cell({ p }: { p?: { posts: number; live: number; urls: string[] } }) {
   if (!p) return <span className="text-line" aria-label="nothing">-</span>;
   const all = p.live === p.posts;

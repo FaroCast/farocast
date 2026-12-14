@@ -21,6 +21,7 @@ char_limits:
   mastodon: 500
   threads: 500
   linkedin: 3000
+  linkedin_page: 3000   # a LinkedIn page post, same limit as a feed post
   instagram: 2200
 # Platforms where a post must carry a link to the article (a post marked "general" never needs one).
 require_link: {}

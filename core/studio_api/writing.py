@@ -345,11 +345,13 @@ Answer with JSON only: {{"text": "<the fixed post>"}}"""
 
 @router.get("/api/derive/targets")
 def derive_targets():
-    """Platforms Write can draft for: those you turned on (all of them while none is on yet)."""
-    c = _app().cfg()
+    """Platforms Write can draft for: those you turned on (all of them while none is on yet), and a LinkedIn page only
+    once the workspace names it."""
+    A = _app()
+    c = A.cfg()
     on = {k for k, v in (c.get("platforms") or {}).items() if v.get("enabled")}
     return [{"platform": k, "label": v.get("label", k), "count": v.get("count", 1)}
-            for k, v in ((c.get("derive") or {}).get("targets") or {}).items() if not on or k in on]
+            for k, v in ((c.get("derive") or {}).get("targets") or {}).items() if (not on or k in on) and A.offered(k, c)]
 
 
 @router.post("/api/derive")

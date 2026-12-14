@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Entry } from "./api";
 import { platformName } from "./ui";
+import { byPlatformOrder } from "./charts";
 
 // The day as a watch bill: one lane per platform, 24 hours across, each post placed at its time.
 const LANES_DEFAULT = ["substack", "medium", "linkedin_newsletter", "linkedin", "x"];
@@ -16,7 +17,8 @@ export default function WatchBoard({ entries, day }: { entries: Entry[]; day: Da
   const start = new Date(day); start.setHours(0, 0, 0, 0);
   const end = new Date(start); end.setDate(end.getDate() + 1);
   const today = entries.filter((e) => { const t = new Date(e.scheduled_for); return t >= start && t < end && e.status !== "cancelled"; });
-  const lanes = Array.from(new Set([...LANES_DEFAULT, ...today.map((e) => e.platform)]));
+  // other platforms (a LinkedIn page, Bluesky) get a lane on a day they have a post, next to their neighbours
+  const lanes = Array.from(new Set([...LANES_DEFAULT, ...today.map((e) => e.platform)])).sort(byPlatformOrder);
   const pct = (d: Date) => ((d.getTime() - start.getTime()) / 86400000) * 100;
   // The time marker is drawn in the browser only (server and browser clocks differ by a few ms), every minute.
   const [now, setNow] = useState<Date | null>(null);

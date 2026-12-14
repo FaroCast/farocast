@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 
 export const PLATFORMS: Record<string, string> = {
-  substack: "Substack", medium: "Medium", linkedin_newsletter: "LinkedIn newsletter", linkedin: "LinkedIn",
+  substack: "Substack", medium: "Medium", linkedin_newsletter: "LinkedIn newsletter", linkedin: "LinkedIn", linkedin_page: "LinkedIn page",
   x: "X", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", tiktok: "TikTok", bluesky: "Bluesky",
   mastodon: "Mastodon", rumble: "Rumble", vimeo: "Vimeo", peertube: "PeerTube", internet_archive: "Internet Archive",
   dailymotion: "Dailymotion", odysee: "Odysee",

@@ -133,6 +133,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | Bluesky | Official API (app password) | ✓ | API | API |
 | Mastodon | Official API (access token) | ✓ | API | API |
 | LinkedIn | Manual, official API (your own developer app, opt-in), or experimental browser mode | ✓ | browser | browser |
+| LinkedIn page | Manual (a company or showcase page you admin; shown once you give its links) | manual | | |
 | X | Manual, or experimental browser mode | ✓ | browser | browser |
 | Substack | Manual, or experimental browser mode | manual | browser | browser |
 | Medium | Manual, or experimental browser mode | manual | | browser |

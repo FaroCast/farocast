@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, API_BASE, authHeaders } from "@/studio/api";
+import { api, API_BASE, authHeaders, Capabilities } from "@/studio/api";
 import BrainstormChat from "@/studio/BrainstormChat";
 import { Icon } from "@/studio/icons";
 import PlatformLogo from "@/studio/PlatformLogo";
@@ -20,7 +20,7 @@ type Session = { id: string; idea: string; notes: string; audience: string; stat
 type Past = { id: string; idea: string; title: string | null; state: string; created: string; project: string | null };
 
 const STEPS = ["Idea", "Research", "Outline", "Create"] as const;
-const PLATFORMS = ["substack", "medium", "linkedin_newsletter", "linkedin", "x", "instagram", "youtube"];
+const PLATFORMS = ["substack", "medium", "linkedin_newsletter", "linkedin", "linkedin_page", "x", "instagram", "youtube"];
 const KIND: Record<string, string> = { yours: "Yours", paper: "Paper", preprint: "Preprint", background: "Background", discussion: "Discussion" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -40,6 +40,7 @@ function Cited({ text, sources }: { text: string; sources: Source[] }) {
 
 export default function Brainstorm() {
   const past = useApi<Past[]>("/api/brainstorm");
+  const caps = useApi<Capabilities>("/api/capabilities");  // a LinkedIn page is offered once it is set up
   const [mode, setMode] = useState<"research" | "talk">("research");
   const [s, setS] = useState<Session | null>(null);
   const [step, setStep] = useState<typeof STEPS[number]>("Idea");
@@ -350,7 +351,7 @@ export default function Brainstorm() {
                   <fieldset>
                     <legend className="text-sm font-medium">Where will it go?</legend>
                     <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                      {PLATFORMS.map((p) => (
+                      {PLATFORMS.filter((p) => p !== "linkedin_page" || !!caps.data?.platforms[p]).map((p) => (
                         <label key={p} className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 text-sm hover:bg-paper">
                           <input type="checkbox" checked={plats.includes(p)} onChange={(e) => setPlats(e.target.checked ? [...plats, p] : plats.filter((x) => x !== p))} className="h-4 w-4 accent-sea" />
                           <PlatformLogo platform={p} size={18} />{platformName(p)}

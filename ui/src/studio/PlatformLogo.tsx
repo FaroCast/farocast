@@ -6,6 +6,7 @@ function Mark({ p }: { p: string }) {
   switch (p) {
     case "linkedin":
     case "linkedin_newsletter":
+    case "linkedin_page":
       return (
         <>
           <rect width="20" height="20" rx="4" fill="#0A66C2" />
@@ -110,7 +111,8 @@ function Mark({ p }: { p: string }) {
   }
 }
 
-/** The platform's mark; the newsletter carries a small page badge so it is not mistaken for the feed. */
+/** The platform's mark; the newsletter carries a small page badge and a LinkedIn page a small building, so neither is
+ * mistaken for the feed. */
 export default function PlatformLogo({ platform, size = 20, className = "" }: { platform: string; size?: number; className?: string }) {
   return (
     <span className={`relative inline-flex shrink-0 ${className}`} style={{ width: size, height: size }}>
@@ -121,6 +123,13 @@ export default function PlatformLogo({ platform, size = 20, className = "" }: { 
         <svg viewBox="0 0 10 10" width={size * 0.55} height={size * 0.55} aria-hidden className="absolute -bottom-1 -right-1">
           <rect x=".5" y=".5" width="9" height="9" rx="1.5" fill="#fff" stroke="#0A66C2" />
           <path d="M2.5 3h5M2.5 5h5M2.5 7h3" stroke="#0A66C2" strokeWidth="1" />
+        </svg>
+      )}
+      {platform === "linkedin_page" && (
+        <svg viewBox="0 0 10 10" width={size * 0.55} height={size * 0.55} aria-hidden className="absolute -bottom-1 -right-1">
+          <rect x=".5" y=".5" width="9" height="9" rx="1.5" fill="#fff" stroke="#0A66C2" />
+          <path d="M3 8V2.5h4V8M2 8h6" fill="none" stroke="#0A66C2" strokeWidth="1" />
+          <path d="M4 4h.6M5.4 4H6M4 5.6h.6M5.4 5.6H6" stroke="#0A66C2" strokeWidth=".8" />
         </svg>
       )}
     </span>
