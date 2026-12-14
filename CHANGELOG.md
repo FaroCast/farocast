@@ -28,6 +28,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 - **Closing the desktop window keeps Farocast in the tray** by default, so scheduled checks and posts keep running;
   quit from the tray menu. `desktop.keep_server_running: false` brings back the old behaviour.
 
+### Fixed
+
+- **Posts in a nested platform folder** (`linkedin/newsletter/posts/`) now get that folder's platform when Write
+  lists them or you send them for approval, instead of the inner folder's name.
+
 ## [0.1.1] - 2026-12-12
 
 Generic defaults, safer approvals and API, and more done through official APIs.

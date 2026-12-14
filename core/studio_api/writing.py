@@ -256,8 +256,16 @@ platforms: [{", ".join(body.platforms)}]
 
 # ---------- topic files: what is ready to post ----------
 
-def _platform_of(folder: str, c) -> str:
-    return ((c.get("layout") or {}).get("platform_folders") or {}).get(folder, folder)
+def _platform_of(post: pathlib.Path, topic_dir: pathlib.Path, c) -> str:
+    """The platform of <topic>/<folder>[/<sub>]/posts/<file>: a nested folder such as linkedin/newsletter is matched
+    as a whole first, then the folder's own name."""
+    maps = (c.get("layout") or {}).get("platform_folders") or {}
+    folder = post.parent.parent
+    try:
+        rel = folder.relative_to(topic_dir).as_posix()
+    except ValueError:
+        rel = folder.name
+    return maps.get(rel) or maps.get(folder.name, folder.name)
 
 
 @router.get("/api/topics/{slug}/files")
@@ -272,7 +280,7 @@ def topic_files(slug: str):
     for f in sorted(d.glob((c.get("layout") or {}).get("posts_glob", "*/posts/*.md"))):
         text = f.read_text(encoding="utf-8")
         head, body = front_matter(text)
-        platform = _platform_of(f.parent.parent.name, c)
+        platform = _platform_of(f, d, c)
         parts = split_thread(text) if platform == "x" else [body.strip()]
         out.append({"path": str(f.relative_to(root)), "platform": platform, "status": str(head.get("status") or "draft"),
                     "title": head.get("title") or f.stem, "words": len(body.split()), "parts": len(parts),
@@ -297,7 +305,7 @@ def topic_queue(slug: str, body: QueueFiles):
         if root not in f.parents or not f.exists():
             raise HTTPException(400, f"not a workspace file: {rel}")
         text = f.read_text(encoding="utf-8")
-        platform = _platform_of(f.parent.parent.name, c)
+        platform = _platform_of(f, (root / slug).resolve(), c)
         parts = split_thread(text) if platform == "x" else [front_matter(text)[1].strip()]
         posts += [A.PlatformPost(platform=platform, text=p.strip()) for p in parts if p.strip()]
     if not posts:
