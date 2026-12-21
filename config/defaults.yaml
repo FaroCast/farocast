@@ -286,9 +286,11 @@ platforms:
   instagram:
     enabled: false
     method: manual
-    methods: [manual]
+    methods: [manual, api]          # api: Reels (a video file) through the Graph API; carousels stay manual
     profile_url: "https://www.instagram.com/{handle}"
     base_url: "https://www.instagram.com"
+    user_id: ""                      # the Instagram professional account id; token in Settings > Keys (INSTAGRAM_ACCESS_TOKEN)
+    api: {graph_version: "v23.0", max_polls: 60}
     char_limit: 2200
     images:
       image: required                # a feed post needs a photo or video
@@ -302,21 +304,43 @@ platforms:
       recommended: [{use: feed portrait, width: 1080, height: 1350}, {use: square, width: 1080, height: 1080}]
       alt: {wanted: true, max_chars: 1000}
 
-  # Video hosts. Farocast does not upload video: an approved video post stops with "post it yourself", shows
-  # upload_url and manual_note, and you mark it posted with the live link. Rumble's terms forbid automated software
-  # without its written permission, so it stays manual; Vimeo, PeerTube, Dailymotion and the Internet Archive have
-  # official upload APIs a later release may use. Sources: docs/platforms.md, "Video hosts".
+  # Video hosts. With method: manual an approved video post stops with "post it yourself", shows upload_url and
+  # manual_note, and you mark it posted with the live link. With method: api (YouTube, Vimeo, Facebook, Instagram,
+  # TikTok) the video attached to the post (extra.video.path, inside the workspace or api.video_roots) is uploaded
+  # through the platform's official API with your own keys, after a read-only connection check. Rumble's terms forbid
+  # automated software without its written permission, so it stays manual. Setup: docs/platforms.md, "Video hosts".
   youtube:
     method: manual
+    methods: [manual, api]
     upload_url: "https://studio.youtube.com"
+    # api: keys YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET (Settings > Keys), then Connect YouTube. Videos from an
+    # unverified Google Cloud project stay private until YouTube's API audit passes, hence the default.
+    api: {privacy: private, category_id: 22, made_for_kids: false, chunk_mb: 16}
   rumble:
     method: manual
     upload_url: "https://rumble.com/upload.php"
     manual_note: "Rumble's upload form asks for a licence option that cannot be changed later. Options A and B make Rumble the exclusive agent for the video for 50 years, so it could not stay on other sites; option C (Rumble Only) and D (Personal Use) do not."
   vimeo:
     method: manual
+    methods: [manual, api]
     upload_url: "https://vimeo.com/upload"
     manual_note: "On Vimeo's free plan public videos are unlimited; embeddable or private ones count against 3 GB."
+    api: {privacy: anybody, chunk_mb: 32}   # token: VIMEO_ACCESS_TOKEN (scopes public, private, upload, edit, video_files)
+  facebook:
+    method: manual
+    methods: [manual, api]
+    upload_url: "https://www.facebook.com/"
+    page_id: ""                      # your Page's id; token in Settings > Keys (FACEBOOK_PAGE_ACCESS_TOKEN)
+    char_limit: 63206
+    api: {graph_version: "v23.0"}    # text posts to the Page feed, videos uploaded in parts
+  tiktok:
+    method: manual
+    methods: [manual, api]
+    upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    handle: ""                       # without @, used to build the post's link
+    char_limit: 2200
+    # An unaudited TikTok app can post only to SELF_ONLY (visible to you); change after TikTok's audit.
+    api: {privacy: SELF_ONLY, chunk_mb: 10, max_polls: 60}
   peertube:
     method: manual
     manual_note: "Upload on your PeerTube instance."
@@ -514,8 +538,22 @@ secrets:
   LINKEDIN_CLIENT_ID: "LinkedIn developer app: client id (only for posting to LinkedIn through the API)"
   LINKEDIN_CLIENT_SECRET: "LinkedIn developer app: client secret"
   LINKEDIN_ACCESS_TOKEN: "LinkedIn access token (written by Connect LinkedIn; lasts about 60 days)"
+  YOUTUBE_CLIENT_ID: "Google Cloud OAuth client (Desktop app): client id (only for uploading to YouTube)"
+  YOUTUBE_CLIENT_SECRET: "Google Cloud OAuth client: client secret"
+  YOUTUBE_REFRESH_TOKEN: "YouTube refresh token (written by Connect YouTube)"
+  VIMEO_ACCESS_TOKEN: "Vimeo personal access token with the upload scope"
+  FACEBOOK_PAGE_ACCESS_TOKEN: "Facebook Page access token (long-lived; for Page posts and videos)"
+  INSTAGRAM_ACCESS_TOKEN: "Instagram token with instagram_content_publish (the Page token works)"
+  TIKTOK_CLIENT_KEY: "TikTok developer app: client key"
+  TIKTOK_CLIENT_SECRET: "TikTok developer app: client secret"
+  TIKTOK_ACCESS_TOKEN: "TikTok access token (renewed with the refresh token)"
+  TIKTOK_REFRESH_TOKEN: "TikTok refresh token"
   GEMINI_API_KEY: "Google Gemini API key"
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
+
+# Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
+api:
+  video_roots: []
 
 # The metrics agent: reads each live post's numbers from the page you see when logged in, and keeps a time series.
 metrics:

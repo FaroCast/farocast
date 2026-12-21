@@ -233,6 +233,12 @@ def _attached(images, root: pathlib.Path):
     return out
 
 
+def _video_roots(cfg, root: pathlib.Path) -> list:
+    """Where a video to upload may lie: the workspace, then api.video_roots from settings."""
+    extra = ((cfg.get("api") or {}).get("video_roots")) or []
+    return [root] + [pathlib.Path(str(r)).expanduser() for r in extra]
+
+
 def execute(run_id) -> None:
     cfg = settings()
     Session = session_factory(cfg)
@@ -245,6 +251,7 @@ def execute(run_id) -> None:
         text, general = (item.extra or {}).get("text", ""), (item.extra or {}).get("general", False)
         ov = override.active(item.extra, text)  # "approve anyway", only while the text is unchanged
         attached = list((item.extra or {}).get("images") or [])
+        extra = dict(item.extra or {})
     shots = runs_dir(cfg) / str(run_id)
     shots.mkdir(parents=True, exist_ok=True)
     rec.label = f"Rehearsal on {platform} (nothing is posted)" if rehearsal else f"LIVE posting to {platform}"
@@ -327,20 +334,39 @@ def execute(run_id) -> None:
         if method == "api":
             from platform_api import get as api_adapter
             from platform_api._http import ApiError
+            from platform_api._video import meta as video_meta, video_file
             ad = api_adapter(platform)
             if ad is None:
                 return fail(f"There is no API publisher for {platform}; choose manual or browser in Settings > Platforms.")
+            video = extra.get("video")
+            if video and not hasattr(ad, "upload"):
+                return fail(f"{platform} takes no video through its API; post it yourself.")
+            if not video and not hasattr(ad, "post"):
+                return fail(f"{platform} takes only videos through its API; attach the video file, or post it yourself.")
             try:
                 if rehearsal:
                     rec.begin("Rehearsal through the API")
                     who = ad.check(pc)
-                    rec.end("ok", f"Signed in as {who.get('account')}. Nothing was posted.", who)
+                    vf = video_file(video, _video_roots(cfg, root)) if video else None
+                    rec.end("ok", f"Signed in as {who.get('account')}." + (f" Video {vf.name} found." if vf else "")
+                            + " Nothing was posted.", who)
                     return rec.finish("ok", result={"rehearsal": True, **who})
-                rec.begin("Post through the API")
-                r = ad.post(text, pc)
-                rec.end("ok", "Posted: " + (r.get("url") or "link not returned"), r)
-            except ApiError as exc:
+                if video:  # a read-only check first, so a wrong account never receives a long upload
+                    rec.begin("Connection check")
+                    who = ad.check(pc)
+                    vf = video_file(video, _video_roots(cfg, root))
+                    rec.end("ok", f"Signed in as {who.get('account')}; {vf.name}, {vf.stat().st_size / 1e6:.1f} MB.", who)
+                    rec.begin("Upload through the API")
+                    r = ad.upload(vf, video_meta(text, video, vf), pc)
+                else:
+                    rec.begin("Post through the API")
+                    r = ad.post(text, pc)
+                rec.end("ok", "Posted: " + (r.get("url") or r.get("id") or "link not returned")
+                        + (f" ({r['privacy']})" if r.get("privacy") else ""), r)
+            except (ApiError, OSError) as exc:
                 return fail(str(exc))
+            if not r.get("url") and r.get("id"):
+                r = {**r, "url": f"{platform}:{r['id']}"}
             return record(r)
 
         if not ((cfg.get("safety") or {}).get("browser_consent") or {}).get(platform):

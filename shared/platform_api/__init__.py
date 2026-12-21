@@ -1,12 +1,15 @@
-"""Official-API platforms (no browser): Bluesky, Mastodon and LinkedIn (Share on LinkedIn, opt-in). Each module has `check(pc)` and `post(text, pc)`, and
+"""Official-API platforms (no browser): Bluesky, Mastodon, LinkedIn (Share on LinkedIn, opt-in), and the video hosts
+YouTube, Vimeo, Facebook Page, Instagram Reels and TikTok. Each module has `check(pc)`; text platforms have
+`post(text, pc)`, video platforms `upload(path, meta, pc)` (Facebook has both), and
 `metrics(urls, pc)` and `comments(urls, pc)` for reading numbers and replies back (see `reads`).
 
 `pc` is the platform's block from settings (platforms.<name>); tokens come from the environment, which Farocast fills
 from $FAROCAST_HOME/secrets.env (Settings > Keys). Nothing here prints a token.
 """
-from . import bluesky, linkedin, mastodon
+from . import bluesky, facebook, instagram, linkedin, mastodon, tiktok, vimeo, youtube
 
-ADAPTERS = {"bluesky": bluesky, "mastodon": mastodon, "linkedin": linkedin}
+ADAPTERS = {"bluesky": bluesky, "mastodon": mastodon, "linkedin": linkedin, "youtube": youtube, "vimeo": vimeo,
+            "facebook": facebook, "instagram": instagram, "tiktok": tiktok}
 
 
 def get(platform: str):

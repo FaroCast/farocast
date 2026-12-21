@@ -52,8 +52,21 @@ PLATFORM_INFO = {
                       "api_note": "A company or showcase page you admin. You post it yourself; give the page's links in Settings > Workspace."},
     "substack": {"label": "Substack", "can": ["comments", "metrics"], "terms": "https://substack.com/tos"},
     "medium": {"label": "Medium", "can": ["metrics"], "terms": "https://policy.medium.com/medium-terms-of-service-9db0094a1e0f"},
-    "instagram": {"label": "Instagram", "can": [], "terms": "https://help.instagram.com/581066165581870"},
+    "instagram": {"label": "Instagram", "can": [], "terms": "https://help.instagram.com/581066165581870",
+                  "api_note": "Reels through Meta's Graph API with your Page token; the account must be professional and linked to your Page."},
+    "youtube": {"label": "YouTube", "can": ["post"], "api_note": "YouTube Data API with your own Google Cloud OAuth client; "
+                "videos stay private until Google audits your project."},
+    "vimeo": {"label": "Vimeo", "can": ["post"], "api_note": "Vimeo API with a personal access token that has the upload scope."},
+    "facebook": {"label": "Facebook Page", "can": ["post"], "api_note": "Meta's Graph API with a Page access token; text posts and videos."},
+    "tiktok": {"label": "TikTok", "can": ["post"], "api_note": "Content Posting API with your own TikTok app; posts stay "
+               "visible only to you until TikTok audits the app."},
 }
+# Keys the wizard may store (Settings > Keys shows them all).
+API_KEYS = {"BLUESKY_APP_PASSWORD", "MASTODON_TOKEN", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "VIMEO_ACCESS_TOKEN",
+            "FACEBOOK_PAGE_ACCESS_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET",
+            "TIKTOK_ACCESS_TOKEN", "TIKTOK_REFRESH_TOKEN"}
+# Account fields a platform keeps in settings (not secrets): shown and saved by the Platforms step.
+ACCOUNT_FIELDS = {"bluesky": "handle", "mastodon": "base_url", "facebook": "page_id", "instagram": "user_id", "tiktok": "handle"}
 BROWSER_WARNING = ("Browser automation drives your own signed-in Chrome. The platform's terms may not allow automated "
                    "use, and the platform can restrict or suspend accounts that use automation tools. Farocast never "
                    "stores your password and never reads other people's data, but you use this at your own risk and "
@@ -201,7 +214,7 @@ class Key(BaseModel):
 
 @router.post("/api/setup/key")
 def set_key(body: Key):
-    if body.name not in {h["key"] for h in HOSTED.values()} | {"BLUESKY_APP_PASSWORD", "MASTODON_TOKEN"}:
+    if body.name not in {h["key"] for h in HOSTED.values()} | API_KEYS:
         raise HTTPException(400, "unknown key name")
     v = body.value.strip()
     if not v or "\n" in v or len(v) > 4000:
@@ -283,7 +296,8 @@ def platforms():
         info = PLATFORM_INFO.get(p, {"label": p.title(), "can": []})
         out.append({"platform": p, **info, "enabled": bool(pc.get("enabled")), "method": pc.get("method", "manual"),
                     "methods": pc.get("methods") or ["manual"], "consent": consent.get(p),
-                    "handle": pc.get("handle", ""), "base_url": pc.get("base_url", "") if p in ("bluesky", "mastodon") else ""})
+                    "handle": pc.get("handle", ""), "base_url": pc.get("base_url", "") if p in ("bluesky", "mastodon") else "",
+                    "account_field": ACCOUNT_FIELDS.get(p), "account_id": str(pc.get(ACCOUNT_FIELDS.get(p, ""), "") or "")})
     return {"platforms": out, "warning": BROWSER_WARNING}
 
 
@@ -293,6 +307,7 @@ class PlatformChoice(BaseModel):
     accept_risk: bool = False
     handle: Optional[str] = None
     base_url: Optional[str] = None
+    account_id: Optional[str] = None  # the value of ACCOUNT_FIELDS[platform] for platforms other than Bluesky and Mastodon
 
 
 @router.post("/api/setup/platforms")
@@ -313,6 +328,8 @@ def set_platforms(body: Dict[str, PlatformChoice]):
             entry["handle"] = ch.handle.strip().lstrip("@")
         if ch.base_url is not None and p == "mastodon":
             entry["base_url"] = ch.base_url.strip().rstrip("/")
+        if ch.account_id is not None and p in ACCOUNT_FIELDS and p not in ("bluesky", "mastodon"):
+            entry[ACCOUNT_FIELDS[p]] = ch.account_id.strip().lstrip("@")
         changes["platforms"][p] = entry
         if ch.method == "browser" and ch.accept_risk:
             consent[p] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")

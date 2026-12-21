@@ -1,4 +1,4 @@
-"""Connecting accounts that use OAuth (LinkedIn): start the flow, take the callback, show and end the connection.
+"""Connecting accounts that use OAuth (LinkedIn, YouTube): start the flow, take the callback, show and end the connection.
 
 The callback runs on this computer (127.0.0.1) and checks a one-time `state` value against the one Farocast made when
 the flow started, so a page elsewhere cannot finish a connection you did not start. Tokens go into
@@ -100,5 +100,77 @@ def callback(state: str = "", code: str = "", error: str = "", error_description
 @router.post("/api/connect/linkedin/disconnect")
 def disconnect():
     for k in KEYS:
+        cf_config.remove_secret(k)
+    return {"connected": False}
+
+
+# ---------- YouTube (Google OAuth for installed apps, with PKCE) ----------
+
+_YT: Dict[str, Dict[str, Any]] = {}  # state -> {"expires", "verifier"}
+
+
+def _yt_pc(c) -> Dict[str, Any]:
+    return (c.get("platforms") or {}).get("youtube") or {}
+
+
+def _yt_redirect(c) -> str:
+    from platform_api import youtube
+    st = c.get("studio") or {}
+    return youtube.redirect_uri(_yt_pc(c), st.get("api_host") or "127.0.0.1", int(st.get("api_port") or 8765))
+
+
+@router.get("/api/connect/youtube/status")
+def youtube_status():
+    from platform_api._http import secret
+    return {"connected": bool(secret("YOUTUBE_REFRESH_TOKEN")), "channel": secret("YOUTUBE_CHANNEL_NAME") or None,
+            "has_app": bool(secret("YOUTUBE_CLIENT_ID") and secret("YOUTUBE_CLIENT_SECRET")),
+            "redirect_uri": _yt_redirect(_cfg())}
+
+
+@router.post("/api/connect/youtube/start")
+def youtube_start():
+    """Google's sign-in page to open; Google sends you back to the callback below on this computer."""
+    from platform_api import youtube
+    from platform_api._http import ApiError
+    c = _cfg()
+    now = time.time()
+    for k in [k for k, v in _YT.items() if v["expires"] < now]:
+        _YT.pop(k, None)
+    state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
+    _YT[state] = {"expires": now + 600, "verifier": verifier}
+    try:
+        return {"url": youtube.authorize_url(_yt_pc(c), _yt_redirect(c), state, verifier), "redirect_uri": _yt_redirect(c)}
+    except ApiError as exc:
+        _YT.pop(state, None)
+        raise HTTPException(400, str(exc))
+
+
+@router.get("/api/connect/youtube/callback")
+def youtube_callback(state: str = "", code: str = "", error: str = ""):
+    from agent import activity
+    from platform_api import youtube
+    from platform_api._http import ApiError
+    st = _YT.pop(state, None) if state else None
+    if st is None or st["expires"] < time.time():
+        return _page("YouTube was not connected", "This sign-in was not started from Farocast, or it took too long. "
+                     "Start again from the setup wizard (/studio/welcome, step Platforms).", False)
+    if error or not code:
+        return _page("YouTube was not connected", error or "Google sent no code.", False)
+    c = _cfg()
+    try:
+        got = youtube.exchange(code, _yt_pc(c), _yt_redirect(c), st["verifier"])
+    except ApiError as exc:
+        return _page("YouTube was not connected", str(exc), False)
+    cf_config.set_secret("YOUTUBE_REFRESH_TOKEN", got["refresh_token"])
+    cf_config.set_secret("YOUTUBE_CHANNEL_NAME", got.get("channel") or "")
+    activity.emit("connect.youtube", f"YouTube connected as {got.get('channel')}", "Uploads through the API are available "
+                  "once YouTube is set to Official API (setup wizard or Settings > Platforms).", source="studio")
+    return _page("YouTube is connected", f"Signed in as {got.get('channel')}. You can close this tab and go back to "
+                 "Farocast. Nothing was uploaded.", True)
+
+
+@router.post("/api/connect/youtube/disconnect")
+def youtube_disconnect():
+    for k in ("YOUTUBE_REFRESH_TOKEN", "YOUTUBE_CHANNEL_NAME"):
         cf_config.remove_secret(k)
     return {"connected": False}

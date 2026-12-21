@@ -15,6 +15,16 @@ type Pick = { provider: string; model: string };
 type Plat = {
   platform: string; label: string; can: string[]; enabled: boolean; method: string; methods: string[];
   consent: string | null; handle: string; base_url: string; terms?: string; api_note?: string;
+  account_field?: string | null; account_id?: string;
+};
+// Video platforms by API: the account field kept in settings and the keys, as [env name, placeholder, secret?].
+const VIDEO_API: Record<string, { field?: string; keys: [string, string, boolean][] }> = {
+  youtube: { keys: [["YOUTUBE_CLIENT_ID", "OAuth client ID (Google Cloud, Desktop app)", false], ["YOUTUBE_CLIENT_SECRET", "OAuth client secret", true]] },
+  vimeo: { keys: [["VIMEO_ACCESS_TOKEN", "Personal access token with the upload scope", true]] },
+  facebook: { field: "Page ID", keys: [["FACEBOOK_PAGE_ACCESS_TOKEN", "Page access token (long-lived)", true]] },
+  instagram: { field: "Instagram user ID (professional account)", keys: [["INSTAGRAM_ACCESS_TOKEN", "Token with instagram_content_publish", true]] },
+  tiktok: { field: "TikTok handle", keys: [["TIKTOK_ACCESS_TOKEN", "Access token", true], ["TIKTOK_REFRESH_TOKEN", "Refresh token", true],
+    ["TIKTOK_CLIENT_KEY", "Client key", false], ["TIKTOK_CLIENT_SECRET", "Client secret", true]] },
 };
 type Status = { completed: boolean; owner_name: string; workspace: { root: string; projects: number | null } };
 
@@ -233,7 +243,8 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
     setErr(null);
     try {
       const body = Object.fromEntries(Object.values(edit).map((p) => [p.platform,
-        { enabled: p.enabled, method: p.method, accept_risk: !!p.accept_risk, handle: p.handle, base_url: p.base_url }]));
+        { enabled: p.enabled, method: p.method, accept_risk: !!p.accept_risk, handle: p.handle, base_url: p.base_url,
+          ...(p.account_field && !["bluesky", "mastodon"].includes(p.platform) ? { account_id: p.account_id || "" } : {}) }]));
       await api("/api/setup/platforms", { method: "POST", body: JSON.stringify(body) });
       for (const [k, v] of Object.entries(secret)) if (v) await api("/api/setup/key", { method: "POST", body: JSON.stringify({ name: k, value: v }) });
       setSecret({});
@@ -250,6 +261,16 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
       setCheck((c) => ({ ...c, linkedin: "Finish signing in on LinkedIn, then press Check the connection." }));
     } catch (e) { setErr((e as Error).message); }
   };
+  const [yt, setYt] = useState<{ connected: boolean; channel: string | null; has_app: boolean; redirect_uri: string } | null>(null);
+  useEffect(() => { api<typeof yt>("/api/connect/youtube/status").then(setYt).catch(() => {}); }, []);
+  const connectYouTube = async () => {
+    await save(false);
+    try {
+      const r = await api<{ url: string }>("/api/connect/youtube/start", { method: "POST" });
+      window.open(r.url, "_blank", "noopener");
+      setCheck((c) => ({ ...c, youtube: "Finish signing in with Google, then press Check the connection." }));
+    } catch (e) { setErr((e as Error).message); }
+  };
   const test = async (p: string) => {
     await save(false);
     const r = await api<{ ok: boolean; account?: string; error?: string }>(`/api/setup/platforms/${p}/check`, { method: "POST" });
@@ -259,7 +280,7 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
   return (
     <div className="space-y-4">
       <p className="text-[15px] text-ink-soft">Turn on the places you publish. Bluesky and Mastodon post through their official APIs, and
-        LinkedIn can too with your own developer app.
+        LinkedIn, YouTube, Vimeo, a Facebook Page, Instagram Reels and TikTok can too with your own keys.
         For the others Farocast prepares the post and you press Post yourself, unless you choose the experimental browser mode.</p>
       <ul className="space-y-2">
         {data.platforms.map((p0) => {
@@ -303,6 +324,23 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
                       <Button variant="quiet" onClick={connectLinkedIn}>{li?.connected ? "Connect again" : "Connect LinkedIn"}</Button>
                       <span className="text-xs text-ink-muted">{li?.connected ? `Connected as ${li.name || "you"}.` : "Opens LinkedIn's sign-in page in a new tab."}</span>
                     </div>
+                  </>}
+                  {VIDEO_API[p.platform] && <>
+                    {p.api_note && <p className="text-xs text-ink-soft sm:col-span-2">{p.api_note} Setup: docs/platforms.md, &quot;Video hosts&quot;.</p>}
+                    {VIDEO_API[p.platform].field && (
+                      <input className={input} placeholder={VIDEO_API[p.platform].field} value={p.account_id || ""}
+                        onChange={(e) => set(p.platform, { account_id: e.target.value })} />
+                    )}
+                    {VIDEO_API[p.platform].keys.map(([k, ph, hide]) => (
+                      <input key={k} type={hide ? "password" : "text"} autoComplete="off" className={input} placeholder={ph}
+                        value={secret[k] || ""} onChange={(e) => setSecret((s) => ({ ...s, [k]: e.target.value }))} />
+                    ))}
+                    {p.platform === "youtube" && (
+                      <div className="flex items-center gap-2 sm:col-span-2">
+                        <Button variant="quiet" onClick={connectYouTube}>{yt?.connected ? "Connect again" : "Connect YouTube"}</Button>
+                        <span className="text-xs text-ink-muted">{yt?.connected ? `Connected as ${yt.channel || "your channel"}.` : "Opens Google's sign-in page in a new tab."}</span>
+                      </div>
+                    )}
                   </>}
                   <div className="flex items-center gap-2 sm:col-span-2">
                     <Button variant="quiet" onClick={() => test(p.platform)}>Check the connection</Button>

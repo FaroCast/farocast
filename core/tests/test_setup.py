@@ -65,7 +65,7 @@ def test_browser_mode_needs_the_warning_accepted(monkeypatch):
 
 def test_a_platform_cannot_use_a_method_it_does_not_have(monkeypatch):
     c = _client(monkeypatch)
-    r = c.post("/api/setup/platforms", json={"instagram": {"enabled": True, "method": "api"}})
+    r = c.post("/api/setup/platforms", json={"x": {"enabled": True, "method": "api"}})
     assert r.status_code == 400
 
 

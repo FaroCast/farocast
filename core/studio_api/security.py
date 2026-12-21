@@ -32,7 +32,7 @@ TOKEN_FILE = "api-token"
 TOKEN_HEADER = "x-farocast-token"
 CLIENT_HEADER = "x-farocast-client"
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
-NAVIGATE_OK = {"/api/connect/linkedin/callback"}  # OAuth callbacks: a top-level visit from the platform's page
+NAVIGATE_OK = {"/api/connect/linkedin/callback", "/api/connect/youtube/callback"}  # OAuth callbacks: a top-level visit from the platform's page
 SECRET_READS = re.compile(r"^/api/secrets/[^/]+$")  # a stored key, in clear text
 LOCAL_NAMES = ("127.0.0.1", "localhost", "[::1]")
 
