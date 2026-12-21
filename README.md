@@ -137,7 +137,12 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | X | Manual, or experimental browser mode | ✓ | browser | browser |
 | Substack | Manual, or experimental browser mode | manual | browser | browser |
 | Medium | Manual, or experimental browser mode | manual | | browser |
-| Instagram | Manual | manual | | |
+| Instagram | Manual, or official API for Reels (your own Meta app, opt-in) | ✓ | | |
+| YouTube | Manual, or official API upload (your own Google Cloud OAuth client, opt-in) | ✓ | | |
+| Vimeo | Manual, or official API upload (personal access token, opt-in) | ✓ | | |
+| Facebook Page | Manual, or official API (Page token, opt-in): text posts and videos | ✓ | | |
+| TikTok | Manual, or official API (your own TikTok app, opt-in; private until TikTok audits it) | ✓ | | |
+| Rumble, PeerTube, Internet Archive, Dailymotion, Odysee | Manual (Rumble's terms forbid automation) | manual | | |
 
 **Manual** means Farocast formats the post, copies it and opens the site; you press Post and paste the link back, so
 the ledger stays complete. Details, limits and how to get each token are in [docs/platforms.md](docs/platforms.md).

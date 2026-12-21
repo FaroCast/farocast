@@ -7,6 +7,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Video uploads through official APIs** (opt-in). YouTube (with Connect YouTube, Google's sign-in on a local
+  callback with PKCE), Vimeo (tus), a Facebook Page (text posts and videos in parts), Instagram Reels (resumable
+  upload, no public URL) and TikTok (Content Posting API) can now upload the video attached to an approved post, after
+  a read-only check of whose account the keys reach. Defaults follow the platforms' own limits: YouTube private (an
+  unverified API project uploads private only), TikTok `SELF_ONLY` until your app is audited. Rumble stays manual.
+  Facebook and TikTok are new platforms; Instagram gains the Official API method for Reels. Keys go in Settings >
+  Keys; setup per platform in docs/platforms.md, "Video uploads through official APIs".
+
 - **Platform starter pack** (`examples/rules/platforms/`): rule files for Substack, Medium, LinkedIn posts and
   articles, X, Bluesky, Mastodon, Instagram and Facebook, plus image guidance and an `images.yaml` reference, with the
   official source for every number. Copy it in from Settings > Rules or with `farocast rules install-pack platforms`;

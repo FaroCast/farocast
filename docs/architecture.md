@@ -15,7 +15,8 @@ shared/
   cf_config/              settings layering and the key file
   db/                     the ledger (SQLAlchemy; SQLite by default)
   llm_providers/          one interface over Ollama, OpenAI-compatible servers, Anthropic and Gemini
-  platform_api/           official-API publishers (Bluesky, Mastodon)
+  platform_api/           official-API publishers (Bluesky, Mastodon, LinkedIn; video: YouTube, Vimeo,
+                          Facebook Page, Instagram Reels, TikTok)
   content_lint/           checks a post against your writing rules
 ui/                       Next.js 14, exported as static files to ui/out
 examples/workspace/       the sample content folder

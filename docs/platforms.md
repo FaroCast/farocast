@@ -113,9 +113,11 @@ site redesign can usually be fixed in settings, without a code change.
 
 ## Video hosts and mirrors
 
-Farocast does not upload video. YouTube, Rumble, Vimeo, PeerTube, the Internet Archive, Dailymotion and Odysee are
-listed as platforms posted by hand: an approved video post stops with "post it yourself", shows the host's upload page
-and any note, and you mark it posted with the live link. Record each copy's link in the video file's front matter
+YouTube, Rumble, Vimeo, PeerTube, the Internet Archive, Dailymotion and Odysee are platforms, and so are a Facebook
+Page and TikTok. By default each is posted by hand: an approved video post stops with "post it yourself", shows the
+host's upload page and any note, and you mark it posted with the live link. YouTube, Vimeo, a Facebook Page, Instagram
+(Reels) and TikTok can instead upload through their official APIs with your own keys (next section). Rumble stays
+manual: it has no public upload API and its terms forbid automated software. Record each copy's link in the video file's front matter
 (`youtube_url`, `rumble_url`, `vimeo_url`, `peertube_url`, `archive_org_url`, `dailymotion_url`, `odysee_url`).
 
 A host can remove a video or a whole channel, or go down, so it is worth keeping each video on more than one. Set your
@@ -141,10 +143,76 @@ What the hosts' own pages said when this was written (December 2026):
 - **Odysee.** Besides manual upload, its YouTube Sync copies a channel from 50,000 monthly YouTube views. Source:
   [Requirements & Limits](https://help.odysee.tv/category-syncprogram/limits).
 
+## Video uploads through official APIs (opt-in)
+
+Choose **Official API** for YouTube, Vimeo, Facebook, Instagram or TikTok in the wizard (`/studio/welcome`, step
+Platforms) or in Settings > Platforms. A queued post then uploads the video file attached to it (`extra.video.path`,
+inside your workspace or a folder listed in `api.video_roots`), with its title, description and privacy. Every gate of
+a text post still applies: your writing rules, the model review and your approval. Before a long upload starts,
+Farocast makes a read-only call that shows whose account the keys reach, and a rehearsal stops there. Nothing is
+uploaded without an approval, and no key is ever shown back to the browser. Default privacy is in
+`platforms.<name>.api` in `config/defaults.yaml`.
+
+### YouTube
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on **YouTube Data API
+   v3** (APIs and Services > Library).
+2. Set up the OAuth consent screen (Google Auth Platform): External, your app name and email. Add the Google account
+   that owns your channel as a test user, and the scopes `youtube.upload` and `youtube.readonly`.
+3. Clients > Create client > **Desktop app**. Put its client id and secret in Settings > Keys (`YOUTUBE_CLIENT_ID`,
+   `YOUTUBE_CLIENT_SECRET`).
+4. Press **Connect YouTube** in the wizard and approve on Google's page. Google sends you back to
+   `http://127.0.0.1:8765/api/connect/youtube/callback` on your own computer (PKCE, one-time state), and the refresh
+   token goes into `$FAROCAST_HOME/secrets.env`. Then press **Check the connection**: it names your channel.
+
+Two limits come from Google. While the consent screen is in **Testing**, the sign-in lasts 7 days; after that Farocast
+says "YouTube sign-in expired" and you press Connect YouTube again, or you publish the app (unverified is fine for your
+own account). And every video uploaded through an **unverified** API project stays **private** until the project
+passes YouTube's API compliance audit, which is why `privacy: private` is the default; switch the video to public in
+YouTube Studio. An upload costs 1,600 of the 10,000 daily quota units.
+
+### Vimeo
+
+Create an app at [developer.vimeo.com/apps](https://developer.vimeo.com/apps). Under Generate an access token choose
+**Authenticated (you)** with the scopes `public`, `private`, `upload`, `edit` and `video_files`, and put the token in
+Settings > Keys (`VIMEO_ACCESS_TOKEN`). The check warns when the token lacks `upload`. Uploads use the tus protocol in
+parts and are confirmed by size; your plan's upload limits still apply.
+
+### Facebook Page and Instagram Reels
+
+1. Register at [developers.facebook.com](https://developers.facebook.com/) with an account that admins your Page and
+   create an app of type **Business**.
+2. Instagram only: the account must be a professional (Business or Creator) account linked to the Page.
+3. In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/) choose your app and a User token with
+   `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `publish_video`, `instagram_basic`,
+   `instagram_content_publish` and `business_management`, and approve.
+4. Exchange it for a long-lived user token (`GET /oauth/access_token?grant_type=fb_exchange_token&client_id=...&client_secret=...&fb_exchange_token=...`);
+   `GET /me/accounts` with that token then gives each Page's id and a Page token that does not expire.
+5. Put the Page id in the wizard (Facebook, Page ID) and the Page token in Settings > Keys
+   (`FACEBOOK_PAGE_ACCESS_TOKEN`). For Instagram, `GET /{page-id}?fields=instagram_business_account` gives the user id
+   for the wizard, and the same Page token goes in `INSTAGRAM_ACCESS_TOKEN`.
+
+An app in development mode posts for people with a role on it, so your own Page needs no app review. Facebook takes
+text posts (the Page feed) and videos uploaded in parts. Instagram takes Reels through the resumable upload on
+`rupload.facebook.com`, so no public video URL is needed; carousels are not sent by API, since it takes images only
+by public URL.
+
+### TikTok
+
+1. Register at [developers.tiktok.com](https://developers.tiktok.com/), create an app, and add **Login Kit** and the
+   **Content Posting API** with Direct Post on; ask for `user.info.basic`, `video.upload` and `video.publish`.
+2. In the app's Sandbox add your account as a target user, authorize it once through Login Kit, and exchange the code
+   at `https://open.tiktokapis.com/v2/oauth/token/`.
+3. Put `TIKTOK_ACCESS_TOKEN`, `TIKTOK_REFRESH_TOKEN`, `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` in Settings > Keys,
+   and your handle in the wizard. The access token lasts a day; Farocast renews it with the refresh token.
+
+Until TikTok audits your app, every post is visible only to you (`SELF_ONLY`), so that is the default; after the audit
+set `platforms.tiktok.api.privacy: PUBLIC_TO_EVERYONE`.
+
 ## Images per platform
 
 Each platform's image needs are in `config/defaults.yaml` under `platforms.<name>.images` (and `image_specs` for a
-LinkedIn newsletter edition or Facebook, which are not platforms in Farocast). The check before approval and Write
+LinkedIn newsletter edition, and for Facebook, whose platform entry has no image block). The check before approval and Write
 both read them. The numbers come from the platforms' own help and developer pages; the platform rule files in
 `examples/rules/platforms/` list the source for each and say where a platform is silent.
 
