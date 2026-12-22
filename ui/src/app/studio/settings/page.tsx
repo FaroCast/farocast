@@ -457,6 +457,33 @@ function ConnectionState({ platform }: { platform: string }) {
   );
 }
 
+/** Facebook only: paste a token from Meta's Graph API Explorer and Studio saves the Page's lasting token. */
+function LastingPageToken({ onSaved }: { onSaved: () => void }) {
+  const [tok, setTok] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  async function go() {
+    setBusy(true); setRes(null);
+    try {
+      const r = await api<{ page: string; instagram: string | null }>("/api/connect/facebook/token", { method: "POST", body: JSON.stringify({ token: tok.trim() }) });
+      setTok(""); setRes({ kind: "ok", text: `Page token saved for ${r.page}. ${r.instagram || ""}` }); onSaved();
+    } catch (e) { setRes({ kind: "error", text: (e as Error).message }); } finally { setBusy(false); }
+  }
+  return (
+    <div className="mt-3 rounded-md border border-line bg-paper px-3 py-2">
+      <p className="text-xs text-ink-muted">Lasting Page token: in Meta's Graph API Explorer pick your app, add pages_show_list,
+        pages_read_engagement and pages_manage_posts (and instagram_basic, instagram_content_publish for Instagram), press
+        Generate Access Token, copy it and paste it here. It is swapped for a token that does not expire; the pasted one is not kept.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input type="password" value={tok} onChange={(e) => setTok(e.target.value)} autoComplete="off" aria-label="User token from the Graph API Explorer"
+          placeholder="User token from the Graph API Explorer" className="min-w-0 flex-1 rounded-md border border-line px-2 py-1 text-sm" />
+        <Button onClick={go} disabled={busy || !tok.trim()}>{busy ? "Saving..." : "Get the Page token"}</Button>
+      </div>
+      {res && <div className="mt-2"><Notice kind={res.kind}>{res.text}</Notice></div>}
+    </div>
+  );
+}
+
 function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open, onToggle, moreOpen }:
   { p: string; value: Obj; edits: Record<string, Json>; onEdit: (path: string[], v: Json) => void; choices: Choices;
     secrets: Record<string, Secret>; onKeys: () => void; open: boolean; onToggle: () => void; moreOpen: boolean }) {
@@ -501,6 +528,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
                 {keys.map(([n, label, secret]) => <PlatformKeyRow key={n} name={n} label={label} secret={secret} s={secrets[n]} onSaved={onKeys} />)}
               </ul>
               <ConnectionState platform={p} />
+              {p === "facebook" && <LastingPageToken onSaved={onKeys} />}
             </div>
           )}
           {rest.length > 0 && (

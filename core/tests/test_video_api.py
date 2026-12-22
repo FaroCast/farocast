@@ -373,3 +373,64 @@ def test_wizard_saves_the_page_id_and_accepts_the_new_keys(home):
     assert c.post("/api/setup/key", json={"name": "VIMEO_ACCESS_TOKEN", "value": "abc"}).status_code == 200
     assert c.post("/api/setup/key", json={"name": "NOT_A_KEY", "value": "abc"}).status_code == 400
     assert c.post("/api/setup/platforms", json={"rumble": {"enabled": True, "method": "api"}}).status_code == 400
+
+
+# ---------- lasting Page token from a Graph API Explorer token (2026-12-22) ----------
+
+def _meta_calls(seen, ig_username="mypage", page_id="111"):
+    def fake_call(method, url, *a, **k):
+        seen.append(url)
+        if "/oauth/access_token?" in url:
+            assert "fb_exchange_token=short-tok" in url
+            return {"access_token": "long-user"}
+        if "/me/accounts?" in url:
+            assert "access_token=long-user" in url
+            page = {"id": page_id, "name": "My Page", "access_token": "page-forever"}
+            if ig_username:
+                page["instagram_business_account"] = {"id": "178", "username": ig_username}
+            return {"data": [{"id": "9", "name": "Other", "access_token": "x"}, page]}
+        raise AssertionError(url)
+    return fake_call
+
+
+def _token_client(monkeypatch, home, ig_username, username="mypage"):
+    from fastapi.testclient import TestClient
+    from agent import activity
+    from studio_api import app as A
+    monkeypatch.setattr(activity, "desktop", lambda *a, **k: None)
+    monkeypatch.setenv("META_APP_ID", "1")
+    monkeypatch.setenv("META_APP_SECRET", "app-secret")
+    (home / "config.yaml").write_text((home / "config.yaml").read_text()
+                                      + f'platforms:\n  facebook: {{page_id: "111"}}\n  instagram: {{username: "{username}"}}\n')
+    monkeypatch.setattr(facebook, "call", _meta_calls([], ig_username))
+    c = TestClient(A.app)
+    from studio_api.security import ensure_token
+    c.headers.update({"Authorization": f"Bearer {ensure_token()}"})
+    return c
+
+
+def test_lasting_page_token_needs_app_keys_and_reaches_only_the_set_page(monkeypatch):
+    with pytest.raises(ApiError, match="META_APP_ID"):
+        facebook.lasting_page_token({"page_id": "111"}, "short-tok")
+    monkeypatch.setenv("META_APP_ID", "1")
+    monkeypatch.setenv("META_APP_SECRET", "app-secret")
+    monkeypatch.setattr(facebook, "call", _meta_calls([], page_id="222"))
+    with pytest.raises(ApiError, match="does not reach Page 111"):
+        facebook.lasting_page_token({"page_id": "111"}, "short-tok")
+    monkeypatch.setattr(facebook, "call", _meta_calls([]))
+    got = facebook.lasting_page_token({"page_id": "111"}, " short-tok ")
+    assert got["page_token"] == "page-forever" and got["instagram"]["username"] == "mypage"
+
+
+def test_token_endpoint_saves_the_page_token_and_only_the_named_instagram(monkeypatch, home):
+    import cf_config
+    c = _token_client(monkeypatch, home, ig_username="mypage")
+    r = c.post("/api/connect/facebook/token", json={"token": "short-tok"})
+    assert r.status_code == 200, r.text
+    assert "page-forever" not in r.text and "saved" in r.json()["instagram"]
+    from platform_api._http import secret
+    assert secret("FACEBOOK_PAGE_ACCESS_TOKEN") == "page-forever" and secret("INSTAGRAM_ACCESS_TOKEN") == "page-forever"
+    assert str(cf_config.load()["platforms"]["instagram"]["user_id"]) == "178"
+    c2 = _token_client(monkeypatch, home, ig_username="someone_else")
+    r2 = c2.post("/api/connect/facebook/token", json={"token": "short-tok"})
+    assert r2.status_code == 200 and "nothing saved" in r2.json()["instagram"]

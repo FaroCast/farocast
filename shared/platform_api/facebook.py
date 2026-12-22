@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import urllib.parse
 from typing import Any, Dict
 
 from ._http import ApiError, call, multipart, secret, send
@@ -25,6 +26,30 @@ def _ids(pc: Dict[str, Any]) -> tuple:
         raise ApiError("Facebook needs your Page's id (Settings > Platforms, page_id) and a Page access token "
                        "(Settings > Keys, FACEBOOK_PAGE_ACCESS_TOKEN). docs/platforms.md explains how.")
     return page, tok
+
+
+def lasting_page_token(pc: Dict[str, Any], user_token: str) -> Dict[str, Any]:
+    """A short user token from Meta's Graph API Explorer, swapped for a long-lived one with your app's id and secret
+    (Settings > Keys: META_APP_ID, META_APP_SECRET), gives the Page token of platforms.facebook.page_id, which then
+    does not expire. Returns the Page's name, its token and the Instagram account linked to it, if any."""
+    app_id, app_secret = secret("META_APP_ID"), secret("META_APP_SECRET")
+    page = str(pc.get("page_id") or "").strip()
+    if not (app_id and app_secret and page):
+        raise ApiError("set your Page's id (Settings > Platforms, Facebook) and your Meta app's id and secret "
+                       "(META_APP_ID, META_APP_SECRET) first")
+    if not (user_token or "").strip():
+        raise ApiError("paste a user token from the Graph API Explorer")
+    q = urllib.parse.urlencode({"grant_type": "fb_exchange_token", "client_id": app_id, "client_secret": app_secret,
+                                "fb_exchange_token": user_token.strip()})
+    long = call("GET", f"{graph(pc)}/oauth/access_token?{q}")["access_token"]
+    q = urllib.parse.urlencode({"fields": "id,name,access_token,instagram_business_account{id,username}",
+                                "limit": "100", "access_token": long})
+    pages = call("GET", f"{graph(pc)}/me/accounts?{q}").get("data") or []
+    mine = next((p for p in pages if str(p.get("id")) == page), None)
+    if not mine:
+        raise ApiError(f"the token does not reach Page {page}; give the app that Page when you generate the token")
+    return {"page": mine.get("name"), "page_token": mine["access_token"],
+            "instagram": mine.get("instagram_business_account") or None}
 
 
 def check(pc: Dict[str, Any]) -> Dict[str, Any]:

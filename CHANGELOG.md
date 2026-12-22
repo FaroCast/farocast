@@ -7,6 +7,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from
+  Meta's Graph API Explorer: Studio swaps it with your app's id and secret (new keys META_APP_ID and META_APP_SECRET)
+  and saves the Page's lasting token. The Instagram account linked to the Page is taken only when its username matches
+  the new `platforms.instagram.username`, so a token never points at another account by accident.
+
 - **Settings > Platforms is one panel per platform.** Platforms are grouped by how they post (the API, your Chrome,
   by hand); each panel opens to its method, its addresses, the API keys it needs (save or clear each, secrets masked,
   stored in Farocast's key file) and its connection state where Studio can read it, with limits, formats and page

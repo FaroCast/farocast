@@ -13,6 +13,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
 
 import cf_config
 
@@ -174,3 +175,39 @@ def youtube_disconnect():
     for k in ("YOUTUBE_REFRESH_TOKEN", "YOUTUBE_CHANNEL_NAME"):
         cf_config.remove_secret(k)
     return {"connected": False}
+
+
+# ---------- Facebook Page and Instagram: a lasting Page token from a Graph API Explorer token ----------
+
+class UserToken(BaseModel):
+    token: str
+
+
+@router.post("/api/connect/facebook/token")
+def facebook_token(body: UserToken):
+    """Swap a short user token for the Page's lasting token and save it. The Instagram account linked to the Page is
+    taken too, but only when its username is the one set in platforms.instagram.username, so a token never points at
+    another account by accident. No token is sent back."""
+    from platform_api import facebook
+    from platform_api._http import ApiError
+    c = _cfg()
+    pl = c.get("platforms") or {}
+    try:
+        got = facebook.lasting_page_token(pl.get("facebook") or {}, body.token)
+    except ApiError as exc:
+        raise HTTPException(400, str(exc))
+    cf_config.set_secret("FACEBOOK_PAGE_ACCESS_TOKEN", got["page_token"])
+    out: Dict[str, Any] = {"page": got["page"], "page_token": "saved", "instagram": None}
+    ig = got["instagram"] or {}
+    want = str((pl.get("instagram") or {}).get("username") or "").lstrip("@").lower()
+    if not ig:
+        out["instagram"] = "No Instagram account is linked to this Page."
+    elif not want:
+        out["instagram"] = f"@{ig.get('username')} is linked; set Instagram's username in Settings > Platforms to take it."
+    elif str(ig.get("username") or "").lower() != want:
+        out["instagram"] = f"@{ig.get('username')} is linked to this Page, not @{want}; nothing saved for Instagram."
+    else:
+        cf_config.set_secret("INSTAGRAM_ACCESS_TOKEN", got["page_token"])
+        cf_config.save_local({"platforms": {"instagram": {"user_id": str(ig["id"])}}})
+        out["instagram"] = f"@{ig.get('username')} saved."
+    return out

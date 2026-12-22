@@ -290,6 +290,7 @@ platforms:
     profile_url: "https://www.instagram.com/{handle}"
     base_url: "https://www.instagram.com"
     user_id: ""                      # the Instagram professional account id; token in Settings > Keys (INSTAGRAM_ACCESS_TOKEN)
+    username: ""                     # the account you post to; a Page token is taken for Instagram only when it matches
     api: {graph_version: "v23.0", max_polls: 60}
     char_limit: 2200
     images:
@@ -542,6 +543,8 @@ secrets:
   YOUTUBE_CLIENT_SECRET: "Google Cloud OAuth client: client secret"
   YOUTUBE_REFRESH_TOKEN: "YouTube refresh token (written by Connect YouTube)"
   VIMEO_ACCESS_TOKEN: "Vimeo personal access token with the upload scope"
+  META_APP_ID: "Your Meta app's id (developers.facebook.com, only for the lasting Page token)"
+  META_APP_SECRET: "Your Meta app's secret (App settings > Basic)"
   FACEBOOK_PAGE_ACCESS_TOKEN: "Facebook Page access token (long-lived; for Page posts and videos)"
   INSTAGRAM_ACCESS_TOKEN: "Instagram token with instagram_content_publish (the Page token works)"
   TIKTOK_CLIENT_KEY: "TikTok developer app: client key"
