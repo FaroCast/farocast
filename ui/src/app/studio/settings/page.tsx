@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/studio/api";
 import { Button, Notice, PageHeader, useApi, WhereBadge } from "@/studio/ui";
 import RulesEditor from "@/studio/RulesEditor";
+import PlatformLogo from "@/studio/PlatformLogo";
+import { platformName } from "@/studio/ui";
+import { PLATFORM_KEYS, STATUS_CALL } from "@/studio/platformKeys";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -392,6 +395,168 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
   );
 }
 
+
+/* ---------- Settings > Platforms: one panel per platform, grouped by how it posts. Closed, a panel shows the platform,
+   its method and how many of its API keys are set; open, it shows the method, its addresses, its API keys (save or
+   clear each, secrets masked), the connection state where Studio can read it, and the rest folded under "More". ---------- */
+const METHOD_LABEL: Record<string, string> = { api: "API", browser: "Your Chrome", manual: "By hand" };
+const METHOD_ORDER = ["api", "browser", "manual"];
+const GROUP_TITLE: Record<string, string> = { api: "Posted through the platform's API", browser: "Posted through your Chrome (experimental)", manual: "Posted by you" };
+const isAddress = (k: string, v: Json) => (typeof v === "string" || v === null) && /(^|_)url$/.test(k);
+
+function PlatformKeyRow({ name, label, secret, s, onSaved }: { name: string; label: string; secret: boolean; s?: Secret; onSaved: () => void }) {
+  const [val, setVal] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = !!s?.set;
+  async function save() {
+    setBusy(true); setMsg(null);
+    try { const r = await api<{ note?: string }>(`/api/secrets/${name}`, { method: "PUT", body: JSON.stringify({ value: val.trim() }) }); setVal(""); setMsg(r.note || "Saved."); onSaved(); }
+    catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  }
+  async function clear() {
+    setBusy(true); setMsg(null);
+    try { const r = await api<{ note?: string }>(`/api/secrets/${name}`, { method: "DELETE" }); setMsg(r.note || null); onSaved(); }
+    catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <li className="grid grid-cols-1 items-center gap-1 py-2 sm:grid-cols-[14rem_1fr] sm:gap-4">
+      <div>
+        <span className="block text-sm text-ink-soft">{label}</span>
+        <code className="text-xs text-ink-muted">{name}</code>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`w-36 shrink-0 truncate font-mono text-xs ${set ? "text-ink" : "text-ink-muted"}`}>{set ? (s?.masked || "set") : "not set"}</span>
+        <input type={secret ? "password" : "text"} value={val} onChange={(e) => setVal(e.target.value)} autoComplete="off"
+          placeholder={set ? "Paste a new value" : "Paste the value"} aria-label={`New value for ${label}`}
+          className="min-w-0 flex-1 rounded-md border border-line px-2 py-1 text-sm" />
+        <Button onClick={save} disabled={busy || !val.trim()}>Save</Button>
+        {set && <Button variant="quiet" onClick={clear} disabled={busy}>Clear</Button>}
+        {msg && <span className="basis-full text-xs text-ink-muted">{msg}</span>}
+      </div>
+    </li>
+  );
+}
+
+function ConnectionState({ platform }: { platform: string }) {
+  const [res, setRes] = useState<Record<string, Json> | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const call = STATUS_CALL[platform];
+  if (!call) return null;
+  const run = async () => { setErr(null); try { setRes(await api<Record<string, Json>>(call)); } catch (e) { setErr((e as Error).message); } };
+  const who = res ? (res.channel || res.name || "") : "";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <Button variant="quiet" onClick={run}>Show connection</Button>
+      <span className="text-xs text-ink-muted">Reads what Studio holds; nothing is posted. Connect or renew it on the Welcome page.</span>
+      {res && <div className="basis-full"><Notice kind={res.connected ? "ok" : "info"}>
+        {res.connected ? `Connected${who ? `: ${String(who)}` : ""}.` : res.has_app ? "The app keys are set; not connected yet." : "Not connected: set the app keys first."}
+      </Notice></div>}
+      {err && <div className="basis-full"><Notice kind="error">{err}</Notice></div>}
+    </div>
+  );
+}
+
+function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open, onToggle, moreOpen }:
+  { p: string; value: Obj; edits: Record<string, Json>; onEdit: (path: string[], v: Json) => void; choices: Choices;
+    secrets: Record<string, Secret>; onKeys: () => void; open: boolean; onToggle: () => void; moreOpen: boolean }) {
+  const base = ["platforms", p];
+  const method = String(`platforms.${p}.method` in edits ? edits[`platforms.${p}.method`] : value.method ?? "");
+  const changed = Object.keys(edits).filter((e) => e.startsWith(`platforms.${p}.`)).length;
+  const entries = Object.entries(value);
+  const addresses = entries.filter(([k, v]) => isAddress(k, v));
+  const rest = entries.filter(([k, v]) => k !== "method" && !isAddress(k, v));
+  const keys = PLATFORM_KEYS[p];
+  const nSet = keys ? keys.filter(([n]) => secrets[n]?.set).length : 0;
+  const panelId = `platform-${p}`;
+  return (
+    <li className="rounded-md border border-line bg-white">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId}
+        className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-paper">
+        <PlatformLogo platform={p} size={22} />
+        <span className="flex-1 text-sm font-medium text-ink">{platformName(p)}</span>
+        {changed > 0 && <span className="rounded bg-[#FFF8E8] px-1.5 py-0.5 text-xs text-[#8a5d00]">{changed} unsaved</span>}
+        {keys && (
+          <span className={`rounded px-1.5 py-0.5 text-xs ${nSet === keys.length ? "bg-sea-tint text-sea" : "bg-paper text-ink-muted"}`}>
+            {nSet} of {keys.length} keys
+          </span>
+        )}
+        <span className="rounded border border-line px-1.5 py-0.5 text-xs text-ink-soft">{METHOD_LABEL[method] || method || "not set"}</span>
+        <span aria-hidden className={`text-ink-muted transition-transform ${open ? "rotate-90" : ""}`}>&#9656;</span>
+      </button>
+      {open && (
+        <div id={panelId} className="border-t border-line px-4 pb-4 pt-2">
+          {"method" in value && <Field path={[...base, "method"]} value={value.method} edits={edits} onEdit={onEdit} choices={choices} />}
+          {addresses.length > 0 && (
+            <div className="mt-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Addresses</h4>
+              {addresses.map(([k, v]) => <Field key={k} path={[...base, k]} value={v} edits={edits} onEdit={onEdit} choices={choices} />)}
+            </div>
+          )}
+          {keys && (
+            <div className="mt-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys</h4>
+              {method !== "api" && <p className="mt-1 text-xs text-ink-muted">Used only when this platform posts through its API.</p>}
+              <ul className="divide-y divide-line">
+                {keys.map(([n, label, secret]) => <PlatformKeyRow key={n} name={n} label={label} secret={secret} s={secrets[n]} onSaved={onKeys} />)}
+              </ul>
+              <ConnectionState platform={p} />
+            </div>
+          )}
+          {rest.length > 0 && (
+            <details className="mt-4" open={moreOpen || undefined}>
+              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">More: account, limits, formats, page parts</summary>
+              {rest.map(([k, v]) => <Field key={k} path={[...base, k]} value={v} edits={edits} onEdit={onEdit} choices={choices} />)}
+            </details>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function PlatformsPanel({ platforms, edits, onEdit, choices, goTo }:
+  { platforms: Obj; edits: Record<string, Json>; onEdit: (path: string[], v: Json) => void; choices: Choices; goTo: string | null }) {
+  const sec = useApi<Secret[]>("/api/secrets");
+  const secrets = useMemo(() => Object.fromEntries((sec.data || []).map((x) => [x.name, x])), [sec.data]);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [q, setQ] = useState("");
+  // a search pick inside a platform opens that platform (and "More" when the setting lives there) in the same render
+  const parts = goTo && goTo.startsWith("platforms.") ? goTo.split(".") : [];
+  const target = parts[1] || null;
+  const targetMore = parts.length > 2 && parts[2] !== "method" && !/(^|_)url$/.test(parts[2]);
+  useEffect(() => { if (target) setOpen((o) => new Set(o).add(target)); }, [target]);
+  const names = Object.keys(platforms).filter((p) => !q || platformName(p).toLowerCase().includes(q.toLowerCase()) || p.includes(q.toLowerCase()));
+  const methodOf = (p: string) => String((platforms[p] as Obj)?.method ?? "");
+  const groups = METHOD_ORDER.map((m) => ({ m, list: names.filter((p) => methodOf(p) === m) }))
+    .concat([{ m: "other", list: names.filter((p) => !METHOD_ORDER.includes(methodOf(p))) }]);
+  const toggle = (p: string) => setOpen((o) => { const n = new Set(o); if (n.has(p)) n.delete(p); else n.add(p); return n; });
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a platform" aria-label="Find a platform"
+          className="w-56 rounded-md border border-line px-3 py-1.5 text-sm" />
+        <Button variant="quiet" onClick={() => setOpen(new Set(names))}>Open all</Button>
+        <Button variant="quiet" onClick={() => setOpen(new Set())}>Close all</Button>
+      </div>
+      {sec.error && <Notice kind="error">{sec.error}</Notice>}
+      {groups.filter((g) => g.list.length).map((g) => (
+        <section key={g.m} className="mb-5">
+          <h3 className="mb-2 text-sm font-semibold text-ink">{GROUP_TITLE[g.m] || "Other"}</h3>
+          <ul className="flex flex-col gap-2">
+            {g.list.map((p) => (
+              <PlatformPanel key={p} p={p} value={(platforms[p] as Obj) || {}} edits={edits} onEdit={onEdit} choices={choices}
+                secrets={secrets} onKeys={sec.reload} open={open.has(p) || target === p} onToggle={() => toggle(p)}
+                moreOpen={target === p && targetMore} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {names.length === 0 && <p className="text-sm text-ink-muted">No platform matches.</p>}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { data, error, reload } = useApi<Settings>("/api/settings");
   const ch = useApi<{ choices: Choices }>("/api/settings/choices");
@@ -509,7 +674,10 @@ export default function SettingsPage() {
           {t.scope === "models" && data && <Routing models={data.models} onSaved={reload} choices={choices} />}
           {(t.scope === "app" || t.scope === "workspace") && (
             <>
-              {Object.entries(source).map(([k, v]) => (
+              {t.id === "platforms" && isObj(source.platforms ?? null) ? (
+                <PlatformsPanel platforms={source.platforms as Obj} edits={edits} choices={choices} goTo={goTo}
+                  onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />
+              ) : Object.entries(source).map(([k, v]) => (
                 <Field key={k} path={[k]} value={v} edits={edits} choices={choices}
                   onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />
               ))}

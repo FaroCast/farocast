@@ -5,6 +5,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings > Platforms is one panel per platform.** Platforms are grouped by how they post (the API, your Chrome,
+  by hand); each panel opens to its method, its addresses, the API keys it needs (save or clear each, secrets masked,
+  stored in Farocast's key file) and its connection state where Studio can read it, with limits, formats and page
+  parts folded under "More". Search a setting and its platform opens on it. The key list per platform lives in one
+  place, `ui/src/studio/platformKeys.ts`.
+
 ### Added
 
 - **Video uploads through official APIs** (opt-in). YouTube (with Connect YouTube, Google's sign-in on a local
