@@ -5,6 +5,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
+  comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
+  (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).
+
 ### Changed
 
 - **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from

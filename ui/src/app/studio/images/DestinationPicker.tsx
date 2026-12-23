@@ -96,7 +96,7 @@ export default function DestinationPicker({ title, what, dests, initial, hint, e
                   {proj.platforms.map((f) => (
                     <option key={f.folder} value={f.folder}>{folderName(f.folder, f.platform)} images{f.exists ? "" : " (new folder)"}</option>
                   ))}
-                  <option value="@shared">Shared assets, for every platform</option>
+                  <option value="@shared">Shared assets, for all platforms</option>
                 </select>
               </div>
             )}

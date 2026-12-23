@@ -92,7 +92,7 @@ export default function Projects() {
               className="mt-1 block w-full rounded-md border border-line px-2 py-1.5" />
           </label>
           <Button type="submit" disabled={!title.trim()}>Create the folder</Button>
-          <p className="w-full text-xs text-ink-muted">Creates the folder with posts, images, videos and pdf for every platform, references and an outline.</p>
+          <p className="w-full text-xs text-ink-muted">Creates the folder with posts, images, videos and pdf for each platform, references and an outline.</p>
         </form>
       )}
       {error && <Notice kind="error">{error}</Notice>}

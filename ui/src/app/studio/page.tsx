@@ -160,13 +160,13 @@ export default function Home() {
                               </span>
                             );
                           })}
-                          <span className="ml-1 text-xs text-ink-muted">{left.length ? `${left.length} to go` : "On every platform"}</span>
+                          <span className="ml-1 text-xs text-ink-muted">{left.length ? `${left.length} to go` : "On all platforms"}</span>
                         </span>
                       </Link>
                     </li>
                   );
                 })}
-                {!h.todo.length && <li className="px-5 py-4 text-sm text-ink-muted">Every project is on every platform it needs.</li>}
+                {!h.todo.length && <li className="px-5 py-4 text-sm text-ink-muted">All projects are on all the platforms they need.</li>}
               </ul>
               <p className="border-t border-line px-5 py-2.5 text-xs text-ink-muted">Faded logo: not started. Amber dot: written, not live yet.</p>
             </section>

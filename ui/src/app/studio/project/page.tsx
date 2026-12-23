@@ -80,7 +80,7 @@ function Overview({ data, slug, entries, base, onView, onSend }:
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-white px-5 py-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-[15px] font-semibold">{done === want.length ? "Live on every platform this project needs" : `Live on ${done} of ${want.length} platforms`}</p>
+          <p className="text-[15px] font-semibold">{done === want.length ? "Live on all the platforms this project needs" : `Live on ${done} of ${want.length} platforms`}</p>
           <p className="text-xs text-ink-muted">Platforms a project needs are set in Settings, Publishing.</p>
         </div>
         <div className="mt-3 flex gap-1" aria-hidden>

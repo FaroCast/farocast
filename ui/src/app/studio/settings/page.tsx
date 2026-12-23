@@ -657,9 +657,19 @@ export default function SettingsPage() {
     setGoTo(null);
     return () => clearTimeout(t2);
   }, [goTo, tab, source]);
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const exportLedger = async () => {
+    setExporting(true); setExported(null);
+    try { const r = await api<{ rows: number; folder: string }>("/api/ledger/export", { method: "POST" }); setExported(`${r.rows} records written as CSV to ${r.folder}.`); }
+    catch (e) { setExported((e as Error).message); } finally { setExporting(false); }
+  };
   return (
     <>
-      <PageHeader title="Settings" lead="Every value Studio uses lives in your settings files. Change it here and it is saved there, with a backup." />
+      <PageHeader title="Settings" lead="Every value Studio uses lives in your settings files. Change it here and it is saved there, with a backup.">
+        <Button variant="quiet" disabled={exporting} onClick={exportLedger}>{exporting ? "Writing" : "Export records as CSV"}</Button>
+      </PageHeader>
+      {exported && <Notice>{exported}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
       <div className="grid gap-8 md:grid-cols-[13rem_1fr]">
         <nav aria-label="Settings sections" className="flex flex-col gap-0.5">

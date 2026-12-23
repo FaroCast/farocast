@@ -652,6 +652,17 @@ def browser_snapshot():
     return {**res["result"], "image": f"/api/runs/browser/screenshot?path={path}"}
 
 
+@app.post("/api/ledger/export")
+def ledger_export():
+    """Every ledger table (topics, posts, schedule, publications, metrics, comments, audit log) written as CSV files (Dan, 2026-12-09:
+    the calendar and audit log in a database that can be exported as CSV). Into the Farocast home folder, exports/ledger-<time>/."""
+    from db.ledger_io import export_all
+    out = pathlib.Path(cf_config.cf_home()) / "exports" / f"ledger-{now().strftime('%Y%m%d-%H%M%S')}"
+    with db() as s:
+        counts = export_all(s, out)
+    return {"folder": str(out), "tables": counts, "rows": sum(counts.values())}
+
+
 from studio_api import writing  # noqa: E402  (rules, ideas, briefs, derive, topic files)
 from studio_api import settings_extra  # noqa: E402  (keys, model lists, drop-down choices)
 from studio_api import library  # noqa: E402  (projects from the content folder, audit)

@@ -197,7 +197,7 @@ export default function Insights() {
 
   return (
     <>
-      <PageHeader title="Insights" lead="How your posts are doing on every platform, what your readers talk about, and what to write next.">
+      <PageHeader title="Insights" lead="How your posts are doing on all platforms, what your readers talk about, and what to write next.">
         <Button variant="quiet" onClick={read} disabled={!!status?.running}>
           <span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={status?.running ? "animate-spin" : ""} />{status?.running ? "Reading numbers" : "Read the numbers now"}</span>
         </Button>
@@ -299,7 +299,7 @@ export default function Insights() {
             <section className="overflow-hidden rounded-xl border border-line bg-white">
               <div className="border-b border-line px-5 py-3">
                 <h2 className="text-[16px] font-semibold">Project insights</h2>
-                <p className="text-[13px] text-ink-muted">Every platform part of a project added up, so you see how a whole topic did.</p>
+                <p className="text-[13px] text-ink-muted">All platform parts of a project added up, so you see how a whole topic did.</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
