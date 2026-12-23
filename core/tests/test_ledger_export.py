@@ -1,4 +1,4 @@
-"""Settings > Export records as CSV writes every ledger table as a CSV file (Dan, 2026-12-09). No model, no browser, no network.
+"""Settings > Export records as CSV writes every ledger table as a CSV file. No model, no browser, no network.
 
 Run: python -m pytest core/tests/test_ledger_export.py
 """
