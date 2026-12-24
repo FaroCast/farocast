@@ -11,11 +11,12 @@ import base64
 import hashlib
 import json
 import pathlib
+import re
 import time
 import urllib.parse
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
-from ._http import ApiError, call, secret, send
+from ._http import ApiError, NotConnected, call, int_or_none, secret, send
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -32,7 +33,7 @@ def _api(pc: Dict[str, Any]) -> Dict[str, Any]:
 def client() -> Dict[str, str]:
     cid, sec = secret("YOUTUBE_CLIENT_ID"), secret("YOUTUBE_CLIENT_SECRET")
     if not cid or not sec:
-        raise ApiError("YouTube needs your own Google Cloud OAuth client (Desktop app): put its client id and secret "
+        raise NotConnected("YouTube needs your own Google Cloud OAuth client (Desktop app): put its client id and secret "
                        "in Settings > Keys (YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET). docs/platforms.md explains how.")
     return {"id": cid, "secret": sec}
 
@@ -68,7 +69,7 @@ def access_token() -> str:
     cl = client()
     rt = secret("YOUTUBE_REFRESH_TOKEN")
     if not rt:
-        raise ApiError("YouTube is not connected yet: press Connect YouTube (setup wizard, step Platforms).")
+        raise NotConnected("YouTube is not connected yet: press Connect YouTube (setup wizard, step Platforms).")
     try:
         tok = call("POST", TOKEN_URL, form={"grant_type": "refresh_token", "refresh_token": rt,
                                             "client_id": cl["id"], "client_secret": cl["secret"]})
@@ -127,3 +128,91 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any]) -> Dict
     vid = result["id"]
     return {"id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
             "privacy": (result.get("status") or {}).get("privacyStatus") or privacy}
+
+
+# ---------- reading numbers and comments back (YouTube Data API v3, scope youtube.readonly) ----------
+
+_ID = re.compile(r"(?:[?&]v=|youtu\.be/|/shorts/|/live/|/embed/)([A-Za-z0-9_-]{11})")
+
+
+def video_id(url: str) -> Optional[str]:
+    m = _ID.search(url or "")
+    return m.group(1) if m else None
+
+
+def metrics(urls: List[str], pc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """{url: {views, reactions (likes), comments}} from videos.list statistics, 50 videos a call. Impressions need
+    the separate YouTube Analytics API, which is not read."""
+    tok = access_token()
+    ids = {u: video_id(u) for u in urls}
+    stats: Dict[str, Dict[str, Any]] = {}
+    want = sorted({i for i in ids.values() if i})
+    for i in range(0, len(want), 50):
+        q = urllib.parse.urlencode({"part": "statistics", "id": ",".join(want[i:i + 50])})
+        for it in call("GET", f"{API}/videos?{q}", token=tok).get("items") or []:
+            stats[it["id"]] = it.get("statistics") or {}
+    out: Dict[str, Dict[str, Any]] = {}
+    for u, vid in ids.items():
+        st = stats.get(vid) if vid else None
+        if not vid:
+            out[u] = {"error": "no YouTube video id in the link"}
+        elif st is None:
+            out[u] = {"error": "YouTube did not return this video (removed, or not visible to this account)"}
+        else:
+            out[u] = {"views": int_or_none(st.get("viewCount")), "reactions": int_or_none(st.get("likeCount")),
+                      "comments": int_or_none(st.get("commentCount"))}
+    return out
+
+
+def comments(urls: List[str], pc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """{url: {"comments": [...], "count": n}} from commentThreads.list with the replies of each thread."""
+    tok = access_token()
+    me = channel(pc)["id"]
+    pages = int(((pc.get("api") or {}).get("comment_pages")) or 5)
+    out: Dict[str, Dict[str, Any]] = {}
+    for u in urls:
+        vid = video_id(u)
+        if not vid:
+            out[u] = {"error": "no YouTube video id in the link"}
+            continue
+        try:
+            out[u] = _thread(vid, tok, me, pages)
+        except ApiError as exc:
+            out[u] = ({"comments": [], "count": 0, "note": "comments are turned off on this video"}
+                      if "commentsDisabled" in str(exc) or "disabled comments" in str(exc) else {"error": str(exc)})
+    return out
+
+
+def _thread(vid: str, tok: str, me: str, pages: int) -> Dict[str, Any]:
+    rows: List[Dict[str, Any]] = []
+
+    def row(c, parent):
+        s = c.get("snippet") or {}
+        author = (s.get("authorChannelId") or {}).get("value")
+        return {"external_id": c["id"], "url": f"https://www.youtube.com/watch?v={vid}&lc={c['id']}",
+                "parent_external_id": parent, "author_name": s.get("authorDisplayName"),
+                "author_url": s.get("authorChannelUrl"), "author_is_me": bool(me and author == me),
+                "text": s.get("textOriginal") or s.get("textDisplay") or "", "posted_at": s.get("publishedAt"),
+                "reactions": s.get("likeCount")}
+
+    page, total = None, 0
+    for _ in range(pages):
+        q = {"part": "snippet,replies", "videoId": vid, "maxResults": 100, "textFormat": "plainText", "order": "time"}
+        if page:
+            q["pageToken"] = page
+        d = call("GET", f"{API}/commentThreads?{urllib.parse.urlencode(q)}", token=tok)
+        for th in d.get("items") or []:
+            sn = th.get("snippet") or {}
+            top = sn.get("topLevelComment") or {}
+            rows.append(row(top, None))
+            n = int(sn.get("totalReplyCount") or 0)
+            total += 1 + n
+            replies = (th.get("replies") or {}).get("comments") or []
+            if n > len(replies):  # a thread carries five replies at most
+                q2 = urllib.parse.urlencode({"part": "snippet", "parentId": top["id"], "maxResults": 100, "textFormat": "plainText"})
+                replies = call("GET", f"{API}/comments?{q2}", token=tok).get("items") or replies
+            rows += [row(x, top["id"]) for x in replies]
+        page = d.get("nextPageToken")
+        if not page:
+            break
+    return {"comments": rows, "count": total}

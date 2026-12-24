@@ -20,7 +20,8 @@ type Pair = { now: number; before: number };
 type Summary = { stats: { span_days: number; posts: Pair; impressions: Pair; engaged: Pair; comments: Pair }; weeks: WeekRow[];
   platforms: { platform: string; posts: number; impressions: number; engaged: number; read: number }[];
   by_project: { topic: string; title: string; posts: number; platforms: string[]; impressions: number; engaged: number; comments: number; last: string | null }[] };
-type Coverage = { platform: string; live: number; read: number; fields: string[]; last: string | null; reader: string; enabled: boolean };
+type Coverage = { platform: string; live: number; read: number; fields: string[]; last: string | null; reader: string; enabled: boolean;
+  method?: string | null; via?: Record<string, number> };
 type Audience = { comments: number; people: number; returning: number; answered: number; per_platform: Record<string, number>;
   per_week: Record<string, number>; top: { name: string; url: string | null; comments: number; posts: number; platforms: string[]; last: string | null }[];
   themes: { summary: string; themes: { theme: string; comments: number; example?: string }[]; questions: string[]; objections: string[];
@@ -31,7 +32,7 @@ type Plan = { summary: string; topics: { title: string; angle: string; why: stri
 const TABS = ["Overview", "Posts", "Audience", "Plan"] as const;
 const n = (v: number | null) => (v == null ? "" : v.toLocaleString());
 const rate = (r: Row) => (r.impressions ? ((r.reactions || 0) + (r.comments || 0) + (r.reposts || 0)) / r.impressions : null);
-const FIELD: Record<string, string> = { impressions: "impressions", reactions: "reactions", comments: "comments", reposts: "reposts", shares: "sends", saves: "saves", clicks: "clicks", followers_gained: "followers gained" };
+const FIELD: Record<string, string> = { impressions: "impressions", views: "views", reactions: "reactions", comments: "comments", reposts: "reposts", shares: "sends", saves: "saves", clicks: "clicks", followers_gained: "followers gained" };
 
 type ProjDetail = { topic: string; title: string; first: string | null; last: string | null; missing: string[];
   posts: Row[]; platforms: { platform: string; posts: number; read: number; impressions: number; engaged: number; comments: number; rate: number | null }[];
@@ -283,7 +284,7 @@ export default function Insights() {
                 <li key={c.platform} className="grid items-center gap-3 px-5 py-3 md:grid-cols-[13rem_8rem_1fr]">
                   <PlatformTag platform={c.platform} />
                   <span className="text-sm tabular-nums"><b className="font-semibold">{c.read}</b> <span className="text-ink-muted">of {c.live} posts read</span></span>
-                  <span className="text-[13px] text-ink-soft">{c.reader}{c.last ? `. Last read ${ago(c.last)}` : ""}{c.fields.length ? `. Has: ${c.fields.map((f) => FIELD[f] || f).join(", ")}` : ""}</span>
+                  <span className="text-[13px] text-ink-soft">{c.reader}{c.last ? `. Last read ${ago(c.last)}` : ""}{c.fields.length ? `. Has: ${c.fields.map((f) => FIELD[f] || f).join(", ")}` : ""}{c.method === "manual" ? ". Set to manual: not read" : c.via && Object.keys(c.via).length ? `. Read by ${Object.entries(c.via).map(([k, n]) => `${k === "api" ? "API" : k} (${n})`).join(", ")}` : ""}</span>
                 </li>
               ))}
             </ul>

@@ -12,6 +12,17 @@ class ApiError(RuntimeError):
     pass
 
 
+class NotConnected(ApiError):
+    """A key or id the platform needs is not set yet: nothing was sent, so a reader may fall back or stay quiet."""
+
+
+def int_or_none(v: Any) -> Optional[int]:
+    try:
+        return int(v) if v is not None and str(v) != "" else None
+    except (TypeError, ValueError):
+        return None
+
+
 def call(method: str, url: str, body: Optional[Dict[str, Any]] = None, token: Optional[str] = None,
          headers: Optional[Dict[str, str]] = None, timeout: float = 30, form: Optional[Dict[str, str]] = None,
          with_headers: bool = False) -> Any:

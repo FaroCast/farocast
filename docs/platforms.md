@@ -219,6 +219,30 @@ by public URL.
 Until TikTok audits your app, every post is visible only to you (`SELF_ONLY`), so that is the default; after the audit
 set `platforms.tiktok.api.privacy: PUBLIC_TO_EVERYONE`.
 
+## Reading numbers and comments back
+
+Each platform's numbers are read by its official API where Farocast has a reader, and otherwise from the pages you see
+in your own Chrome. `metrics.read_method` sets `api`, `browser` or `manual` per platform; unset, the API is used where
+there is a reader. When an API is not connected or refuses as a whole, the browser reads instead where the worker has
+a reader for that platform (X, LinkedIn, Substack, Medium, the LinkedIn newsletter); a platform whose keys are not set
+and that has no browser reader is skipped quietly. Every snapshot keeps the path that read it, and Insights shows it
+per platform ("Read by API"). Comments follow the same setting. Nothing here posts, replies or changes anything.
+
+| Platform | Read by API | Not read |
+|---|---|---|
+| YouTube | views, likes, comment count (`videos.list`), comments and replies (`commentThreads`) | impressions (they need the YouTube Analytics API) |
+| Vimeo | plays, likes, comment count, comments and replies | |
+| Facebook Page | reactions, comments, shares, the insight metrics in `platforms.facebook.api`, comments and replies | |
+| Instagram | likes, comment count, the insight metrics in `platforms.instagram.api` (views, reach, saves, shares), comments and replies | |
+| TikTok | views, likes, comments, shares (`video/query`, scope `video.list`) | the comment list: TikTok's API gives creators none |
+| Bluesky, Mastodon | see their sections above | |
+| LinkedIn, X | | by API: LinkedIn keeps post statistics for approved partners and X's API is paid, so both are read in the browser |
+
+Meta renames insight metrics now and then (it has announced views in place of impressions). The names asked are
+settings, as `{our field: Meta's metric}`; a refused name never stops the counts, and Meta's answer is kept with the
+numbers so you can change the name to what your `graph_version` accepts. Plays and views go in their own `views`
+column, which an older database file gets on the next start (after a copy of the file is made in `storage.backups_dir`).
+
 ## Images per platform
 
 Each platform's image needs are in `config/defaults.yaml` under `platforms.<name>.images` (and `image_specs` for a

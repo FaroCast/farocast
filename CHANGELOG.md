@@ -40,6 +40,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   provider's site, which scopes to tick, which key to fill in, how to test it and the common errors. Each platform's
   panel in Settings opens its page in place ("How to connect", `GET /api/tutorials/{name}`, test
   `core/tests/test_tutorials.py`).
+- **Numbers and comments by official API first** for YouTube, Vimeo, Facebook Pages, Instagram and TikTok (numbers
+  only; its API lists no comments), with `metrics.read_method` (`api`, `browser` or `manual`) per platform, the
+  browser as the fallback where the worker has a reader, a platform without keys skipped quietly, and the path kept on
+  every snapshot and shown on Insights. Plays and views get their own `views` column; `shared/db/migrate.py` adds a
+  missing column that may be empty to an older database file, after a checked copy of the file
+  (`metrics()` and `comments()` in `shared/platform_api/`, test `core/tests/test_video_reads.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`

@@ -19,6 +19,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import cf_config  # noqa: E402
 from db import ledger  # noqa: E402
+from db.migrate import add_missing_columns  # noqa: E402
 from llm_providers import get_provider  # noqa: E402
 
 LEDGER_TABLES = [ledger.ContentStore, ledger.Topic, ledger.ContentItem, ledger.ScheduleEntry, ledger.Publication,
@@ -30,6 +31,9 @@ def settings() -> Dict[str, Any]:
     return cf_config.load()
 
 
+_CHECKED: set = set()
+
+
 def session_factory(cfg: Optional[Dict[str, Any]] = None):
     cfg = cfg or settings()
     url = cfg["database"]["url"]
@@ -37,6 +41,12 @@ def session_factory(cfg: Optional[Dict[str, Any]] = None):
         pathlib.Path(url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(url, future=True)
     ledger.Base.metadata.create_all(engine, tables=[t.__table__ for t in LEDGER_TABLES])
+    if url not in _CHECKED:  # create_all adds missing tables only; a copy of the file is kept before a column is added
+        backups = (cfg.get("storage") or {}).get("backups_dir") or str(cf_config.cf_home() / "backups")
+        added = add_missing_columns(engine, [t.__table__ for t in LEDGER_TABLES], pathlib.Path(backups).expanduser())
+        if added:
+            print("database: added " + ", ".join(added), flush=True)
+        _CHECKED.add(url)
     return sessionmaker(engine, expire_on_commit=False)
 
 

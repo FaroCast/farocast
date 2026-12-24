@@ -8,10 +8,11 @@ Until TikTok audits your app, every post is visible only to you (SELF_ONLY), whi
 from __future__ import annotations
 
 import pathlib
+import re
 import time
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, List, Optional
 
-from ._http import ApiError, call, secret, send
+from ._http import ApiError, NotConnected, call, int_or_none, secret, send
 
 API = "https://open.tiktokapis.com/v2"
 MB = 1024 * 1024
@@ -20,7 +21,7 @@ MB = 1024 * 1024
 def _token() -> str:
     t = secret("TIKTOK_ACCESS_TOKEN")
     if not t:
-        raise ApiError("TikTok needs an access token from your own TikTok developer app (Settings > Keys, "
+        raise NotConnected("TikTok needs an access token from your own TikTok developer app (Settings > Keys, "
                        "TIKTOK_ACCESS_TOKEN). docs/platforms.md explains how.")
     return t
 
@@ -94,3 +95,49 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any],
             raise ApiError(f"TikTok could not publish the video: {s.get('fail_reason')}")
         sleep(5)
     raise ApiError("TikTok did not finish publishing in time")
+
+
+# ---------- reading numbers back (Display API video/query, scope video.list) ----------
+# TikTok's API gives creators no comment list (only its Research API does, for approved researchers), so there is
+# no comments() here and TikTok comments stay unread.
+
+_ID = re.compile(r"/video/(\d{8,})")
+
+
+def video_id(url: str) -> Optional[str]:
+    m = _ID.search(url or "")
+    return m.group(1) if m else None
+
+
+def metrics(urls: List[str], pc: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """{url: {views, reactions (likes), comments, shares}} through video/query, 20 videos a call."""
+    tok = _token()
+    ids = {u: video_id(u) for u in urls}
+    want = sorted({i for i in ids.values() if i})
+    got: Dict[str, Dict[str, Any]] = {}
+    for i in range(0, len(want), 20):
+        url = f"{API}/video/query/?fields=id,view_count,like_count,comment_count,share_count,create_time"
+        body = {"filters": {"video_ids": want[i:i + 20]}}
+        try:
+            d = call("POST", url, body, token=tok)
+        except ApiError as exc:
+            if not str(exc).startswith("401"):
+                raise
+            tok = _refresh()
+            d = call("POST", url, body, token=tok)
+        err = d.get("error") or {}
+        if err.get("code") not in (None, "ok"):
+            raise ApiError(f"tiktok video/query: {err.get('message') or err.get('code')} (the app needs the video.list scope)")
+        for v in (d.get("data") or {}).get("videos") or []:
+            got[str(v.get("id"))] = v
+    out: Dict[str, Dict[str, Any]] = {}
+    for u, vid in ids.items():
+        v = got.get(vid or "")
+        if not vid:
+            out[u] = {"error": "no TikTok video id in the link"}
+        elif not v:
+            out[u] = {"error": "TikTok did not return this video (removed, or not this account's)"}
+        else:
+            out[u] = {"views": int_or_none(v.get("view_count")), "reactions": int_or_none(v.get("like_count")),
+                      "comments": int_or_none(v.get("comment_count")), "shares": int_or_none(v.get("share_count"))}
+    return out

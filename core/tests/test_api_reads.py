@@ -41,7 +41,7 @@ def A(monkeypatch):
 def test_metrics_pass_reads_bluesky_and_mastodon_through_the_api(A):
     from studio_api import insights
     r = insights.refresh("test")
-    assert r["bluesky"] == {"read": 1, "failed": 0} and r["mastodon"] == {"read": 1, "failed": 0}
+    assert r["bluesky"] == {"read": 1, "failed": 0, "path": "api"} and r["mastodon"] == {"read": 1, "failed": 0, "path": "api"}
     rows = {p["url"]: p for p in insights.posts_with_numbers()}
     assert rows[BSKY]["reactions"] == 12 and rows[BSKY]["reposts"] == 3 and rows[BSKY]["comments"] == 2
     assert rows[MASTO]["reactions"] == 7 and rows[MASTO]["comments"] == 2

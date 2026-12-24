@@ -350,7 +350,9 @@ platforms:
     base_url: "https://www.instagram.com"
     user_id: ""                      # the Instagram professional account id; token in Settings > Keys (INSTAGRAM_ACCESS_TOKEN)
     username: ""                     # the account you post to; a Page token is taken for Instagram only when it matches
-    api: {graph_version: "v23.0", max_polls: 60}
+    # Reading back: media insights as {our field: Meta's metric name}.
+    api: {graph_version: "v23.0", max_polls: 60, list_pages: 6, comment_pages: 5,
+          media_insights: {views: views, reach: reach, saves: saved, shares: shares}}
     char_limit: 2200
     images:
       image: required                # a feed post needs a photo or video
@@ -392,7 +394,11 @@ platforms:
     upload_url: "https://www.facebook.com/"
     page_id: ""                      # your Page's id; token in Settings > Keys (FACEBOOK_PAGE_ACCESS_TOKEN)
     char_limit: 63206
-    api: {graph_version: "v23.0"}    # text posts to the Page feed, videos uploaded in parts
+    # text posts to the Page feed, videos uploaded in parts. Reading back: the insight metrics asked, as
+    # {our field: Meta's metric name}; Meta renames them now and then, and a refused name never stops the counts.
+    api: {graph_version: "v23.0", list_pages: 5, comment_pages: 5,
+          post_insights: {impressions: post_impressions, clicks: post_clicks},
+          video_insights: {views: total_video_views, impressions: total_video_impressions}}
   tiktok:
     method: manual
     methods: [manual, api]
@@ -698,7 +704,14 @@ metrics:
   # (views, email sends, opens and open rate, clicks, shares, signups). Medium: each story's stats page, and claps and
   # responses from the story page. LinkedIn newsletter: each edition's analytics page (the same page as a post).
   # Bluesky and Mastodon: their official APIs (likes or favourites, reposts or boosts, replies, quotes), no browser.
-  platforms: [x, linkedin, substack, medium, linkedin_newsletter, bluesky, mastodon]
+  # YouTube, Vimeo, Facebook, Instagram and TikTok: their official APIs with the keys of Settings > Platforms; a
+  # platform whose keys are not set is skipped quietly.
+  platforms: [x, linkedin, substack, medium, linkedin_newsletter, bluesky, mastodon, youtube, vimeo, facebook, instagram, tiktok]
+  # api, browser or manual per platform. Unset, a platform is read by its API where Farocast has a reader, else in the
+  # browser. api falls back to the browser when the API is not connected or refuses and the worker has a reader for
+  # that platform; manual reads nothing. Comments follow the same setting. Example: {linkedin: manual}
+  read_method: {}
+  api_max_posts: 200       # posts read by API per run (cheap calls; the browser keeps max_posts_per_run)
   substack_pages: 4        # archive pages of 25 posts read per publication
   max_age_days: 120        # posts older than this are no longer refreshed
   max_posts_per_run: 40
@@ -728,6 +741,13 @@ insights:
     substack: "The archive and your dashboard in your Chrome: views, email opens and open rate, clicks, likes, comments, restacks, signups"
     medium: "Each story's stats and page in your Chrome: presentations, views, reads, claps, responses, followers gained"
     linkedin_newsletter: "Each edition's analytics page in your Chrome: impressions, article views, email sends and open rate, reactions, comments"
+    bluesky: "Bluesky's public API: likes, reposts, replies, quotes"
+    mastodon: "Your server's API: favourites, boosts, replies"
+    youtube: "YouTube Data API with your sign-in: views, likes, comments. Impressions need the YouTube Analytics API, not read"
+    vimeo: "Vimeo API with your token: plays, likes, comments"
+    facebook: "Graph API with your Page token: reactions, comments, shares and the insight metrics in platforms.facebook.api"
+    instagram: "Graph API with your token: likes, comments and the insight metrics in platforms.instagram.api"
+    tiktok: "TikTok Display API (scope video.list): views, likes, comments, shares. TikTok's API lists no comments for creators"
 
 # Platform sync: reads what is live on each platform and matches it to the files in your content folder.
 sync:
@@ -749,8 +769,9 @@ sync:
 # posts are checked). Medium is left out: its responses need a login and a heavy page.
 comments:
   enabled: true
-  # X and LinkedIn through the browser; Substack, Bluesky and Mastodon through their public APIs.
-  platforms: [x, linkedin, substack, bluesky, mastodon]
+  # X and LinkedIn through the browser; Substack, Bluesky and Mastodon through their public APIs; YouTube, Vimeo,
+  # Facebook and Instagram through their official APIs once connected (metrics.read_method applies).
+  platforms: [x, linkedin, substack, bluesky, mastodon, youtube, vimeo, facebook, instagram]
   max_posts_per_run: 15
   max_age_days: 120        # posts older than this are no longer read
   load_more_clicks: 5      # LinkedIn: "load more comments" clicks per post
