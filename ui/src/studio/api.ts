@@ -57,6 +57,7 @@ export type Health = {
   browser: { running: boolean; connected?: boolean; busy?: string | null; error?: string };
   models: Record<string, string>;
   counts: { topics: number; items: number; publications: number; waiting_approval: number };
+  features?: Record<string, boolean>;
 };
 
 export type Topic = {

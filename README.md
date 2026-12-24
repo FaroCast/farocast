@@ -105,6 +105,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | **Comments** | Comments from your posts in one list, with replies drafted by your model for you to edit. |
 | **Brainstorm and writer profile** | Ideas from your own archive, and a profile of your style built from what you published. |
 | **Images** | Openly licensed image search (Openverse), uploads, and a carousel maker. |
+| **Clip log** (optional) | Which clips may be posted, where each went up, and its numbers at the same ages ([docs/clips.md](docs/clips.md)). |
 | **Logs** | Every run, step by step, with screenshots for browser runs. `farocast activity -f` follows it in a terminal. |
 
 <p align="center">

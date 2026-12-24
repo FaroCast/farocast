@@ -754,6 +754,29 @@ desktop:
   keep_server_running: true    # closing the window leaves Farocast in the tray (scheduled checks keep running);
                                # quit from the tray menu. false: closing the window stops Farocast.
 
+# The clip log (Studio > Clips; core/studio_api/clips.py): which clips exist, whether each may be posted, where each
+# went up and what it reached at the same ages. Off unless you turn it on. Nothing here uploads or posts.
+clips:
+  enabled: false
+  import_csv: ""                           # the list of clips, inside the content folder, e.g. "clip-log/clips.csv"
+  films_json: ""                           # length, size and checksum of each film, beside it
+  film_roots: []                           # other places films may lie, e.g. an external drive; the content folder is always tried first
+  export_dir: ""                           # where Write CSV puts postings.csv and readings.csv; empty means <data folder>/clips
+  ages: [1, 3, 7, 28, 90]                  # days after posting when the numbers are read, so that clips are compared at the same age
+  remind_hours: 0                          # while Farocast runs, say this often that numbers are due; 0 never reminds
+  platforms:                               # where clips go, and the accounts offered in the form
+    youtube: {label: "YouTube", upload_url: "https://studio.youtube.com", accounts: []}
+    instagram: {label: "Instagram", upload_url: "https://www.instagram.com", accounts: []}
+    facebook: {label: "Facebook", upload_url: "https://www.facebook.com", accounts: []}
+    tiktok: {label: "TikTok", upload_url: "https://www.tiktok.com/tiktokstudio/upload", accounts: []}
+    linkedin: {label: "LinkedIn", upload_url: "https://www.linkedin.com/feed/", accounts: []}
+    x: {label: "X", upload_url: "https://x.com/compose/post", accounts: []}
+    rumble: {label: "Rumble", upload_url: "https://rumble.com/upload.php", accounts: []}
+    vimeo: {label: "Vimeo", upload_url: "https://vimeo.com/upload", accounts: []}
+  # Reading numbers from the platforms themselves is not built yet: turning one on only makes the Clips page say so.
+  # Until then the numbers come from the form or from a CSV file.
+  connections: {youtube: false, instagram: false, vimeo: false, tiktok: false, facebook: false}
+
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome

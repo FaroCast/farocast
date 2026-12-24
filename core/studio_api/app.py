@@ -80,6 +80,23 @@ def now():
     return dt.datetime.now(dt.timezone.utc)
 
 
+def real_time(value: Optional[str]) -> dt.datetime:
+    """The time something really went up, as UTC. Without a zone it is the studio's own. Never in the future."""
+    if not value:
+        return now()
+    try:
+        t = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(400, "give the time like 2026-12-19 18:30")
+    if t.tzinfo is None:
+        from zoneinfo import ZoneInfo
+        t = t.replace(tzinfo=ZoneInfo((cfg().get("studio") or {}).get("timezone") or "UTC"))
+    t = t.astimezone(dt.timezone.utc)
+    if t > now() + dt.timedelta(minutes=5):
+        raise HTTPException(400, "that time is still to come; give the time it went up")
+    return t
+
+
 def iso(t: Optional[dt.datetime]) -> Optional[str]:
     """ISO time in UTC; SQLite returns times without a zone, and they are stored as UTC."""
     if t is None:
@@ -104,10 +121,25 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
+FEATURES = {"clips": "clips"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+
+
+def features(c=None) -> Dict[str, bool]:
+    """Which optional parts are turned on. All are off until you turn them on in the settings."""
+    c = c or cfg()
+    return {name: bool((c.get(section) or {}).get("enabled")) for name, section in FEATURES.items()}
+
+
+def require(section: str, label: str) -> None:
+    """Refuse a request to an optional part that is off."""
+    if not (cfg().get(section) or {}).get("enabled"):
+        raise HTTPException(409, f"{label} is off. Turn it on in Settings ({section}.enabled: true).")
+
 @app.get("/api/health")
 def health():
     c = cfg()
     out: Dict[str, Any] = {"time": now().isoformat(), "workspace": (c.get("workspace") or {}).get("root")}
+    out["features"] = features(c)
     try:
         url = f'http://{c["browser"]["worker_host"]}:{c["browser"]["worker_port"]}/health'
         with urllib.request.urlopen(url, timeout=5) as r:
@@ -689,6 +721,8 @@ from studio_api import setup as setup_routes  # noqa: E402  (first-run wizard, m
 app.include_router(setup_routes.router)
 from studio_api import connect  # noqa: E402  (OAuth connections: LinkedIn)
 app.include_router(connect.router)
+from studio_api import clips  # noqa: E402  (Clips: the clip log, off unless clips.enabled)
+app.include_router(clips.router)
 
 
 @app.get("/api/capabilities")
@@ -779,6 +813,10 @@ def _scheduler_loop():
                         j.done(text, level=level)
                 except Exception as exc:  # same as metrics: try again at the next interval
                     print("comments:", exc, flush=True)
+        try:
+            clips.remind()  # does nothing unless the clip log is on and remind_hours is set
+        except Exception as exc:
+            print("clips:", exc, flush=True)
         try:
             if sch.get("auto_publish", True):
                 for entry_id in _due_entries():

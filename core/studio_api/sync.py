@@ -46,7 +46,7 @@ def _dir(c) -> pathlib.Path:
 
 def _canon(u: str) -> str:
     """One form per post link: no scheme, www, query, fragment or trailing slash; LinkedIn posts by activity id,
-    X posts by status id (any handle or host)."""
+    X posts by status id (any handle or host), YouTube videos by video id."""
     u = str(u or "").strip()
     m = re.search(r"activity[:-](\d{15,})", u)
     if m:
@@ -54,6 +54,9 @@ def _canon(u: str) -> str:
     m = re.search(r"(?:x|twitter)\.com/[^/]+/status/(\d+)", u)
     if m:
         return f"x:{m.group(1)}"
+    m = re.search(r"(?:youtube\.com/(?:watch\?(?:[^#\s]*&)?v=|shorts/|live/|embed/)|youtu\.be/)([\w-]{6,})", u, re.I)
+    if m:  # the video's id stands in the query, which is cut off below; ids are case sensitive
+        return f"yt:{m.group(1)}"
     u = re.sub(r"^https?://", "", u.lower())
     u = re.sub(r"^www\.", "", u)
     return re.split(r"[?#]", u)[0].rstrip("/")

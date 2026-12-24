@@ -19,11 +19,12 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import cf_config  # noqa: E402
 from db import ledger  # noqa: E402
+from db.clips import CLIP_TABLES  # noqa: E402
 from llm_providers import get_provider  # noqa: E402
 
 LEDGER_TABLES = [ledger.ContentStore, ledger.Topic, ledger.ContentItem, ledger.ScheduleEntry, ledger.Publication,
                  ledger.MetricSnapshot, ledger.AuditEvent, ledger.PublishingSettings, ledger.PublishRun, ledger.Comment,
-                 ledger.KgNode, ledger.KgEdge]
+                 ledger.KgNode, ledger.KgEdge, *CLIP_TABLES]
 
 
 def settings() -> Dict[str, Any]:

@@ -7,6 +7,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Clip log** (Studio > Clips, off unless `clips.enabled`). Read a CSV list of clips (and optionally a JSON file of
+  their films' lengths and checksums), decide which clips may be posted (only a clear yes allows it, and a decision
+  made in Studio survives the next import), record where and when each went up, and keep its numbers at the same ages
+  (1, 3, 7, 28 and 90 days by default), by hand or from a CSV file. Postings and readings can be written as CSV for
+  Git. Nothing is uploaded from this page. YouTube links are now compared by video id. See docs/clips.md.
+
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
   (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).
