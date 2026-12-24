@@ -121,7 +121,7 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
-FEATURES = {"clips": "clips"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+FEATURES = {"clips": "clips", "library": "library"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
 
 
 def features(c=None) -> Dict[str, bool]:
@@ -723,6 +723,8 @@ from studio_api import connect  # noqa: E402  (OAuth connections: LinkedIn)
 app.include_router(connect.router)
 from studio_api import clips  # noqa: E402  (Clips: the clip log, off unless clips.enabled)
 app.include_router(clips.router)
+from studio_api import materials  # noqa: E402  (Library: what was once found, with search, off unless library.enabled)
+app.include_router(materials.router)
 
 
 @app.get("/api/capabilities")

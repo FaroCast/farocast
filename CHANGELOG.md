@@ -7,6 +7,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Material library** (Studio > Library, off unless `library.enabled`). Keep what was once found (film clips, songs,
+  photos, recordings, web sources, quotes, documents, ideas) with the place of each file, its credit line and the terms
+  on which it may be used. Search runs in SQLite's own full-text index and forgives spelling, also of words written in
+  Latin letters without a fixed spelling. Items come from the page, from JSONL or CSV files (checked first, never
+  deleting anything) or from a scan of the folders you name; a drive that is not plugged in marks its files "not
+  reachable", never gone. Private items reach no agent and no export. Clips of the clip log are linked, not copied.
+  `farocast library` does the same from a terminal. See docs/library.md.
+
 - **Clip log** (Studio > Clips, off unless `clips.enabled`). Read a CSV list of clips (and optionally a JSON file of
   their films' lengths and checksums), decide which clips may be posted (only a clear yes allows it, and a decision
   made in Studio survives the next import), record where and when each went up, and keep its numbers at the same ages

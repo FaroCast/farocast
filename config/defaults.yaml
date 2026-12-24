@@ -777,6 +777,25 @@ clips:
   # Until then the numbers come from the form or from a CSV file.
   connections: {youtube: false, instagram: false, vimeo: false, tiktok: false, facebook: false}
 
+# The material library (Studio > Library; core/materials, guide in docs/library.md): what was once found, where its
+# files lie and on what terms it may be used, with search that forgives spelling. Off unless you turn it on. Nothing in
+# it deletes an item or a file, and a scan runs only when you start one.
+library:
+  enabled: false
+  # Folders that hold files of the library. A place is kept as root and path, so a drive may be mounted elsewhere one
+  # day. The content folder is always there under the name "content". Example:  drive: {path: "/path/to/library"}
+  roots: {}
+  # What a scan looks through: root, path below it, and (optional) kind, permission and topics for new items.
+  # "known_only: true" only looks for files of items that are in the library; "skip: [name]" leaves out folders of that
+  # name. Example:  - {root: drive, path: "Music", kind: song}
+  folders: []
+  import_files: []                         # JSONL or CSV files inside the content folder, read by "Read my list"
+  # A folder or file with one of these words in its name is never looked at, taken in or shown.
+  never: [medical, legal, visa, passport, bank, payment, invoice, password]
+  settle_minutes: 10                       # files changed this recently may still be copying, so a scan leaves them for the next time
+  agent_items: 6                           # items shown to an agent per question
+  enough_sources: 0                        # with this many checked sources that fit, the research agent leaves out the web; 0 always searches it too
+
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome

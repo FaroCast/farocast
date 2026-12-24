@@ -17,6 +17,7 @@ const NAV: { group: string | null; items: { href: string; label: string; icon: I
     { href: "/studio/projects", label: "Projects", icon: "projects" },
     { href: "/studio/explorer", label: "Project explorer", icon: "explorer" },
     { href: "/studio/write", label: "Write", icon: "write", also: ["/studio/compose"] },
+    { href: "/studio/library", label: "Library", icon: "library", feature: "library" },
     { href: "/studio/images", label: "Images", icon: "images", also: ["/studio/media"] },
     { href: "/studio/profile", label: "Writer profile", icon: "profile" }] },
   { group: "Publish", items: [

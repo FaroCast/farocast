@@ -32,6 +32,7 @@ const PATHS: Record<string, string> = {
   file: "M5 2.8h6.5L15 6.3v10.9H5zM11.3 2.8v3.7H15",
   profile: "M10 3.2a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2ZM3.8 16.8a6.2 6.2 0 0 1 12.4 0",
   clips: "M3 5.5h14v9H3zM6 5.5v9M14 5.5v9M3 8.5h3M3 11.5h3M14 8.5h3M14 11.5h3",
+  library: "M3.5 3.5h3v13h-3zM6.5 5.5h3v11h-3zM11.2 5.3l2.8-.8 3 11.2-2.8.8zM3.5 13.5h3M6.5 13.5h3",
 };
 
 export type IconName = keyof typeof PATHS;

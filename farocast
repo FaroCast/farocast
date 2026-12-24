@@ -13,6 +13,7 @@
 #   farocast doctor         check the install, the settings, the model servers and the ports
 #   farocast build-ui       rebuild the Studio UI after changing its code
 #   farocast rules install-pack [platforms]   copy a starter pack of rule files into your workspace (never overwrites)
+#   farocast library ...    the material library from a terminal: search, show, add, import, scan (docs/library.md)
 #   farocast version
 set -euo pipefail
 repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -126,7 +127,10 @@ if r["skipped"]:
     print(f"  kept as they were (yours already): {', '.join(r['skipped'])}")
 PY
     ) ;;
+  library) # a file named from where you stand is passed on with its full path
+    args=(); for a in "$@"; do if [ -f "$a" ]; then args+=("$(readlink -f "$a")"); else args+=("$a"); fi; done
+    cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m materials ${args[@]+"${args[@]}"} ;;
   version|--version|-v) echo "farocast $version" ;;
-  help|-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
 esac
