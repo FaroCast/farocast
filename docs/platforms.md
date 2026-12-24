@@ -1,6 +1,8 @@
 # Platforms
 
 Every platform is off until you turn it on in the wizard or in Settings > Platforms. Each one posts in one of three ways.
+Step-by-step pages for each connection, opened from each platform's panel in Settings ("How to connect"), are in
+[tutorials/](tutorials/README.md).
 
 | Method | What happens | Risk |
 |---|---|---|

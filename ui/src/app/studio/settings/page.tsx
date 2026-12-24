@@ -543,6 +543,10 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
   );
 }
 
+// docs/tutorials/<name>.md for each platform with a connection ("How to connect" in its panel)
+const TUTORIAL: Record<string, string> = { bluesky: "bluesky", mastodon: "mastodon", youtube: "youtube", vimeo: "vimeo",
+  facebook: "facebook-page", instagram: "instagram", tiktok: "tiktok", linkedin: "linkedin", patreon: "patreon" };
+
 type PatreonSummary = { connected: boolean; ok?: boolean; error?: string; next_step?: string;
   campaign?: { name: string; url: string; patron_count: number | null }; members_only?: number;
   posts?: { id: string; title: string | null; published_at: string | null; url: string | null; members_only: boolean }[] };
@@ -624,7 +628,8 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
           )}
           {keys && (
             <div className="mt-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys</h4>
+              <h4 className="flex items-baseline gap-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys
+                {TUTORIAL[p] && <span className="normal-case tracking-normal"><HowToConnect name={TUTORIAL[p]} /></span>}</h4>
               {method !== "api" && <p className="mt-1 text-xs text-ink-muted">Used only when this platform posts through its API.</p>}
               <ul className="divide-y divide-line">
                 {keys.map(([n, label, secret]) => <PlatformKeyRow key={n} name={n} label={label} secret={secret} s={secrets[n]} onSaved={onKeys} />)}
@@ -633,6 +638,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
               {p === "facebook" && <LastingPageToken onSaved={onKeys} />}
             </div>
           )}
+          {!keys && TUTORIAL[p] && <p className="mt-3"><HowToConnect name={TUTORIAL[p]} /></p>}
           {p === "patreon" && <PatreonPanel />}
           {rest.length > 0 && (
             <details className="mt-4" open={moreOpen || undefined}>

@@ -35,6 +35,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   (`shared/platform_api/patreon.py`, `GET /api/patreon/summary`), a `platform-patreon.md` rule file in the platform
   pack, and **paid pairs**: with `paid_pairs.pairs: {substack: patreon}`, a paid post without its Patreon copy shows an
   issue in Projects. Nothing is paired by default. Tutorial: `docs/tutorials/patreon.md` (test `core/tests/test_patreon.py`).
+- **Tutorials for every connection** in `docs/tutorials/`: Bluesky, Mastodon, LinkedIn, YouTube, Vimeo, Facebook
+  Page, Instagram, TikTok, Patreon, a bucket for the workspace, and the checks. Each says what to make on the
+  provider's site, which scopes to tick, which key to fill in, how to test it and the common errors. Each platform's
+  panel in Settings opens its page in place ("How to connect", `GET /api/tutorials/{name}`, test
+  `core/tests/test_tutorials.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
