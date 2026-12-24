@@ -13,6 +13,9 @@ python-multipart>=0.0.9  # media uploads (File, Form)
 pyyaml>=6.0
 sqlalchemy[asyncio]>=2.0,<2.1
 
+# Agent identities: did:key and signatures (shared/agent_card, core/team)
+cryptography>=42,<52
+
 # Model providers (shared/llm_providers imports all three); same major-version bounds as shared/pyproject.toml
 openai>=1.40,<2.0
 anthropic>=0.34,<1.0

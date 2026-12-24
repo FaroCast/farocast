@@ -7,6 +7,19 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Agent team** (Studio > Agents, off unless `agents.enabled`). An orchestrator runs fixed recipes (article from an
+  idea, article and posts, posts from an article, research and outline, video scripts, check a text) with one
+  specialist per kind of work, each with its own short prompt and only the context it needs, and a separate QA agent
+  that checks in code first (rules, links, numbers, citations, private words), makes only repairs that cannot change
+  the meaning, and then has a model read the text against its source. Research asks the material library before the
+  web. Every agent has its own did:key identity and a credential signed by the agent above it that lists the tools it
+  may use; one gate in code checks it on every call, and there is no tool for publishing. What the agents do goes into
+  a signed, hash-chained log. Texts end as drafts in the job; sending one to Approvals is your click. The writers use
+  the strong model slot and QA the everyday one (new jobs `agent_*` in models.yaml). A writer graph with sourced,
+  confirmed facts about you is read by the agents (`/api/writer`). The video producer writes long and short scripts
+  with checked titles, moods, sources and English lines, and hands nothing over without a recorded consent for any
+  cloned voice or face. See docs/agents.md.
+
 - **Material library** (Studio > Library, off unless `library.enabled`). Keep what was once found (film clips, songs,
   photos, recordings, web sources, quotes, documents, ideas) with the place of each file, its credit line and the terms
   on which it may be used. Search runs in SQLite's own full-text index and forgives spelling, also of words written in
@@ -26,6 +39,9 @@ the project uses [Semantic Versioning](https://semver.org/).
   (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).
 
 ### Changed
+
+- **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
+  not list it yet, instead of saying no model is set up.
 
 - **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from
   Meta's Graph API Explorer: Studio swaps it with your app's id and secret (new keys META_APP_ID and META_APP_SECRET)

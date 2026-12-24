@@ -14,6 +14,7 @@ const NAV: { group: string | null; items: { href: string; label: string; icon: I
   { group: null, items: [{ href: "/studio", label: "Home", icon: "home" }] },
   { group: "Create", items: [
     { href: "/studio/brainstorm", label: "Brainstorm", icon: "brainstorm" },
+    { href: "/studio/agents", label: "Agents", icon: "agents", feature: "agents" },
     { href: "/studio/projects", label: "Projects", icon: "projects" },
     { href: "/studio/explorer", label: "Project explorer", icon: "explorer" },
     { href: "/studio/write", label: "Write", icon: "write", also: ["/studio/compose"] },

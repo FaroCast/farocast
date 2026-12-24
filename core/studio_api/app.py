@@ -121,7 +121,7 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
-FEATURES = {"clips": "clips", "library": "library"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+FEATURES = {"clips": "clips", "library": "library", "agents": "agents"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
 
 
 def features(c=None) -> Dict[str, bool]:
@@ -725,6 +725,10 @@ from studio_api import clips  # noqa: E402  (Clips: the clip log, off unless cli
 app.include_router(clips.router)
 from studio_api import materials  # noqa: E402  (Library: what was once found, with search, off unless library.enabled)
 app.include_router(materials.router)
+from studio_api import agents as team_api  # noqa: E402  (Agents: the team, its log and its jobs, off unless agents.enabled)
+from studio_api import writer_graph  # noqa: E402  (the writer graph the agents read, with the team)
+app.include_router(team_api.router)
+app.include_router(writer_graph.router)
 
 
 @app.get("/api/capabilities")
@@ -842,6 +846,10 @@ def _start_scheduler():
     stale = runner.recover_stale()
     if stale:
         print(f"marked {stale} interrupted run(s) as stopped", flush=True)
+    if (cfg().get("agents") or {}).get("enabled"):
+        broken = team_api.O.recover(session_factory(cfg()))
+        if broken:
+            print(f"marked {broken} agent job(s) as stopped", flush=True)
     threading.Thread(target=_scheduler_loop, name="scheduler", daemon=True).start()
 
 

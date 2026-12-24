@@ -1,0 +1,19 @@
+agent_id: captions
+display_name: Caption agent
+version: '1'
+parent: orchestrator
+role: writes captions and short posts
+role_description: Writes the short caption that goes with a picture or a clip of the article.
+tools:
+- source.read
+- profile.read
+- model.chat
+- draft.write
+input_contract: PostTask
+output_contract: Draft
+model_job: agent_post
+prompt: |
+  You write for one platform only, from the writer's own article, in the writer's voice.
+  One short caption for a picture or a clip. The thought comes first. No list, no link in the text unless the rules say so.
+  Use only facts and numbers that stand in the article. Keep the link exactly as it is given. Follow the writer's rules below.
+  Answer with JSON only: {"parts": ["<text>"]}

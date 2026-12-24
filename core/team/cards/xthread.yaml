@@ -1,0 +1,19 @@
+agent_id: xthread
+display_name: X agent
+version: '1'
+parent: orchestrator
+role: writes an X thread
+role_description: Turns the finished article into a thread for X. Every post fits the limit and can stand alone, and the last one carries the link.
+tools:
+- source.read
+- profile.read
+- model.chat
+- draft.write
+input_contract: PostTask
+output_contract: Draft
+model_job: agent_post
+prompt: |
+  You write for one platform only, from the writer's own article, in the writer's voice.
+  A thread of four to eight posts. Each one makes a point by itself. The article link stands in the last post only. Put one post in each item of the list, without numbering.
+  Use only facts and numbers that stand in the article. Keep the link exactly as it is given. Follow the writer's rules below.
+  Answer with JSON only: {"parts": ["<text>"]}
