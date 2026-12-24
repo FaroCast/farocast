@@ -4,22 +4,22 @@
 # A Postgres ledger (database.url = postgresql://...) also needs psycopg[binary]; the default SQLite ledger does not.
 
 # Studio API
-fastapi>=0.110
-uvicorn[standard]>=0.29
-pydantic>=2.5
-python-multipart>=0.0.9  # media uploads (File, Form)
+fastapi>=0.168.3
+uvicorn[standard]>=0.58.0
+pydantic>=2.14.4
+python-multipart>=0.0.37  # media uploads (File, Form)
 
 # Settings and the publishing ledger (SQLite by default; tables are created at startup)
-pyyaml>=6.0
-sqlalchemy[asyncio]>=2.0,<2.1
+pyyaml>=6.0.5
+sqlalchemy[asyncio]>=2.1.10,<2.2
 
 # Agent identities: did:key and signatures (shared/agent_card, core/team)
-cryptography>=42,<52
+cryptography>=51.0.1,<52
 
 # Model providers (shared/llm_providers imports all three); same major-version bounds as shared/pyproject.toml
-openai>=1.40,<2.0
-anthropic>=0.34,<1.0
-google-genai>=0.8,<1.0
+openai>=3.74.1,<4.0
+anthropic>=2.23.0,<3.0
+google-genai>=3.12.0,<4.0
 
 # Images (media uploads, carousel slides)
-pillow>=10.0
+pillow>=13.0.0
