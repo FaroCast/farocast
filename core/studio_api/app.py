@@ -695,6 +695,10 @@ from studio_api import connect  # noqa: E402  (OAuth connections: LinkedIn)
 app.include_router(connect.router)
 from studio_api import model_presets  # noqa: E402  (Settings > Models: presets, where text goes)
 app.include_router(model_presets.router)
+from studio_api import remote_storage  # noqa: E402  (a bucket or folder as the workspace: pull, Update live)
+from studio_api import tutorials  # noqa: E402  (docs/tutorials, opened from Settings > How to connect)
+app.include_router(remote_storage.router)
+app.include_router(tutorials.router)
 
 
 @app.get("/api/capabilities")

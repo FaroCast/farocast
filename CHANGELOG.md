@@ -11,6 +11,13 @@ the project uses [Semantic Versioning](https://semver.org/).
   one click (nothing is saved until Save), with a **backup model for every job** that each job can opt out of. Every
   model shows where your text goes: stays on this machine, stays on your own network, or sent to the provider
   (`model_presets` in `config/defaults.yaml`, `GET /api/models/presets`, test `core/tests/test_model_presets.py`).
+- **A workspace kept in a bucket or another folder** (off by default). Settings > Folder and storage pulls the text and
+  images of an S3-compatible bucket (AWS S3, DigitalOcean Spaces, MinIO) or another folder into a local copy; in Files
+  each file of that copy has **Save locally** and **Update live**, which shows the change first and writes only after a
+  confirm, refusing when the remote changed in between. Nothing is deleted on the remote, local changes are never
+  overwritten by a pull, and a published post's live version on its platform is never touched. A bucket needs boto3.
+  Tutorial: `docs/tutorials/s3-and-spaces.md` (`remote_storage` in `config/defaults.yaml`, test
+  `core/tests/test_remote_storage.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`

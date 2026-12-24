@@ -7,6 +7,8 @@ import RulesEditor from "@/studio/RulesEditor";
 import PlatformLogo from "@/studio/PlatformLogo";
 import { platformName } from "@/studio/ui";
 import { PLATFORM_KEYS, STATUS_CALL } from "@/studio/platformKeys";
+import type { StorageStatus } from "@/studio/files/RemoteBar";
+import HowToConnect from "@/studio/HowToConnect";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -33,7 +35,7 @@ const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" |
   { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
   { id: "writing", label: "Writing", scope: "app", keys: ["derive", "briefs", "layout"], help: "What the Write page produces for each platform, research briefs, and how your folder maps to platforms." },
   { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "desktop", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, the desktop window, and experimental features. The setup wizard is at /studio/welcome/." },
-  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "storage", "database"], help: "Which folder Studio works on, where media and backups go, and the database." },
+  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "remote_storage", "storage", "database"], help: "Which folder Studio works on (on this computer, or pulled from a bucket such as S3 or DigitalOcean Spaces, or another folder), where media and backups go, and the database." },
 ];
 
 const isObj = (v: Json): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -642,6 +644,51 @@ function PlatformsPanel({ platforms, edits, onEdit, choices, goTo }:
   );
 }
 
+/** Settings > Folder and storage: a bucket or another folder behind the workspace (off until named and turned on). */
+function RemoteStoragePanel({ onUsed }: { onUsed: () => void }) {
+  const st = useApi<StorageStatus>("/api/storage/status");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error" | "info"; text: string } | null>(null);
+  const s = st.data;
+  if (!s) return null;
+  const run = async (what: string, f: () => Promise<string>) => {
+    setBusy(what); setMsg(null);
+    try { setMsg({ kind: "ok", text: await f() }); st.reload(); } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); } finally { setBusy(null); }
+  };
+  return (
+    <section aria-label="Remote workspace" className="mb-5 rounded-md border border-line p-3">
+      <h3 className="text-sm font-semibold text-ink">Workspace in a bucket or another folder</h3>
+      {!s.configured ? (
+        <p className="mt-1 text-xs text-ink-muted">{s.why} Fill in Remote storage below, put the keys{s.key_names.length ? ` (${s.key_names.join(", ")})` : ""} under Keys, then Save. <HowToConnect name="s3-and-spaces" /></p>
+      ) : (
+        <>
+          <p className="mt-1 text-xs text-ink-muted">
+            {s.label}: {s.last_pull ? `last pulled ${new Date(s.last_pull).toLocaleString()}, ${s.files} files` : "not pulled yet"}. The pulled copy is in {s.cache_dir}.
+            {s.active ? " Files works on it now; each file there has Save locally and Update live." : " Files does not work on it yet."}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="quiet" disabled={!!busy} onClick={() => run("check", async () => {
+              const r = await api<{ ok: boolean; error?: string; sample?: string[] }>("/api/storage/check", { method: "POST" });
+              if (!r.ok) throw new Error(r.error || "not reachable");
+              return `Reached ${s.label}. ${r.sample?.length ? `First files: ${r.sample.join(", ")}` : "It is empty."}`;
+            })}>{busy === "check" ? "Checking" : "Check connection"}</Button>
+            <Button disabled={!!busy} onClick={() => run("pull", async () => {
+              const r = await api<{ pulled_count: number; unchanged: number; kept_local: string[]; too_large: string[] }>("/api/storage/pull", { method: "POST" });
+              return `Pulled ${r.pulled_count} files, ${r.unchanged} unchanged.${r.kept_local.length ? ` Kept your local changes to ${r.kept_local.length}: ${r.kept_local.slice(0, 5).join(", ")}.` : ""}${r.too_large.length ? ` ${r.too_large.length} too large to pull.` : ""}`;
+            })}>{busy === "pull" ? "Pulling" : "Pull content and images"}</Button>
+            {!s.active && <Button variant="quiet" disabled={!!busy} onClick={() => run("use", async () => {
+              await api("/api/settings", { method: "PUT", body: JSON.stringify({ app: { workspace: { root: s.cache_dir } } }) });
+              onUsed(); return `Files now works on ${s.cache_dir}. Your previous settings file was kept as a backup.`;
+            })}>Work on the pulled copy</Button>}
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">Nothing is deleted in the remote. Update live never changes a post that is already live on a platform, only the stored copy.</p>
+        </>
+      )}
+      {msg && <div className="mt-2"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { data, error, reload } = useApi<Settings>("/api/settings");
   const ch = useApi<{ choices: Choices }>("/api/settings/choices");
@@ -769,6 +816,7 @@ export default function SettingsPage() {
           {t.scope === "models" && data && <Routing models={data.models} onSaved={reload} choices={choices} />}
           {(t.scope === "app" || t.scope === "workspace") && (
             <>
+              {t.id === "folder" && <RemoteStoragePanel onUsed={reload} />}
               {t.id === "platforms" && isObj(source.platforms ?? null) ? (
                 <PlatformsPanel platforms={source.platforms as Obj} edits={edits} choices={choices} goTo={goTo}
                   onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />

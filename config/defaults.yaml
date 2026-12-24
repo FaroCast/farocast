@@ -18,6 +18,29 @@ storage:
   media_dir: "shared-media"
   backups_dir: "${FAROCAST_HOME}/backups"
 
+# A workspace kept in a bucket or another folder. Off unless enabled and a bucket or folder is named. Pull copies its
+# text and images into cache_dir; point workspace.root at that folder to work on it in Files, where each file then has
+# two buttons: Save locally (this computer only) and Update live (back to the remote, after you see what changes).
+# Nothing is ever deleted on the remote, and Update live never edits a post that is already live on a platform.
+# Tutorial: docs/tutorials/s3-and-spaces.md. A bucket needs the boto3 package (pip install boto3).
+remote_storage:
+  enabled: false
+  kind: s3                    # s3: AWS S3, DigitalOcean Spaces, MinIO or any S3-compatible service; folder: a local or mounted folder
+  label: ""                   # shown on the buttons, e.g. "my bucket"; empty uses the bucket name
+  bucket: ""
+  prefix: ""                  # a folder inside the bucket; empty is the whole bucket
+  endpoint_url: ""            # empty for AWS; https://<region>.digitaloceanspaces.com for Spaces; http://localhost:9000 for MinIO
+  region: "us-east-1"
+  folder: ""                  # kind: folder only
+  # Names of the two keys in Farocast's key file (Settings > Keys); the values never go in the settings.
+  access_key_name: "S3_ACCESS_KEY_ID"
+  secret_key_name: "S3_SECRET_ACCESS_KEY"
+  cache_dir: ""               # the pulled copy; empty is remote-workspace in Farocast's data folder
+  extensions: [.md, .markdown, .txt, .yaml, .yml, .json, .csv, .png, .jpg, .jpeg, .gif, .webp, .svg, .pdf]
+  max_files: 5000
+  max_file_bytes: 25000000
+  diff_lines: 400             # lines of the change shown before Update live
+
 # Studio > Files: the editor view of the workspace folder.
 files:
   # Never shown or opened: version-control and build folders, and the folders and files that hold keys.
@@ -589,6 +612,8 @@ secrets:
   TIKTOK_REFRESH_TOKEN: "TikTok refresh token"
   GEMINI_API_KEY: "Google Gemini API key"
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
+  S3_ACCESS_KEY_ID: "Bucket access key (S3, DigitalOcean Spaces, MinIO; only for a workspace kept in a bucket)"
+  S3_SECRET_ACCESS_KEY: "Bucket secret key"
 
 # Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
 api:

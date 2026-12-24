@@ -12,6 +12,7 @@ import { STAGES } from "@/studio/Stage";
 import type { Cursor } from "@/studio/files/CodeEditor";
 import Preview, { splitFrontMatter } from "@/studio/files/Preview";
 import Tree, { useTree } from "@/studio/files/Tree";
+import RemoteBar, { useStorage } from "@/studio/files/RemoteBar";
 
 const CodeEditor = dynamic(() => import("@/studio/files/CodeEditor"), { ssr: false,
   loading: () => <div className="p-6 text-sm text-ink-muted">Opening the editor</div> });
@@ -96,6 +97,7 @@ function Workbench() {
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
   const restored = useRef(false);
+  const remote = useStorage();  // a bucket or another folder behind the workspace: Save locally and Update live
 
   const say = useCallback((text: string, kind: "ok" | "error" = "ok") => {
     setToast({ text, kind });
@@ -432,6 +434,9 @@ function Workbench() {
               <button onClick={() => keepMine(cur.path)} className="rounded bg-sea px-2 py-0.5 font-medium text-white hover:bg-sea-dark">Keep mine and save</button>
               <span className="text-ink-muted">The disk version is backed up either way.</span>
             </div>
+          )}
+          {cur && remote?.active && (cur.kind === "text" || cur.kind === "image" || cur.kind === "pdf") && (
+            <RemoteBar path={cur.path} dirty={dirty(cur)} saveLocal={() => save(cur.path)} status={remote} say={say} />
           )}
           <div className="relative flex min-h-0 flex-1">
             <div className="min-h-0 min-w-0 flex-1">
