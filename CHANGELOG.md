@@ -7,6 +7,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Model presets** in Settings > Models: Local small, Local large, API budget and API best fill your model slots in
+  one click (nothing is saved until Save), with a **backup model for every job** that each job can opt out of. Every
+  model shows where your text goes: stays on this machine, stays on your own network, or sent to the provider
+  (`model_presets` in `config/defaults.yaml`, `GET /api/models/presets`, test `core/tests/test_model_presets.py`).
+
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
   (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).

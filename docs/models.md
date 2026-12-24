@@ -18,6 +18,23 @@ strong one cannot be reached, and a server that is off is skipped after a two-se
 Advanced: `$FAROCAST_HOME/models.yaml` (written by the wizard) maps each job to a slot or to a specific model, with
 options such as `reasoning_effort` or `num_ctx`. Settings > Models edits it.
 
+## Presets and the backup model
+
+Settings > Models starts with four presets: **Local small** (one small Ollama model on this computer), **Local
+large** (vLLM on a GPU machine you run, with Ollama as the backup), **API budget** (Groq, with Gemini as the backup)
+and **API best** (Anthropic, with Gemini as the backup). A preset only fills the form; nothing is saved until you
+press Save, which keeps a copy of the previous `models.yaml`. Each preset card lists the providers it uses and where
+your text goes with each. The presets live in `config/defaults.yaml` under `model_presets`; add your own in your
+settings file with `slots`, optional `jobs` (a model of its own for one job) and an optional `backup` (`null`
+removes yours).
+
+The **backup for every job** is tried last, after a job's own model and its fallback, so work goes on when your main
+server is off. A job can opt out with "use the backup" unticked (`no_backup: true` in `models.yaml`).
+
+Every model choice shows where text sent to it goes: **stays on this machine**, **stays on your own network** or
+**sent to** the provider. It is read from the provider's address only; set `location: this_machine`, `own_network`
+or `hosted` on a provider under `llm.providers` when the address says too little (a proxy, for example).
+
 ## Local or hosted
 
 | Provider | Kind | Default address | Key |

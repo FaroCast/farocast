@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/studio/api";
-import { Button, Notice, PageHeader, useApi, WhereBadge } from "@/studio/ui";
+import { Button, Notice, PageHeader, useApi } from "@/studio/ui";
 import RulesEditor from "@/studio/RulesEditor";
 import PlatformLogo from "@/studio/PlatformLogo";
 import { platformName } from "@/studio/ui";
@@ -27,7 +27,7 @@ const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" |
   { id: "rules", label: "Writing rules", scope: "rules", help: "How the agents write and what they check: tone, dos and don'ts and platform formats as plain text, and the automatic checks (banned words, limits, links)." },
   { id: "keys", label: "Keys", scope: "keys", help: "API keys and the Playwright extension token. They live in Farocast's own key file, secrets.env in its data folder ($FAROCAST_HOME, normally ~/.local/share/farocast), outside the code and never in the settings files, and are shown masked." },
   { id: "workspace", label: "Workspace", scope: "workspace", help: "Your accounts, publications, day-0 set and where things live in your content folder. Saved to the folder's .farocast/workspace.yaml." },
-  { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached. Pick from what each server offers, or type a name." },
+  { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached, then to the backup for every job. Start from a preset, pick from what each server offers, or type a name. Each model shows whether your text stays on this machine or is sent to a provider." },
   { id: "models", label: "Model servers", scope: "app", keys: ["llm"], help: "Where each model server or provider lives. Keys are set under Keys." },
   { id: "platforms", label: "Platforms", scope: "app", keys: ["platforms"], help: "For each platform, how Studio posts (your Chrome, the API, or you post it yourself), plus addresses and limits. Connecting LinkedIn through its API is done in the setup wizard at /studio/welcome/, step Platforms." },
   { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
@@ -291,8 +291,20 @@ function ShellKeys() {
   );
 }
 
-function ModelPick({ id, spec, onChange, avail, providers }:
-  { id: string; spec: { provider: string; model: string }; onChange: (s: { provider: string; model: string }) => void; avail: Available; providers: Record<string, string> }) {
+type Where = { kind: "this_machine" | "own_network" | "hosted"; label: string; name?: string };
+type PresetRouting = { slots: Record<string, Pick2 | null>; jobs: Record<string, JobSpec>; backup?: Pick2 | null };
+type Preset = { id: string; label: string; note: string; routing: PresetRouting; where: (Where & { provider: string })[] };
+type PresetsData = { presets: Preset[]; where: Record<string, Where>; backup: Pick2 | null };
+
+/** Where a model sends your text, read from its server address: this machine, your own network, or a provider. */
+function WhereLabel({ w }: { w?: Where }) {
+  if (!w) return null;
+  const cls = w.kind === "hosted" ? "bg-signal-wait/15 text-[#8a5d00]" : "bg-signal-live/10 text-signal-live";
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{w.label}</span>;
+}
+
+function ModelPick({ id, spec, onChange, avail, providers, where }:
+  { id: string; spec: { provider: string; model: string }; onChange: (s: { provider: string; model: string }) => void; avail: Available; providers: Record<string, string>; where?: Record<string, Where> }) {
   const list = avail[spec.provider]?.models || [];
   return (
     <span className="flex flex-wrap items-center gap-2">
@@ -304,36 +316,62 @@ function ModelPick({ id, spec, onChange, avail, providers }:
         className="w-72 rounded-md border border-line bg-white px-2 py-1 font-mono text-[13px]" placeholder="model name" />
       {avail[spec.provider]?.error && <span className="text-xs text-[#8a5d00]" title={avail[spec.provider].error || ""}>server not reachable</span>}
       {!avail[spec.provider]?.error && list.length > 0 && !list.includes(spec.model) && <span className="text-xs text-[#8a5d00]">not on that server</span>}
+      <WhereLabel w={where?.[spec.provider]} />
     </span>
   );
 }
 
 type Pick2 = { provider: string; model: string; options?: Obj };
-type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown };
+type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown; no_backup?: boolean };
 const SLOTS: [string, string][] = [["everyday", "Everyday: checks, short posts, replies"], ["strong", "Strong: long drafts, weekly analysis"],
   ["embeddings", "Embeddings: searching your archive by meaning"]];
 
 function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => void; choices: Choices }) {
   const avail = useApi<Available>("/api/models/available");
-  const privacy = useApi<{ slots: Record<string, { where: string } | null> }>("/api/models/privacy");
-  const src = { slots: (models.slots || {}) as unknown as Record<string, Pick2 | null>, jobs: (models.jobs || {}) as unknown as Record<string, JobSpec> };
+  const pre = useApi<PresetsData>("/api/models/presets");
+  const where = pre.data?.where || {};
+  const src = { slots: (models.slots || {}) as unknown as Record<string, Pick2 | null>, jobs: (models.jobs || {}) as unknown as Record<string, JobSpec>,
+    backup: ((models.backup as unknown) as Pick2 | undefined) || null };
   const [edit, setEdit] = useState(src);
+  const [applied, setApplied] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  useEffect(() => { setEdit(JSON.parse(JSON.stringify(src))); }, [models]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setEdit(JSON.parse(JSON.stringify(src))); setApplied(null); }, [models]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(edit) !== JSON.stringify(src);
   const providers = choices.provider || {};
   const first = Object.keys(providers)[0] || "ollama";
   const save = async () => {
     try {
       const slots = Object.fromEntries(Object.entries(edit.slots).map(([k, v]) => [k, v && v.model ? v : null]));
-      const r = await api<{ saved: string[] }>("/api/models", { method: "PUT", body: JSON.stringify({ models: { slots, jobs: edit.jobs } }) });
-      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(", ")}, with a backup.` }); onSaved(); privacy.reload();
+      const backup = edit.backup && edit.backup.model ? edit.backup : null;
+      const r = await api<{ saved: string[] }>("/api/models", { method: "PUT", body: JSON.stringify({ models: { slots, jobs: edit.jobs, backup } }) });
+      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(", ")}, with a copy of the previous file.` }); onSaved(); pre.reload();
     } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
   };
   const setSlot = (k: string, v: Pick2 | null) => setEdit((e) => ({ ...e, slots: { ...e.slots, [k]: v } }));
   const setJob = (k: string, v: JobSpec) => setEdit((e) => ({ ...e, jobs: { ...e.jobs, [k]: v } }));
+  const usePreset = (p: Preset) => {
+    setEdit((e) => ({ slots: JSON.parse(JSON.stringify(p.routing.slots)), jobs: JSON.parse(JSON.stringify(p.routing.jobs)),
+      backup: "backup" in p.routing ? (p.routing.backup ? JSON.parse(JSON.stringify(p.routing.backup)) : null) : e.backup }));
+    setApplied(p.label); setMsg(null);
+  };
   return (
     <>
+      <section aria-label="Presets" className="mb-5">
+        <h3 className="mb-1 text-sm font-semibold">Presets</h3>
+        <p className="mb-2 max-w-[70ch] text-xs text-ink-muted">One click fills your models below. Nothing is saved until you press Save, and every model stays editable. The presets are in config/defaults.yaml under model_presets; add your own in your settings file.</p>
+        {pre.error && <Notice kind="error">{pre.error}</Notice>}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {(pre.data?.presets || []).map((p) => (
+            <li key={p.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
+              <span className="text-sm font-medium">{p.label}</span>
+              {p.note && <span className="text-xs text-ink-muted">{p.note}</span>}
+              <span className="flex flex-wrap gap-2">{p.where.map((w) => <span key={w.provider} className="flex items-center gap-1 text-xs text-ink-muted">{providers[w.provider] || w.provider}: <WhereLabel w={w} /></span>)}</span>
+              <span><Button variant="quiet" onClick={() => usePreset(p)}>Fill in {p.label}</Button></span>
+            </li>
+          ))}
+        </ul>
+        {applied && <div className="mt-2"><Notice>{applied} filled in. Check the models, then Save.</Notice></div>}
+      </section>
       {Object.entries(avail.data || {}).map(([p, a]) => (
         <datalist key={p} id={`models-${p}`}>{a.models.map((m) => <option key={m} value={m} />)}</datalist>
       ))}
@@ -351,9 +389,8 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
               <span className="text-sm font-medium">{label}</span>
               <span className="flex flex-wrap items-center gap-2">
                 {v ? <>
-                  <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers}
+                  <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setSlot(k, { ...v, ...x })} />
-                  <WhereBadge where={privacy.data?.slots?.[k]?.where} />
                   <button className="text-xs text-signal-fail hover:underline" onClick={() => setSlot(k, null)}>Clear</button>
                 </> : <button className="text-sm text-sea hover:underline" onClick={() => setSlot(k, { provider: first, model: "" })}>Choose a model</button>}
               </span>
@@ -377,18 +414,38 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
                   <option value="custom">A model of its own</option>
                 </select>
                 {mode === "custom" && (
-                  <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers}
+                  <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setJob(job, { ...s, ...x })} />
                 )}
                 {mode !== "custom" && !edit.slots[mode]?.model && <span className="text-xs text-[#8a5d00]">that model is not chosen yet</span>}
+                {edit.backup && (
+                  <label className="flex items-center gap-1 text-xs text-ink-muted">
+                    <input type="checkbox" className="accent-sea" checked={!s.no_backup}
+                      onChange={(e) => { const n = { ...s }; if (e.target.checked) delete n.no_backup; else n.no_backup = true; setJob(job, n); }} />
+                    use the backup
+                  </label>
+                )}
               </span>
             </li>
           );
         })}
       </ul>
+      <section aria-label="Backup model" className="mt-4 rounded-md border border-line p-3">
+        <h3 className="text-sm font-semibold">Backup for every job</h3>
+        <p className="mb-2 text-xs text-ink-muted">Tried last, after a job&apos;s own model and its fallback, so work goes on when your main server is off. A job can opt out above.</p>
+        {edit.backup ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <ModelPick id="backup" spec={{ provider: edit.backup.provider, model: edit.backup.model }} avail={avail.data || {}} providers={providers} where={where}
+              onChange={(x) => setEdit((e) => ({ ...e, backup: { ...(e.backup || {}), ...x } }))} />
+            <button className="text-xs text-signal-fail hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: null }))}>Remove the backup</button>
+          </span>
+        ) : (
+          <button className="text-xs text-sea hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: { provider: first, model: "" } }))}>Add a backup model</button>
+        )}
+      </section>
       <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
         <Button onClick={save} disabled={!dirty}>Save changes</Button>
-        <Button variant="quiet" onClick={() => setEdit(JSON.parse(JSON.stringify(src)))} disabled={!dirty}>Discard</Button>
+        <Button variant="quiet" onClick={() => { setEdit(JSON.parse(JSON.stringify(src))); setApplied(null); }} disabled={!dirty}>Discard</Button>
       </div>
       {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
     </>

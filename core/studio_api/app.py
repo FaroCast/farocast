@@ -191,6 +191,10 @@ def put_models(patch: ModelsPatch):
     for job, spec in (merged.get("jobs") or {}).items():
         if not spec.get("slot") and not (spec.get("provider") and spec.get("model")):
             raise HTTPException(400, f"job {job}: give a slot, or a provider and a model")
+    if "backup" in merged and not merged["backup"]:  # a preset or the form removed the shared backup
+        merged.pop("backup")
+    elif merged.get("backup") and not (merged["backup"].get("slot") or (merged["backup"].get("provider") and merged["backup"].get("model"))):
+        raise HTTPException(400, "backup: give a slot, or a provider and a model")
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         shutil.copy2(path, path.with_suffix(f".yaml.bak-{dt.datetime.now():%Y%m%d-%H%M%S}"))
@@ -689,6 +693,8 @@ from studio_api import setup as setup_routes  # noqa: E402  (first-run wizard, m
 app.include_router(setup_routes.router)
 from studio_api import connect  # noqa: E402  (OAuth connections: LinkedIn)
 app.include_router(connect.router)
+from studio_api import model_presets  # noqa: E402  (Settings > Models: presets, where text goes)
+app.include_router(model_presets.router)
 
 
 @app.get("/api/capabilities")

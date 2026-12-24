@@ -120,6 +120,42 @@ llm:
   connect_timeout_seconds: 2   # a model server that does not accept a connection this fast is skipped
   reach_cache_seconds: 30      # how long "reachable or not" is remembered
   routing_file: "core/models.yaml"
+  # Where text goes is read from each provider's address (localhost: this machine; a private address, a machine name
+  # without a dot or a .local/.lan/.ts.net name: your own network; anything else: sent to that provider). Set
+  # location: this_machine, own_network or hosted on a provider to say it yourself, for a proxy say.
+
+# Settings > Models > Presets: one click fills the model slots. Nothing is saved until Save, which keeps a copy of the
+# previous routing file, and every slot and job stays editable afterwards. slots: the everyday and strong model (strong
+# copies everyday when left out); jobs: single jobs that get a model of their own; backup: the shared last resort for
+# every job (null removes it; leaving it out keeps yours). Model names are starting points: check that your server or
+# account has them (Settings shows what each server offers). Add your own presets in your settings file.
+model_presets:
+  local_small:
+    label: "Local small"
+    note: "A small model in Ollama on this computer. Nothing leaves the machine; slower and plainer writing. About 8 GB of memory."
+    slots:
+      everyday: {provider: ollama, model: "qwen3:8b"}
+  local_large:
+    label: "Local large"
+    note: "Larger open models on a GPU machine you run (vLLM), with Ollama as the backup. Nothing leaves your network."
+    slots:
+      everyday: {provider: vllm, model: "openai/gpt-oss-20b"}
+      strong: {provider: vllm, model: "openai/gpt-oss-120b"}
+    backup: {provider: ollama, model: "qwen3:8b"}
+  api_budget:
+    label: "API budget"
+    note: "Low-cost hosted models. Your drafts are sent to Groq, and to Google when Groq fails. Keys under Settings > Keys."
+    slots:
+      everyday: {provider: groq, model: "openai/gpt-oss-20b"}
+      strong: {provider: groq, model: "openai/gpt-oss-120b"}
+    backup: {provider: gemini, model: "gemini-2.5-flash"}
+  api_best:
+    label: "API best"
+    note: "The strongest hosted models. Your drafts are sent to Anthropic, and to Google when Anthropic fails. Costs more per job."
+    slots:
+      everyday: {provider: anthropic, model: "claude-haiku-4-5"}
+      strong: {provider: anthropic, model: "claude-sonnet-4-5"}
+    backup: {provider: gemini, model: "gemini-2.5-pro"}
 
 browser:
   enabled: true
