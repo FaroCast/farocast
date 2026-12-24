@@ -816,6 +816,7 @@ images:
       enabled: true
       note: "Uses your own ChatGPT account in the Farocast tab group, one image at a time."
       task: "chatgpt.image"
+      experimental_flag: chatgpt_images
       url: "https://chatgpt.com/"
       prompt_template: "Create an image with aspect ratio {aspect}: {prompt}"
       wait_seconds: 240
@@ -830,6 +831,50 @@ images:
       stable_polls: 3
       poll_ms: 3000
       chunk_chars: 400000
+    # Gemini in your own logged-in Chrome (experimental, off unless experimental.gemini_images is on). Same safety as
+    # the ChatGPT task: one tab in the Farocast tab group, a new chat each time, nothing posted, no password ever typed
+    # (when Gemini is not logged in the task stops and says so). Gemini's page changes often: adjust the selectors here.
+    gemini_chrome:
+      label: "Gemini in my Chrome"
+      enabled: true
+      note: "Uses your own Gemini account in the Farocast tab group, one image at a time."
+      task: "gemini.image"
+      experimental_flag: gemini_images
+      url: "https://gemini.google.com/app"
+      prompt_template: "Generate an image with aspect ratio {aspect}: {prompt}"
+      wait_seconds: 240
+      max_count: 1
+      selectors:
+        box: 'rich-textarea .ql-editor[contenteditable="true"], div[contenteditable="true"][role="textbox"]'
+        send: 'button[aria-label*="Send" i], button.send-button'
+        stop: 'button[aria-label*="Stop" i]'
+        image: 'model-response img.image, generated-image img, img[alt*="generated" i]'
+        turn: 'model-response'
+      min_px: 256
+      stable_polls: 3
+      poll_ms: 3000
+      chunk_chars: 400000
+  # GIFs made on this computer from a few images or a short clip (ffmpeg with a palette pass, or Pillow when ffmpeg is
+  # missing), saved into the project's images folder like any other image. Limits per platform are starting values; a
+  # GIF over its limit is made again with fewer colours, then a smaller width.
+  gif:
+    default_fps: 10
+    max_fps: 20
+    max_frames: 150
+    max_seconds: 15            # longest clip turned into a GIF
+    default_width: 640
+    min_width: 240
+    colours: 128
+    ffmpeg: "ffmpeg"
+    timeout_seconds: 120
+    platforms:
+      x: {max_bytes: 15000000, max_width: 1280}
+      linkedin: {max_bytes: 5000000, max_width: 1200}
+      bluesky: {max_bytes: 1000000, max_width: 1000}
+      mastodon: {max_bytes: 16000000, max_width: 1280}
+      substack: {max_bytes: 10000000, max_width: 1200}
+      medium: {max_bytes: 25000000, max_width: 1400}
+      any: {max_bytes: 8000000, max_width: 800}
   search:
     default_sources: [openverse, wikimedia]
     per_source: 20
@@ -868,4 +913,5 @@ desktop:
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome
+  gemini_images: false     # generate images through your Gemini account in Chrome
   google_images: false     # search Google Images in Chrome for reference pictures

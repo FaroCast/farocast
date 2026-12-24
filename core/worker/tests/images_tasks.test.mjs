@@ -1,4 +1,4 @@
-// Offline tests for the Studio > Images browser tasks (tasks/chatgpt_image.mjs, tasks/google_images.mjs).
+// Offline tests for the Studio > Images browser tasks (tasks/chatgpt_image.mjs, gemini_image.mjs, google_images.mjs).
 // A headless Chromium loads stand-in pages served from memory (no network, no real ChatGPT or Google); the session
 // below runs each page function the way the worker does, from its source text, so a function that leans on outer
 // variables fails here too. Run from core/worker: node --test tests/images_tasks.test.mjs
@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { loadConfig } from "../config.mjs";
 import { generate } from "../tasks/chatgpt_image.mjs";
 import { search } from "../tasks/google_images.mjs";
+import { generate as geminiGenerate } from "../tasks/gemini_image.mjs";
 
 const fakeSession = (page) => {
   const exec = async (fn, args) => new Function(`return (${fn.toString()})`)()(page, ...args);
@@ -131,4 +132,50 @@ test("google.images reads results, titles, sites and original images from the pa
 
 test("google.images refuses an address that is not a Google search", async () => {
   await assert.rejects(search(fakeSession(null), loadConfig(), { url: "https://evil.example/search?q=x" }, () => {}), /not a Google search/);
+});
+
+// Stand-in for Gemini's page: a contenteditable prompt box, a send button, a model-response turn with the picture.
+const GEMINI = `<!doctype html><html><body>
+<rich-textarea><div class="ql-editor" contenteditable="true" role="textbox"></div></rich-textarea>
+<button aria-label="Send message" onclick="go()">Send</button>
+<script>
+function go() {
+  window.__sent = document.querySelector(".ql-editor").innerText;
+  const stop = document.createElement("button"); stop.setAttribute("aria-label", "Stop response"); document.body.appendChild(stop);
+  setTimeout(() => {
+    const turn = document.createElement("model-response");
+    const img = new Image(); img.className = "image"; img.alt = "AI generated"; img.src = "/gen/img1.png";
+    turn.append(img); document.body.appendChild(turn); stop.remove();
+  }, 300);
+}
+</script></body></html>`;
+
+test("gemini.image uses the same safe steps with Gemini's own selectors", async () => {
+  const cfg = loadConfig();
+  cfg.images.providers.gemini_chrome = { ...cfg.images.providers.gemini_chrome, poll_ms: 200, stable_polls: 2, wait_seconds: 15, min_px: 100 };
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "cf-gemini-"));
+  await withPage({}, async (page) => {
+    const big = await pngBytes(page, 300, 300);
+    await page.route("**/*", (route) => {
+      const u = new URL(route.request().url());
+      if (u.pathname === "/app") return route.fulfill({ contentType: "text/html", body: GEMINI });
+      if (u.pathname === "/gen/img1.png") return route.fulfill({ contentType: "image/png", body: big });
+      return route.fulfill({ status: 404, body: "" });
+    });
+    const r = await geminiGenerate(fakeSession(page), cfg, { prompt: "A harbour at dawn", out_dir: out }, () => {});
+    assert.equal(await page.evaluate(() => window.__sent), "A harbour at dawn");
+    assert.equal(r.files.length, 1);
+    assert.match(path.basename(r.files[0].path), /^gemini-/);
+    assert.deepEqual(fs.readFileSync(r.files[0].path), big);
+  });
+});
+
+test("gemini.image says to log in and types nothing else when the prompt box is missing", async () => {
+  const cfg = loadConfig();
+  cfg.browser.navigation_timeout_ms = 1500;
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "cf-gemini-"));
+  await withPage({ "https://gemini.google.com/app": { contentType: "text/html", body: "<p>Sign in</p><input type=password>" } }, async (p) => {
+    await assert.rejects(geminiGenerate(fakeSession(p), cfg, { prompt: "x", out_dir: out }, () => {}), /Log in to Gemini/);
+    assert.equal(await p.evaluate(() => document.querySelector("input").value), "");
+  });
 });

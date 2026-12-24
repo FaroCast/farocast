@@ -59,7 +59,7 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
     try {
       const r = await api<{ job: string }>("/api/images/generate", { method: "POST",
         body: JSON.stringify({ prompt, provider, model: prov.browser ? null : model, size, count }) });
-      const j: Job = { id: r.job, status: "queued", provider, provider_label: prov.label, model: prov.browser ? "ChatGPT" : model, size,
+      const j: Job = { id: r.job, status: "queued", provider, provider_label: prov.label, model: prov.browser ? prov.label : model, size,
         count, prompt: prompt.trim(), created: new Date().toISOString(), results: [], error: null };
       setJobs((cur) => [j, ...cur]);
       poll(r.job);
@@ -79,7 +79,7 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
             <label htmlFor="gen-provider" className="block text-[13px] font-medium text-ink-soft">Made by</label>
             <select id="gen-provider" value={provider} className={field}
               onChange={(e) => { const p = providers?.providers.find((x) => x.id === e.target.value); setProvider(e.target.value); setModel(p?.default_model || ""); setCount(1); }}>
-              {(providers?.providers || []).map((p) => <option key={p.id} value={p.id}>{p.label}{p.ready ? "" : ` (${p.why.toLowerCase().startsWith("no key") ? "needs a key" : "not available"})`}</option>)}
+              {(providers?.providers || []).map((p) => <option key={p.id} value={p.id}>{p.label}{p.experimental ? " (experimental)" : ""}{p.ready ? "" : ` (${p.why.toLowerCase().startsWith("no key") ? "needs a key" : "not available"})`}</option>)}
             </select>
           </div>
           {prov && !prov.browser && (
@@ -128,12 +128,12 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
             <li key={j.id} className="rounded-lg border border-line bg-white p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="max-w-[70ch] text-[14px] text-ink">{j.prompt}</p>
-                <p className="text-[12px] text-ink-muted">{j.provider_label}{j.model && j.model !== "ChatGPT" ? `, ${j.model}` : ""}, {fmtDate(j.created, true)}</p>
+                <p className="text-[12px] text-ink-muted">{j.provider_label}{j.model && j.model !== j.provider_label ? `, ${j.model}` : ""}, {fmtDate(j.created, true)}</p>
               </div>
               {(j.status === "queued" || j.status === "running") && (
                 <p className="mt-3 flex items-center gap-2 text-sm text-ink-soft">
                   <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-sea" aria-hidden />
-                  {j.provider === "chrome" ? "Working in your Chrome; ChatGPT can take a minute or two" : "Generating"}
+                  {providers?.providers.find((p) => p.id === j.provider)?.browser ? `Working in your Chrome; ${j.provider_label} can take a minute or two` : "Generating"}
                 </p>
               )}
               {j.status === "failed" && <div className="mt-3"><Notice kind="error">{j.error || "Generation failed"}</Notice></div>}

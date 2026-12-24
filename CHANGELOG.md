@@ -24,6 +24,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   few quoted phrases (Brave Search API, your own SearXNG) sends text away only when you click and confirm, after
   Studio has said what goes where. Tutorial: `docs/tutorials/checks.md` (`checks` in `config/defaults.yaml`, test
   `core/tests/test_checks.py`).
+- **Make a GIF** in Images, from a few images or a short clip (ffmpeg with a palette pass), sized for the platform it
+  is for (X, LinkedIn, Bluesky, Mastodon, Substack, Medium): a GIF over the limit is made again with fewer colours,
+  then a smaller width. Made on this computer and saved with provenance like any image (`images.gif`, test
+  `core/tests/test_gifs.py`).
+- **Gemini in your Chrome as a second image chat** (experimental, off unless `experimental.gemini_images` is on), with
+  the same steps and safety as the ChatGPT task, which now shares them (`core/worker/tasks/gemini_image.mjs`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`

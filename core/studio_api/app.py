@@ -701,6 +701,8 @@ app.include_router(remote_storage.router)
 app.include_router(tutorials.router)
 from studio_api import checks  # noqa: E402  (AI-text and copied-text checks before publishing, experimental)
 app.include_router(checks.router)
+from studio_api import gifs  # noqa: E402  (Images > Make a GIF, made on this computer)
+app.include_router(gifs.router)
 
 
 @app.get("/api/capabilities")
