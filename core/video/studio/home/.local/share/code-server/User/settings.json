@@ -1,0 +1,21 @@
+{
+  "workbench.colorTheme": "Default Dark Modern",
+  "workbench.startupEditor": "none",
+  "workbench.tips.enabled": false,
+  "workbench.activityBar.location": "hidden",
+  "workbench.layoutControl.enabled": false,
+  "window.commandCenter": false,
+  "security.workspace.trust.enabled": false,
+  "editor.fontFamily": "'JetBrains Mono', monospace",
+  "editor.fontSize": 17,
+  "editor.lineHeight": 27,
+  "editor.wordWrap": "on",
+  "editor.minimap.enabled": false,
+  "editor.cursorBlinking": "solid",
+  "editor.stickyScroll.enabled": false,
+  "editor.occurrencesHighlight": "off",
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none",
+  "extensions.ignoreRecommendations": true,
+  "files.exclude": {"**/__pycache__": true, "**/node_modules": true, "**/.venv": true}
+}

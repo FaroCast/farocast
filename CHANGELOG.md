@@ -7,6 +7,16 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Narrated demo videos** (Studio > Videos and `farocast video`, off unless `video.enabled`). A Markdown script (spoken
+  lines, what to show, finished clips) becomes a screen recording of a real terminal, editor and browser in a Docker
+  container with its own screen, explained by a voice. The model (job `video_plan`) suggests the actions, code checks
+  the plan, and you approve it before anything is recorded; after recording, the result is checked for awaited text,
+  errors on screen, length and loudness. The voice is Piper, your own command or your own recording; no voice is
+  shipped. A shipped pronunciation list of computing terms (`core/video/pronounce.yaml`: spelled, mixed, words and how
+  a speech checker hears them), your own `video.voice.say_as` on top, warnings for undecided terms and "a" before
+  spelled letters, and `voice.letter_error` to compare what was said with what a speech checker heard. See
+  docs/video.md.
+
 - **Agent team** (Studio > Agents, off unless `agents.enabled`). An orchestrator runs fixed recipes (article from an
   idea, article and posts, posts from an article, research and outline, video scripts, check a text) with one
   specialist per kind of work, each with its own short prompt and only the context it needs, and a separate QA agent

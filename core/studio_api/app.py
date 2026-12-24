@@ -121,7 +121,7 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
-FEATURES = {"clips": "clips", "library": "library", "agents": "agents"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+FEATURES = {"clips": "clips", "library": "library", "agents": "agents", "videos": "video"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
 
 
 def features(c=None) -> Dict[str, bool]:
@@ -729,6 +729,8 @@ from studio_api import agents as team_api  # noqa: E402  (Agents: the team, its 
 from studio_api import writer_graph  # noqa: E402  (the writer graph the agents read, with the team)
 app.include_router(team_api.router)
 app.include_router(writer_graph.router)
+from studio_api import video  # noqa: E402  (Videos: narrated demo videos from a script, off unless video.enabled)
+app.include_router(video.router)
 
 
 @app.get("/api/capabilities")

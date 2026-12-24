@@ -837,6 +837,28 @@ writer:
     legal matters: ["my lawyer", "my court case", "custody", "sued me", "my trial"]
     health: ["my surgery", "my injury", "my injuries", "my illness", "my diagnosis"]
 
+# Narrated demo videos (Studio > Videos, or farocast video; guide in docs/video.md). A script in Markdown becomes a
+# screen recording of a real terminal, editor and browser, explained by a voice. The recording runs in a Docker
+# container with its own screen, so nothing on your desktop is recorded. Off unless you turn it on.
+video:
+  enabled: false
+  folder_glob: "**/videos/*/script.md"     # where the videos are, inside the content folder
+  image: "farocast-studio:1"               # the recording studio; built once with `farocast video studio`
+  hostname: "demo"                         # the computer name the terminal shows
+  # A demo that starts containers needs its own Docker engine in the studio. That needs a privileged container, which
+  # has far more rights on this computer, so leave it off unless a demo uses Docker.
+  docker: false
+  rounds: 3                                # how often the model may repair its plan after the check
+  plan_tokens: 4000
+  loudness: -16                            # LUFS; -16 suits the web, course platforms often ask for -19
+  voice:
+    engine: "piper"                        # piper (a free voice on this computer), command (your own program), recorded (you read it)
+    piper_voice: "en_US-lessac-medium"
+    piper_dir: "~/.local/share/piper-voices"
+    command: ""                            # for engine command: must hold {text} (a text file) and {wav} (the sound to write)
+    say_as: {}                             # words the voice gets wrong, and how to say them, e.g. {JSON: "Jason"}
+    pronounce: true                        # also use the shipped list core/video/pronounce.yaml (SSH as "S S H"); say_as wins over it
+
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome

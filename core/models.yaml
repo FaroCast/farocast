@@ -27,4 +27,5 @@ jobs:
   agent_post:       {slot: everyday}
   agent_producer:   {slot: strong, fallback: [{slot: everyday}]}
   agent_qa:         {slot: everyday, fallback: [{slot: strong}]}
+  video_plan:       {slot: strong, fallback: [{slot: everyday}]}   # Videos (video.enabled): what is shown for each sentence
 embeddings:         {slot: embeddings}

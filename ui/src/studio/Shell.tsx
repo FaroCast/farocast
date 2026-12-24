@@ -20,6 +20,7 @@ const NAV: { group: string | null; items: { href: string; label: string; icon: I
     { href: "/studio/write", label: "Write", icon: "write", also: ["/studio/compose"] },
     { href: "/studio/library", label: "Library", icon: "library", feature: "library" },
     { href: "/studio/images", label: "Images", icon: "images", also: ["/studio/media"] },
+    { href: "/studio/videos", label: "Videos", icon: "video", feature: "videos" },
     { href: "/studio/profile", label: "Writer profile", icon: "profile" }] },
   { group: "Publish", items: [
     { href: "/studio/calendar", label: "Calendar", icon: "calendar", also: ["/studio/approvals"] },
