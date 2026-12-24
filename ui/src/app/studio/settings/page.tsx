@@ -351,7 +351,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
   };
   const setSlot = (k: string, v: Pick2 | null) => setEdit((e) => ({ ...e, slots: { ...e.slots, [k]: v } }));
   const setJob = (k: string, v: JobSpec) => setEdit((e) => ({ ...e, jobs: { ...e.jobs, [k]: v } }));
-  const usePreset = (p: Preset) => {
+  const fillPreset = (p: Preset) => {
     setEdit((e) => ({ slots: JSON.parse(JSON.stringify(p.routing.slots)), jobs: JSON.parse(JSON.stringify(p.routing.jobs)),
       backup: "backup" in p.routing ? (p.routing.backup ? JSON.parse(JSON.stringify(p.routing.backup)) : null) : e.backup }));
     setApplied(p.label); setMsg(null);
@@ -368,7 +368,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
               <span className="text-sm font-medium">{p.label}</span>
               {p.note && <span className="text-xs text-ink-muted">{p.note}</span>}
               <span className="flex flex-wrap gap-2">{p.where.map((w) => <span key={w.provider} className="flex items-center gap-1 text-xs text-ink-muted">{providers[w.provider] || w.provider}: <WhereLabel w={w} /></span>)}</span>
-              <span><Button variant="quiet" onClick={() => usePreset(p)}>Fill in {p.label}</Button></span>
+              <span><Button variant="quiet" onClick={() => fillPreset(p)}>Fill in {p.label}</Button></span>
             </li>
           ))}
         </ul>
@@ -530,7 +530,7 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
   }
   return (
     <div className="mt-3 rounded-md border border-line bg-paper px-3 py-2">
-      <p className="text-xs text-ink-muted">Lasting Page token: in Meta's Graph API Explorer pick your app, add pages_show_list,
+      <p className="text-xs text-ink-muted">Lasting Page token: in Meta&apos;s Graph API Explorer pick your app, add pages_show_list,
         pages_read_engagement and pages_manage_posts (and instagram_basic, instagram_content_publish for Instagram), press
         Generate Access Token, copy it and paste it here. It is swapped for a token that does not expire; the pasted one is not kept.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
