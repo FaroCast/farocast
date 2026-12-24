@@ -543,6 +543,49 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
   );
 }
 
+type PatreonSummary = { connected: boolean; ok?: boolean; error?: string; next_step?: string;
+  campaign?: { name: string; url: string; patron_count: number | null }; members_only?: number;
+  posts?: { id: string; title: string | null; published_at: string | null; url: string | null; members_only: boolean }[] };
+
+/** Patreon, read only: the campaign's member count and latest posts. Posts are made in Patreon's own editor. */
+function PatreonPanel() {
+  const [res, setRes] = useState<PatreonSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rule, setRule] = useState<string | null>(null);
+  async function load() {
+    setBusy(true);
+    try { setRes(await api<PatreonSummary>("/api/patreon/summary")); } catch (e) { setRes({ connected: false, error: (e as Error).message }); } finally { setBusy(false); }
+  }
+  async function install() {
+    try {
+      const r = await api<{ copied: string[]; skipped: string[] }>("/api/rules/install-pack", { method: "POST", body: JSON.stringify({ pack: "platforms" }) });
+      setRule(r.copied.includes("platform-patreon.md") ? "Added platform-patreon.md to your rule files; edit it under Writing rules."
+        : r.skipped.includes("platform-patreon.md") ? "You already have platform-patreon.md; it was left as it is." : "The platform rules are in place.");
+    } catch (e) { setRule((e as Error).message); }
+  }
+  return (
+    <div className="mt-4">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Patreon summary</h4>
+      <p className="mt-1 max-w-[70ch] text-xs text-ink-muted">Patreon&apos;s API reads a campaign and its posts but cannot make a post, so posts stay by hand. With paid_pairs set (for example substack: patreon), a paid post shows an issue in Projects until its Patreon copy is planned.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Button variant="quiet" onClick={load} disabled={busy}>{busy ? "Reading..." : "Read the campaign"}</Button>
+        <Button variant="quiet" onClick={install}>Add the rule file for Patreon posts</Button>
+        {rule && <span className="text-xs text-ink-muted">{rule}</span>}
+      </div>
+      {res && !res.connected && <p className="mt-2 text-xs text-ink-muted">{res.error || `Not connected: ${res.next_step}`}</p>}
+      {res && res.connected && res.ok === false && <div className="mt-2"><Notice kind="error">{res.error}</Notice></div>}
+      {res?.ok && res.campaign && (
+        <div className="mt-2 text-sm">
+          <p>{res.campaign.name}: {res.campaign.patron_count ?? "?"} members. {res.members_only} of the last {res.posts?.length} posts are for members only.</p>
+          <ul className="mt-1 list-disc pl-5 text-[13px]">
+            {(res.posts || []).slice(0, 8).map((x) => <li key={x.id}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-sea hover:underline">{x.title || "Untitled"}</a> : x.title || "Untitled"}{x.published_at ? `, ${x.published_at.slice(0, 10)}` : ""}{x.members_only ? " (members)" : ""}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open, onToggle, moreOpen }:
   { p: string; value: Obj; edits: Record<string, Json>; onEdit: (path: string[], v: Json) => void; choices: Choices;
     secrets: Record<string, Secret>; onKeys: () => void; open: boolean; onToggle: () => void; moreOpen: boolean }) {
@@ -590,6 +633,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
               {p === "facebook" && <LastingPageToken onSaved={onKeys} />}
             </div>
           )}
+          {p === "patreon" && <PatreonPanel />}
           {rest.length > 0 && (
             <details className="mt-4" open={moreOpen || undefined}>
               <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">More: account, limits, formats, page parts</summary>

@@ -30,6 +30,11 @@ the project uses [Semantic Versioning](https://semver.org/).
   `core/tests/test_gifs.py`).
 - **Gemini in your Chrome as a second image chat** (experimental, off unless `experimental.gemini_images` is on), with
   the same steps and safety as the ChatGPT task, which now shares them (`core/worker/tasks/gemini_image.mjs`).
+- **Patreon** as a platform posted by hand (its API cannot make posts), with a read-only summary of the campaign, its
+  member count and latest posts in Settings > Platforms and on Insights when `PATREON_CREATOR_ACCESS_TOKEN` is set
+  (`shared/platform_api/patreon.py`, `GET /api/patreon/summary`), a `platform-patreon.md` rule file in the platform
+  pack, and **paid pairs**: with `paid_pairs.pairs: {substack: patreon}`, a paid post without its Patreon copy shows an
+  issue in Projects. Nothing is paired by default. Tutorial: `docs/tutorials/patreon.md` (test `core/tests/test_patreon.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`

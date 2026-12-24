@@ -216,6 +216,7 @@ export default function Insights() {
 
       {tab === "Overview" && (
         <div className="space-y-6">
+          <PatreonCard />
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-full border border-line bg-white p-0.5" role="group" aria-label="Period">
               {[7, 30, 90, 365].map((d) => (
@@ -460,5 +461,26 @@ export default function Insights() {
         </div>
       )}
     </>
+  );
+}
+
+
+type PatreonSummary = { connected: boolean; ok?: boolean; error?: string; next_step?: string;
+  campaign?: { name?: string; url?: string; patron_count?: number }; posts?: { title: string; published_at?: string; members_only: boolean }[]; members_only?: number };
+
+/** Patreon members and the latest posts, read only. Shown only when the Patreon token is set. */
+function PatreonCard() {
+  const p = useApi<PatreonSummary>("/api/patreon/summary");
+  if (!p.data?.connected) return null;
+  if (!p.data.ok) return <Notice kind="error">Patreon could not be read: {p.data.error}</Notice>;
+  const c = p.data.campaign || {}; const posts = p.data.posts || [];
+  return (
+    <section className="rounded-xl border border-line bg-white p-5">
+      <div className="flex items-center gap-2"><PlatformLogo platform="patreon" /><h2 className="text-[15px] font-semibold">Patreon</h2>
+        <span className="ml-auto text-sm text-ink-muted">{c.patron_count ?? 0} members, {p.data.members_only ?? 0} of the latest {posts.length} posts for members only</span></div>
+      <ul className="mt-3 divide-y divide-line text-sm">
+        {posts.slice(0, 5).map((x, i) => <li key={i} className="flex gap-3 py-1.5"><span className="flex-1">{x.title}</span><span className="text-ink-muted">{x.members_only ? "members" : "public"}</span>{x.published_at && <span className="text-ink-muted">{fmtDate(x.published_at)}</span>}</li>)}
+      </ul>
+    </section>
   );
 }

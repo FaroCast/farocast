@@ -143,6 +143,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | Facebook Page | Manual, or official API (Page token, opt-in): text posts and videos | ✓ | | |
 | TikTok | Manual, or official API (your own TikTok app, opt-in; private until TikTok audits it) | ✓ | | |
 | Rumble, PeerTube, Internet Archive, Dailymotion, Odysee | Manual (Rumble's terms forbid automation) | manual | | |
+| Patreon | Manual (its API cannot post); read-only summary of members and posts with the Creator's Access Token | manual | | API (read only) |
 
 **Manual** means Farocast formats the post, copies it and opens the site; you press Post and paste the link back, so
 the ledger stays complete. Details, limits and how to get each token are in [docs/platforms.md](docs/platforms.md).

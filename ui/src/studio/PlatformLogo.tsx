@@ -44,6 +44,14 @@ function Mark({ p }: { p: string }) {
           <path d="M8.2 6.8v6.4l5.4-3.2z" fill="#fff" />
         </>
       );
+    case "patreon":
+      return (
+        <>
+          <rect width="20" height="20" rx="4" fill="#000" />
+          <circle cx="11.6" cy="8.4" r="3.6" fill="#fff" />
+          <rect x="4.6" y="4.8" width="2.2" height="10.4" fill="#fff" />
+        </>
+      );
     case "rumble":
       return (
         <>

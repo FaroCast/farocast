@@ -703,6 +703,8 @@ from studio_api import checks  # noqa: E402  (AI-text and copied-text checks bef
 app.include_router(checks.router)
 from studio_api import gifs  # noqa: E402  (Images > Make a GIF, made on this computer)
 app.include_router(gifs.router)
+from studio_api import patreon  # noqa: E402  (Patreon, read only)
+app.include_router(patreon.router)
 
 
 @app.get("/api/capabilities")

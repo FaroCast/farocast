@@ -111,6 +111,14 @@ Settings > Keys (`PLAYWRIGHT_MCP_EXTENSION_TOKEN`), choose Browser for the platf
 `farocast restart` starts the browser worker. Page selectors live in `config/defaults.yaml` under each platform, so a
 site redesign can usually be fixed in settings, without a code change.
 
+## Patreon
+
+Patreon is posted by hand: its API reads a campaign, its members and its posts but cannot make a post. Approvals copies
+the text and opens Patreon; post it in Patreon's editor and paste the link back as `patreon_url`. With the Creator's
+Access Token (`PATREON_CREATOR_ACCESS_TOKEN`), Settings > Platforms > Patreon and Insights show the member count and the
+latest posts, read only. `paid_pairs` can pair a paid post on one platform with its Patreon copy, so a paid Substack
+post without one shows an issue; nothing is paired by default. Steps: [tutorials/patreon.md](tutorials/patreon.md).
+
 ## Video hosts and mirrors
 
 YouTube, Rumble, Vimeo, PeerTube, the Internet Archive, Dailymotion and Odysee are platforms, and so are a Facebook

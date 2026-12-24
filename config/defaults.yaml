@@ -414,6 +414,26 @@ platforms:
   odysee:
     method: manual
     upload_url: "https://odysee.com/$/upload"
+  # Patreon: members pay for more of the same work. Patreon's API (v2) reads a campaign, its members and its posts but
+  # cannot make a post, so a Patreon post is always made in Patreon's own editor: method stays manual. With the
+  # Creator's Access Token (PATREON_CREATOR_ACCESS_TOKEN) Settings and Insights show the member count and the latest
+  # posts, read only. How to connect: docs/tutorials/patreon.md.
+  patreon:
+    method: manual
+    upload_url: "https://www.patreon.com/"
+    manual_note: "Make the post in Patreon's editor (Create, then Post), pick the tiers that may see it, and paste its link back as patreon_url. Link to the web page, not the app."
+    char_limit: null
+    api: {base: "https://www.patreon.com/api/oauth2/v2", posts: 20}
+
+# Paid pairs: a paid post on one platform gets its copy planned on another, for example a paid Substack post and its
+# Patreon copy ({substack: patreon}). A paid post with no copy recorded (patreon_url in its front matter) and no post
+# for the partner platform in the same project then shows an issue. A post counts as paid when one of paid_keys in its
+# front matter holds one of paid_values. Empty by default, so nothing is checked until you pair platforms.
+paid_pairs:
+  check: warn                 # warn, or off
+  pairs: {}
+  paid_keys: [paid, audience, access]
+  paid_values: [true, "yes", "paid", "paid_only", "paid-only", "paid subscribers", "founding"]
 
 # Video mirrors: keep a copy of every video on more than one host, so a takedown, a ban or an outage on one does not
 # lose it. List the hosts in required (for example [rumble, vimeo]); a project whose video is live on a source
@@ -484,7 +504,7 @@ layout:
   # Folders in the content folder that are not topics.
   exclude: ["00-misc", docs, internal, references, scripts, shared-assets, node_modules]
   # A topic folder holds any of these.
-  topic_markers: [medium, substack, linkedin, linkedin-page, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, references, "outline-*.md"]
+  topic_markers: [medium, substack, linkedin, linkedin-page, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, patreon, references, "outline-*.md"]
   # The fields that hold a post's own live link, per platform (other *_url fields point to the article).
   url_keys:
     medium: [medium_url, canonical_url, "Canonical URL"]
@@ -505,6 +525,7 @@ layout:
     dailymotion: [dailymotion_url]
     odysee: [odysee_url]
     tiktok: [tiktok_url]
+    patreon: [patreon_url]
   live_status: ["published", "done", "live", "posted"]
   # A bare "URL:" line at the top of an older file is the post's own link when it points at that platform.
   generic_url_keys: [URL, Post URL, Live URL, Link]
@@ -524,6 +545,7 @@ layout:
     internet_archive: [archive.org/details/]
     dailymotion: [dailymotion.com/video/, dai.ly/]
     odysee: [odysee.com/]
+    patreon: [patreon.com/posts/]
   # The platforms whose posts must have a PDF and images to count as archived (the repo's "published" rule).
   archive_platforms: [medium, substack, linkedin_newsletter]
   # Folders created for a new project, per platform plus the shared ones.
@@ -659,6 +681,7 @@ secrets:
   TIKTOK_REFRESH_TOKEN: "TikTok refresh token"
   GEMINI_API_KEY: "Google Gemini API key"
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
+  PATREON_CREATOR_ACCESS_TOKEN: "Patreon Creator's Access Token (read only: the campaign, member count and posts)"
   S3_ACCESS_KEY_ID: "Bucket access key (S3, DigitalOcean Spaces, MinIO; only for a workspace kept in a bucket)"
   S3_SECRET_ACCESS_KEY: "Bucket secret key"
   GPTZERO_API_KEY: "GPTZero API key (only for the experimental AI-text check)"

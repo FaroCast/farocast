@@ -14,6 +14,7 @@ are written for any writer and carry no particular style. Nothing here is used u
 | `platform-mastodon.md` | derive, review | Mastodon posts |
 | `platform-instagram.md` | derive, review | Instagram captions and carousels |
 | `platform-facebook.md` | derive, review | Facebook posts, if you post there by hand |
+| `platform-patreon.md` | derive, review | Patreon posts for members (you post them by hand) |
 | `images.md` | derive, review, all platforms | When an image is needed, which kind, sizes per platform, generated images, licences, faces, alt text, files |
 | `images.yaml` | the image check | The same image numbers in a form code can read |
 
