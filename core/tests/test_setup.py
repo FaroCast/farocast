@@ -31,7 +31,7 @@ def test_fresh_install_is_safe(monkeypatch):
     assert not any(p["enabled"] for p in s["platforms"].values())
     assert s["scheduler"]["metrics_refresh_hours"] == 0 and s["scheduler"]["library_audit_hours"] == 0
     assert s["safety"]["require_approval"] is True
-    assert s["experimental"] == {"chatgpt_images": False, "google_images": False}
+    assert s["experimental"] == {"chatgpt_images": False, "google_images": False, "gemini_images": False}
 
 
 def test_sample_workspace_is_copied_and_read(monkeypatch):
