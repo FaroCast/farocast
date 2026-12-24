@@ -471,7 +471,7 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
   }
   return (
     <div className="mt-3 rounded-md border border-line bg-paper px-3 py-2">
-      <p className="text-xs text-ink-muted">Lasting Page token: in Meta's Graph API Explorer pick your app, add pages_show_list,
+      <p className="text-xs text-ink-muted">Lasting Page token: in Meta&apos;s Graph API Explorer pick your app, add pages_show_list,
         pages_read_engagement and pages_manage_posts (and instagram_basic, instagram_content_publish for Instagram), press
         Generate Access Token, copy it and paste it here. It is swapped for a token that does not expire; the pasted one is not kept.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
