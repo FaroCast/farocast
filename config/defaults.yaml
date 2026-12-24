@@ -761,6 +761,29 @@ insights:
     instagram: "Graph API with your token: likes, comments and the insight metrics in platforms.instagram.api"
     tiktok: "TikTok Display API (scope video.list): views, likes, comments, shares. TikTok's API lists no comments for creators"
 
+# Guests (Studio > Guests; core/studio_api/guests.py): the people in your shows and clips, read with plain code from
+# the clip log (when there is one), transcripts and posts. owner_names: your own names as they appear in a speaker
+# field, so you are not made a guest. transcripts: globs inside the content folder, e.g. ["**/*transcript*.md",
+# "**/*.vtt", "**/*.srt"]; empty reads none. Nothing is read until you press Read the sources, and a guest is shared
+# with nobody until you add readers on its page.
+guests:
+  owner_names: []
+  transcripts: []
+  max_transcripts: 200
+  max_transcript_mb: 5
+  quote_min_words: 12
+  quote_max_words: 60
+  quotes_per_file: 3
+  max_posts: 2000
+
+# Shared graphs (core/studio_api/graphs.py): export your graphs and the guests you shared as JSON-LD for another
+# Farocast, import theirs as a separate named graph, search across both. Nothing is sent or fetched by itself.
+graphs:
+  instance_name: ""        # shown to whoever imports your export; empty: "Farocast"
+  share_post_graph: false  # without the agent team's writer graph: true puts the post graph in an export for anyone
+  max_import_mb: 20
+  max_import_nodes: 20000
+
 # Platform sync: reads what is live on each platform and matches it to the files in your content folder.
 sync:
   max_scrolls: 40          # per list page

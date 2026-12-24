@@ -705,6 +705,10 @@ from studio_api import gifs  # noqa: E402  (Images > Make a GIF, made on this co
 app.include_router(gifs.router)
 from studio_api import patreon  # noqa: E402  (Patreon, read only)
 app.include_router(patreon.router)
+from studio_api import guests  # noqa: E402  (Guests: the people in the shows and clips)
+from studio_api import graphs  # noqa: E402  (Shared graphs: export, import, search across)
+app.include_router(guests.router)
+app.include_router(graphs.router)
 
 
 @app.get("/api/capabilities")

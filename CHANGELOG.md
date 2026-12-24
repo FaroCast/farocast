@@ -54,6 +54,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   and Mastodon, which report no reach number, are measured by what people did, and video hosts by views. Settings in
   `insights.stats`; Comments shows the count and read path per platform (`GET /api/insights/stats`,
   `core/studio_api/stats.py`, `ui/src/studio/statcharts.tsx`, test `core/tests/test_insights_stats.py`).
+- **Guests and shared graphs** (Studio > Guests): profiles of the people in your shows, read with plain code from
+  transcripts, posts and the clip log where there is one, each fact with its source and your decision, which a new
+  read never undoes; links only from a source or from you; shared with nobody until you add readers. A JSON-LD export
+  that follows the sharing lists, an import kept apart under its own name and never merged, and a search across both
+  that tags each answer with its graph (`core/studio_api/guests.py`, `core/studio_api/graphs.py`, `shared/db/guests.py`,
+  `docs/guests.md`, test `core/tests/test_guests_graphs.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
