@@ -7,11 +7,51 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Narrated demo videos** (Studio > Videos and `farocast video`, off unless `video.enabled`). A Markdown script (spoken
+  lines, what to show, finished clips) becomes a screen recording of a real terminal, editor and browser in a Docker
+  container with its own screen, explained by a voice. The model (job `video_plan`) suggests the actions, code checks
+  the plan, and you approve it before anything is recorded; after recording, the result is checked for awaited text,
+  errors on screen, length and loudness. The voice is Piper, your own command or your own recording; no voice is
+  shipped. A shipped pronunciation list of computing terms (`core/video/pronounce.yaml`: spelled, mixed, words and how
+  a speech checker hears them), your own `video.voice.say_as` on top, warnings for undecided terms and "a" before
+  spelled letters, and `voice.letter_error` to compare what was said with what a speech checker heard. See
+  docs/video.md.
+
+- **Agent team** (Studio > Agents, off unless `agents.enabled`). An orchestrator runs fixed recipes (article from an
+  idea, article and posts, posts from an article, research and outline, video scripts, check a text) with one
+  specialist per kind of work, each with its own short prompt and only the context it needs, and a separate QA agent
+  that checks in code first (rules, links, numbers, citations, private words), makes only repairs that cannot change
+  the meaning, and then has a model read the text against its source. Research asks the material library before the
+  web. Every agent has its own did:key identity and a credential signed by the agent above it that lists the tools it
+  may use; one gate in code checks it on every call, and there is no tool for publishing. What the agents do goes into
+  a signed, hash-chained log. Texts end as drafts in the job; sending one to Approvals is your click. The writers use
+  the strong model slot and QA the everyday one (new jobs `agent_*` in models.yaml). A writer graph with sourced,
+  confirmed facts about you is read by the agents (`/api/writer`). The video producer writes long and short scripts
+  with checked titles, moods, sources and English lines, and hands nothing over without a recorded consent for any
+  cloned voice or face. See docs/agents.md.
+
+- **Material library** (Studio > Library, off unless `library.enabled`). Keep what was once found (film clips, songs,
+  photos, recordings, web sources, quotes, documents, ideas) with the place of each file, its credit line and the terms
+  on which it may be used. Search runs in SQLite's own full-text index and forgives spelling, also of words written in
+  Latin letters without a fixed spelling. Items come from the page, from JSONL or CSV files (checked first, never
+  deleting anything) or from a scan of the folders you name; a drive that is not plugged in marks its files "not
+  reachable", never gone. Private items reach no agent and no export. Clips of the clip log are linked, not copied.
+  `farocast library` does the same from a terminal. See docs/library.md.
+
+- **Clip log** (Studio > Clips, off unless `clips.enabled`). Read a CSV list of clips (and optionally a JSON file of
+  their films' lengths and checksums), decide which clips may be posted (only a clear yes allows it, and a decision
+  made in Studio survives the next import), record where and when each went up, and keep its numbers at the same ages
+  (1, 3, 7, 28 and 90 days by default), by hand or from a CSV file. Postings and readings can be written as CSV for
+  Git. Nothing is uploaded from this page. YouTube links are now compared by video id. See docs/clips.md.
+
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
   (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).
 
 ### Changed
+
+- **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
+  not list it yet, instead of saying no model is set up.
 
 - **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from
   Meta's Graph API Explorer: Studio swaps it with your app's id and secret (new keys META_APP_ID and META_APP_SECRET)

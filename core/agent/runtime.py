@@ -19,11 +19,15 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 import cf_config  # noqa: E402
 from db import ledger  # noqa: E402
+from db.agents import AGENT_TABLES  # noqa: E402
+from db.clips import CLIP_TABLES  # noqa: E402
+from db.materials import MATERIAL_TABLES  # noqa: E402
+from db.writer import WRITER_TABLES  # noqa: E402
 from llm_providers import get_provider  # noqa: E402
 
 LEDGER_TABLES = [ledger.ContentStore, ledger.Topic, ledger.ContentItem, ledger.ScheduleEntry, ledger.Publication,
                  ledger.MetricSnapshot, ledger.AuditEvent, ledger.PublishingSettings, ledger.PublishRun, ledger.Comment,
-                 ledger.KgNode, ledger.KgEdge]
+                 ledger.KgNode, ledger.KgEdge, *AGENT_TABLES, *WRITER_TABLES, *CLIP_TABLES, *MATERIAL_TABLES]
 
 
 def settings() -> Dict[str, Any]:
@@ -76,7 +80,12 @@ def _resolve(spec: Optional[Dict[str, Any]], slots: Dict[str, Any], job: str = "
 
 def _routing(cfg) -> Dict[str, Any]:
     """The routing file with slots resolved: jobs[job] is {provider, model, fallback: [...]} or None when not set up."""
-    raw = yaml.safe_load(routing_path(cfg).read_text()) or {}
+    path = routing_path(cfg)
+    raw = yaml.safe_load(path.read_text()) or {}
+    shipped = ROOT / cfg["llm"]["routing_file"]
+    if path != shipped and shipped.exists():  # a job added in a newer release runs on its slot until you choose otherwise
+        mine = raw.get("jobs") or {}
+        raw["jobs"] = {**{j: s for j, s in ((yaml.safe_load(shipped.read_text()) or {}).get("jobs") or {}).items() if j not in mine}, **mine}
     slots = raw.get("slots") or {}
     jobs = {}
     for job, spec in (raw.get("jobs") or {}).items():

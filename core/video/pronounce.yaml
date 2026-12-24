@@ -1,0 +1,184 @@
+# How the narration voice says a written word. Shipped with Farocast; your own video.voice.say_as is added on top and wins.
+# The script and the captions keep the written word (SSH, uname); only the voice gets the right-hand side.
+# Measured with a neural voice: spelled letters run in flow, about 0.13 s between letters against 0.06 s between ordinary words,
+# so a three-letter acronym takes 0.4 to 0.5 s. A voice's own text cleaner leaves SSH, TTY or GNU as they are and the model
+# guesses ("GNU" came out as "you knew"); spelling them is what makes them come out right.
+# Never put "a" right before spelled letters ("a T T Y" came out as "ATTY"); the plan check warns about it, and about capitalised
+# terms that are in neither list. A plural adds "s" to the last letter (SSDs: S S Ds).
+
+spell:   # said letter by letter
+  ARP: A R P   # said as a word it came out wrong
+  AMD: A M D
+  API: A P I
+  AWS: A W S
+  BIOS: B I O S
+  CEO: C E O
+  CLI: C L I
+  CPU: C P U
+  CSV: C S V
+  DD: D D
+  DHCP: D H C P
+  DMZ: D M Z
+  DNS: D N S
+  DVD: D V D
+  EDR: E D R
+  EFI: E F I
+  FTP: F T P
+  GDPR: G D P R
+  GDM: G D M
+  GPT: G P T
+  GUI: G U I
+  HTTP: H T T P
+  HTTPS: H T T P S
+  IP: I P
+  IR: I R
+  ISO: I S O
+  KDE: K D E
+  KVM: K V M
+  LTS: L T S
+  LVM: L V M
+  MBR: M B R
+  NAT: N A T
+  NSA: N S A
+  NTFS: N T F S
+  OS: O S
+  PDF: P D F
+  PGP: P G P
+  PID: P I D
+  PPA: P P A
+  QEMU: Q E M U
+  RAM: R A M
+  RFC: R F C
+  RST: R S T
+  SDDM: S D D M
+  SHA: S H A
+  SOC: S O C
+  SQL: S Q L
+  SSD: S S D
+  SSH: S S H
+  SSL: S S L
+  SUID: S U I D
+  TCP: T C P
+  TLS: T L S
+  TPM: T P M
+  TTY: T T Y
+  UDP: U D P
+  UEFI: U E F I
+  URL: U R L
+  USB: U S B
+  UTC: U T C
+  UUID: U U I D
+  VM: V M
+  VPN: V P N
+  WSL: W S L
+  ZFS: Z F S
+  ls: L S
+  rm: R M
+  mv: M V
+  cp: C P
+  df: D F
+  wc: W C
+  rpm: R P M
+  lsblk: L S B L K
+
+mixed:   # partly letters, partly a word or a number
+  CentOS: Cent O S
+  DBeaver: D Beaver
+  FAT32: FAT thirty-two
+  IPv4: I P v four
+  IPv6: I P v six
+  LDAP: L dap
+  LightDM: Light D M
+  MariaDB: Maria D B
+  MD5: M D five
+  NVMe: N V M E
+  POP3: POP three
+  PostgreSQL: Postgres Q L
+  VLAN: V lan
+  VMware: V M ware
+  uname: you name
+  setfacl: set F A C L
+  getfacl: get F A C L
+  whoami: who am I
+  # commands as a teacher reads them aloud
+  ip: I P
+  ncal: N cal
+  passwd: pass W D
+  setuid: set U I D
+  setgid: set G I D
+  chmod: C H mod
+  chown: C H own
+  useradd: user add
+  sh: S H
+  esac: E S A C
+  qemu: Q E M U
+  libvirt: lib virt
+  initramfs: init ram F S
+  pstree: P S tree
+  rmmod: R M mod
+  usbhid: U S B H I D
+  tasksel: task sel
+  pwgen: P W gen
+  rsync: R sync
+  nmcli: N M C L I
+  netstat: net stat
+  ncurses: N curses
+  dpkg: D P K G
+  ssh-keygen: S S H key gen
+  tarball: tar ball
+  tr: T R
+  XWayland: X Wayland
+  Xwayland: X Wayland
+
+words:   # said as a word; the right-hand side is how it sounds
+  Ctrl: control
+  AppArmor: App Armor
+  BitLocker: Bit Locker
+  CIDR: cider
+  DATE: date
+  FAT: fat
+  GNOME: gnome
+  GNU: GNU
+  GRUB: grub
+  HOME: home
+  Konsole: console
+  KILL: kill
+  LAN: lan
+  LANs: lans
+  NIST: nist
+  NetworkManager: Network Manager
+  NodePort: Node Port
+  OK: okay
+  PATH: path
+  PowerShell: Power Shell
+  RAID: raid
+  RANDOM: random
+  README: read me
+  REST: rest
+  SATA: sata
+  SCSI: scuzzy
+  SHELL: shell
+  SIEM: sim
+  STORAGE: storage
+  SYSTEM: system
+  TERM: term
+  VirtualBox: Virtual Box
+  WAN: wan
+  YAML: yamel
+
+heard:   # how a speech checker (Whisper) writes a word the voice said rightly; both sides are mapped before letters are compared
+  to: two
+  too: two
+  write: right
+  writes: rights
+  colonel: kernel
+  colonel's: kernel's
+  demon: daemon
+  nome: gnome
+  kron: cron
+  t: tee
+  txt: text
+  programme: program
+  spelt: spelled
+  ctrl: control
+  pseudo: sudo

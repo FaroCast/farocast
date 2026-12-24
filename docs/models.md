@@ -15,6 +15,8 @@ a model.
 If you choose only an everyday model, the strong jobs use it too. Each job falls back to the everyday model when the
 strong one cannot be reached, and a server that is off is skipped after a two-second check instead of a long wait.
 
+The optional agent team (docs/agents.md) uses the same slots: its writers the strong one, its QA agent the everyday one.
+
 Advanced: `$FAROCAST_HOME/models.yaml` (written by the wizard) maps each job to a slot or to a specific model, with
 options such as `reasoning_effort` or `num_ctx`. Settings > Models edits it.
 

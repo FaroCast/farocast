@@ -754,6 +754,111 @@ desktop:
   keep_server_running: true    # closing the window leaves Farocast in the tray (scheduled checks keep running);
                                # quit from the tray menu. false: closing the window stops Farocast.
 
+# The clip log (Studio > Clips; core/studio_api/clips.py): which clips exist, whether each may be posted, where each
+# went up and what it reached at the same ages. Off unless you turn it on. Nothing here uploads or posts.
+clips:
+  enabled: false
+  import_csv: ""                           # the list of clips, inside the content folder, e.g. "clip-log/clips.csv"
+  films_json: ""                           # length, size and checksum of each film, beside it
+  film_roots: []                           # other places films may lie, e.g. an external drive; the content folder is always tried first
+  export_dir: ""                           # where Write CSV puts postings.csv and readings.csv; empty means <data folder>/clips
+  ages: [1, 3, 7, 28, 90]                  # days after posting when the numbers are read, so that clips are compared at the same age
+  remind_hours: 0                          # while Farocast runs, say this often that numbers are due; 0 never reminds
+  platforms:                               # where clips go, and the accounts offered in the form
+    youtube: {label: "YouTube", upload_url: "https://studio.youtube.com", accounts: []}
+    instagram: {label: "Instagram", upload_url: "https://www.instagram.com", accounts: []}
+    facebook: {label: "Facebook", upload_url: "https://www.facebook.com", accounts: []}
+    tiktok: {label: "TikTok", upload_url: "https://www.tiktok.com/tiktokstudio/upload", accounts: []}
+    linkedin: {label: "LinkedIn", upload_url: "https://www.linkedin.com/feed/", accounts: []}
+    x: {label: "X", upload_url: "https://x.com/compose/post", accounts: []}
+    rumble: {label: "Rumble", upload_url: "https://rumble.com/upload.php", accounts: []}
+    vimeo: {label: "Vimeo", upload_url: "https://vimeo.com/upload", accounts: []}
+  # Reading numbers from the platforms themselves is not built yet: turning one on only makes the Clips page say so.
+  # Until then the numbers come from the form or from a CSV file.
+  connections: {youtube: false, instagram: false, vimeo: false, tiktok: false, facebook: false}
+
+# The material library (Studio > Library; core/materials, guide in docs/library.md): what was once found, where its
+# files lie and on what terms it may be used, with search that forgives spelling. Off unless you turn it on. Nothing in
+# it deletes an item or a file, and a scan runs only when you start one.
+library:
+  enabled: false
+  # Folders that hold files of the library. A place is kept as root and path, so a drive may be mounted elsewhere one
+  # day. The content folder is always there under the name "content". Example:  drive: {path: "/path/to/library"}
+  roots: {}
+  # What a scan looks through: root, path below it, and (optional) kind, permission and topics for new items.
+  # "known_only: true" only looks for files of items that are in the library; "skip: [name]" leaves out folders of that
+  # name. Example:  - {root: drive, path: "Music", kind: song}
+  folders: []
+  import_files: []                         # JSONL or CSV files inside the content folder, read by "Read my list"
+  # A folder or file with one of these words in its name is never looked at, taken in or shown.
+  never: [medical, legal, visa, passport, bank, payment, invoice, password]
+  settle_minutes: 10                       # files changed this recently may still be copying, so a scan leaves them for the next time
+  agent_items: 6                           # items shown to an agent per question
+  enough_sources: 0                        # with this many checked sources that fit, the research agent leaves out the web; 0 always searches it too
+
+# The agent team (Studio > Agents; code in core/team, guide in docs/agents.md). Off unless you turn it on. The cards are
+# in core/team/cards, the models in models.yaml (jobs agent_*, on the everyday and strong slots). No agent can publish:
+# a finished text waits in its job until you send it to Approvals.
+agents:
+  enabled: false
+  drafts_dir: ""                           # where jobs keep their files; empty means <data folder>/agents/jobs
+  attempts: 2                              # a step that fails its check is tried once more, then the job stops
+  source_chars: 24000                      # text of the article an agent reads; longer ones are cut and the step says so
+  profile_chars: 6000                      # facts about the writer in one agent's instructions
+  max_tokens: {research: 2000, outline: 2000, section: 2200, post: 4000, qa: 2000, producer: 4000}
+  research_queries: 3                      # searches per job, each on every service under brainstorm.sources
+  qa_fix_rounds: 1                         # how often the writer of a text may repair what QA found
+  maintenance_posts: 40                    # drafts the maintenance check reads in one run
+  strip_emojis: false                      # true: QA's safe repairs also take emojis out
+
+# The video producer (a job on Studio > Agents; core/team/producer.py). It writes scripts and checks them. Rendering
+# is done by your own tools from the hand-off file; nothing is rendered from here.
+producer:
+  words_per_minute: 150                    # used for every time in a plan; the model never gives one
+  long_minutes: 8                          # what a long video aims at
+  max_chapters: 8
+  shorts: 3
+  short_seconds: [15, 175]                 # shortest and longest short
+  slide_share: 0.1                         # title and closing slide together take at most this part of a short
+  moods: [fun, warm, tribute, reflect, drive, intense, alarm, explain, curious, practical, future, hope]   # music follows the mood of the words
+  # Languages besides English that scripts may be written in, {code: name the model is told}. Every line that is not
+  # in English carries its English line. Example:  {es: "Spanish", mixed: "Spanish mixed with English"}
+  languages: {}
+
+# The writer graph the agents read (core/team/writer.py; API under /api/writer, with the agent team).
+writer:
+  # More files of yours to read facts from, inside the content folder. `as` is theme, work, audience, person, voice_rule
+  # (the list under `heading`) or lesson (every "Lesson:" line of a dated log). Example:
+  #   - {file: "about.md", heading: "Themes", as: theme}
+  sources: []
+  # Words that point to a private topic. QA asks you to look when one stands in a text; lessons that hold one are not kept.
+  private_words:
+    family: ["my wife", "my husband", "my son", "my daughter", "my kids", "my children", "my marriage", "my divorce"]
+    legal matters: ["my lawyer", "my court case", "custody", "sued me", "my trial"]
+    health: ["my surgery", "my injury", "my injuries", "my illness", "my diagnosis"]
+
+# Narrated demo videos (Studio > Videos, or farocast video; guide in docs/video.md). A script in Markdown becomes a
+# screen recording of a real terminal, editor and browser, explained by a voice. The recording runs in a Docker
+# container with its own screen, so nothing on your desktop is recorded. Off unless you turn it on.
+video:
+  enabled: false
+  folder_glob: "**/videos/*/script.md"     # where the videos are, inside the content folder
+  image: "farocast-studio:1"               # the recording studio; built once with `farocast video studio`
+  hostname: "demo"                         # the computer name the terminal shows
+  # A demo that starts containers needs its own Docker engine in the studio. That needs a privileged container, which
+  # has far more rights on this computer, so leave it off unless a demo uses Docker.
+  docker: false
+  rounds: 3                                # how often the model may repair its plan after the check
+  plan_tokens: 4000
+  loudness: -16                            # LUFS; -16 suits the web, course platforms often ask for -19
+  voice:
+    engine: "piper"                        # piper (a free voice on this computer), command (your own program), recorded (you read it)
+    piper_voice: "en_US-lessac-medium"
+    piper_dir: "~/.local/share/piper-voices"
+    command: ""                            # for engine command: must hold {text} (a text file) and {wav} (the sound to write)
+    say_as: {}                             # words the voice gets wrong, and how to say them, e.g. {JSON: "Jason"}
+    pronounce: true                        # also use the shipped list core/video/pronounce.yaml (SSH as "S S H"); say_as wins over it
+
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome

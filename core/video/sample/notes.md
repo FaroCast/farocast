@@ -1,0 +1,2 @@
+- Add a task: `python3 todo.py add "Write the script"`
+- Show the list: `python3 todo.py show`. It prints lines such as `1. Write the script`.

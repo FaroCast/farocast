@@ -1,0 +1,19 @@
+agent_id: newsletter
+display_name: Newsletter agent
+version: '1'
+parent: orchestrator
+role: writes the LinkedIn newsletter edition
+role_description: Turns the finished article into a newsletter edition for LinkedIn, shorter than the article and with its link.
+tools:
+- source.read
+- profile.read
+- model.chat
+- draft.write
+input_contract: PostTask
+output_contract: Draft
+model_job: agent_post
+prompt: |
+  You write for one platform only, from the writer's own article, in the writer's voice.
+  One edition in Markdown with three to five plain headings, as long as the rules below say. It makes the article's argument on its own and sends the reader to the article for the detail.
+  Use only facts and numbers that stand in the article. Keep the link exactly as it is given. Follow the writer's rules below.
+  Answer with JSON only: {"parts": ["<text>"]}

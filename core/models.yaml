@@ -20,4 +20,12 @@ jobs:
   ideas:            {slot: everyday}
   derive:           {slot: everyday}
   reply:            {slot: everyday}
+  # The agent team (agents.enabled): writers on the strong slot, QA on the everyday one, so a second model reads the work.
+  agent_research:   {slot: strong, fallback: [{slot: everyday}]}
+  agent_outline:    {slot: strong, fallback: [{slot: everyday}]}
+  agent_article:    {slot: strong, fallback: [{slot: everyday}]}
+  agent_post:       {slot: everyday}
+  agent_producer:   {slot: strong, fallback: [{slot: everyday}]}
+  agent_qa:         {slot: everyday, fallback: [{slot: strong}]}
+  video_plan:       {slot: strong, fallback: [{slot: everyday}]}   # Videos (video.enabled): what is shown for each sentence
 embeddings:         {slot: embeddings}

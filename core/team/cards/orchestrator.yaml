@@ -1,0 +1,22 @@
+agent_id: orchestrator
+display_name: Orchestrator
+version: '2'
+parent: studio
+role: plans and runs jobs
+role_description: Picks the steps for a job from a fixed list of recipes, hands each agent the checked result of
+  the one before, tries a failed step once more, and stops for you. It writes no text itself.
+tools:
+- job.run
+- source.read
+- profile.read
+- web.search
+- model.chat
+- draft.write
+- qa.check
+- qa.fix
+- queue.add
+- clips.read
+- library.read
+input_contract: JobRequest
+output_contract: JobResult
+model_job: null

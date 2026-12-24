@@ -9,17 +9,22 @@ import { LogoMark } from "./Logo";
 import { NotificationBell, LiveBadge, UpdateButton } from "./TopBar";
 
 // Named for what you do there. Approvals live in the bell and on Home; writing rules live in Settings.
-const NAV: { group: string | null; items: { href: string; label: string; icon: IconName; also?: string[] }[] }[] = [
+// Items with a `feature` show only when that optional part is on (settings `<section>.enabled`, read from /api/health).
+const NAV: { group: string | null; items: { href: string; label: string; icon: IconName; also?: string[]; feature?: string }[] }[] = [
   { group: null, items: [{ href: "/studio", label: "Home", icon: "home" }] },
   { group: "Create", items: [
     { href: "/studio/brainstorm", label: "Brainstorm", icon: "brainstorm" },
+    { href: "/studio/agents", label: "Agents", icon: "agents", feature: "agents" },
     { href: "/studio/projects", label: "Projects", icon: "projects" },
     { href: "/studio/explorer", label: "Project explorer", icon: "explorer" },
     { href: "/studio/write", label: "Write", icon: "write", also: ["/studio/compose"] },
+    { href: "/studio/library", label: "Library", icon: "library", feature: "library" },
     { href: "/studio/images", label: "Images", icon: "images", also: ["/studio/media"] },
+    { href: "/studio/videos", label: "Videos", icon: "video", feature: "videos" },
     { href: "/studio/profile", label: "Writer profile", icon: "profile" }] },
   { group: "Publish", items: [
-    { href: "/studio/calendar", label: "Calendar", icon: "calendar", also: ["/studio/approvals"] }] },
+    { href: "/studio/calendar", label: "Calendar", icon: "calendar", also: ["/studio/approvals"] },
+    { href: "/studio/clips", label: "Clips", icon: "clips", feature: "clips" }] },
   { group: "Audience", items: [
     { href: "/studio/comments", label: "Comments", icon: "comments" },
     { href: "/studio/insights", label: "Insights", icon: "insights" }] },
@@ -95,7 +100,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div key={g.group || "home"}>
           {g.group && <p className="mb-1.5 px-2.5 text-xs font-medium text-ink-muted">{g.group}</p>}
           <div className="flex flex-col gap-0.5">
-            {g.items.map((n) => {
+            {g.items.filter((n) => !n.feature || h?.features?.[n.feature]).map((n) => {
               const active = n.href === "/studio" ? path === "/studio"
                 : path?.startsWith(n.href) || (n.also || []).some((a) => path?.startsWith(a));
               return (
