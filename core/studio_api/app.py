@@ -699,6 +699,8 @@ from studio_api import remote_storage  # noqa: E402  (a bucket or folder as the 
 from studio_api import tutorials  # noqa: E402  (docs/tutorials, opened from Settings > How to connect)
 app.include_router(remote_storage.router)
 app.include_router(tutorials.router)
+from studio_api import checks  # noqa: E402  (AI-text and copied-text checks before publishing, experimental)
+app.include_router(checks.router)
 
 
 @app.get("/api/capabilities")

@@ -532,6 +532,53 @@ layout:
     platform_subfolders: [posts, images, videos, pdf]
     shared: ["references/research-papers", "references/source-articles", "references/notes", "references/screenshots", "shared-assets/images"]
 
+# Checks before publishing, shown on Approvals. EXPERIMENTAL and off by default; they warn and never
+# block a post. The local parts run on this computer. The outside detector and the web search send text away only on
+# click, after Studio has said what goes where. Tutorial: docs/tutorials/checks.md.
+checks:
+  ai_text:
+    enabled: false
+    min_words: 80             # shorter texts are not scored
+    # Outside AI detectors, each a plug-in with its own key (Settings > Keys). They receive the whole text. The request
+    # and answer shapes below follow each provider's public docs as of Dec 2026; check them before turning one on.
+    providers:
+      gptzero:
+        enabled: false
+        label: "GPTZero"
+        url: "https://api.gptzero.me/v2/predict/text"
+        key_name: GPTZERO_API_KEY
+        key_in: header
+        key_field: "x-api-key"
+        text_field: "document"
+        score_path: "documents.0.completely_generated_prob"
+        score_scale: 100
+        max_chars: 50000
+      sapling:
+        enabled: false
+        label: "Sapling AI detector"
+        url: "https://api.sapling.ai/api/v1/aidetect"
+        key_name: SAPLING_API_KEY
+        key_in: body
+        key_field: "key"
+        text_field: "text"
+        score_path: "score"
+        score_scale: 100
+        max_chars: 50000
+  plagiarism:
+    enabled: false
+    shingle_words: 8          # a shared run of this many words counts as a match with your archive
+    min_overlap: 0.08         # a file is listed when it shares at least this part of the draft's runs
+    extensions: [.md, .markdown, .txt]
+    max_files: 5000
+    # Web check: a few short phrases of the draft, in quotes, sent to a search API on click. Empty provider: no web check.
+    web:
+      provider: ""            # brave or searxng
+      phrases: 3
+      phrase_words: [8, 14]
+      providers:
+        brave: {label: "Brave Search API", url: "https://api.search.brave.com/res/v1/web/search", key_name: BRAVE_SEARCH_API_KEY, count: 5, timeout_seconds: 20}
+        searxng: {label: "SearXNG (your own instance)", url: "", count: 5, timeout_seconds: 20}
+
 # Writing one platform's posts from the main article with the local model ("derive" job in core/models.yaml).
 # The workspace rule files (Studio > Rules) are added to these instructions. {link} is the article link taken from
 # the source file's front matter (link_key, first one present).
@@ -614,6 +661,9 @@ secrets:
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
   S3_ACCESS_KEY_ID: "Bucket access key (S3, DigitalOcean Spaces, MinIO; only for a workspace kept in a bucket)"
   S3_SECRET_ACCESS_KEY: "Bucket secret key"
+  GPTZERO_API_KEY: "GPTZero API key (only for the experimental AI-text check)"
+  SAPLING_API_KEY: "Sapling API key (only for the experimental AI-text check)"
+  BRAVE_SEARCH_API_KEY: "Brave Search API key (only for the experimental web check for copied text)"
 
 # Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
 api:

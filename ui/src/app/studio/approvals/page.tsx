@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, Capabilities, Entry } from "@/studio/api";
 import FilterMenu, { FilterGroup, FilterValue, passes } from "@/studio/FilterMenu";
 import { RunTrack } from "@/studio/RunTrack";
+import ChecksPanel from "@/studio/ChecksPanel";
 import { Button, fmtDate, Notice, PageHeader, platformName, StatusPill, useApi } from "@/studio/ui";
 
 type Settings = { workspace: { owner?: { name?: string } } };
@@ -94,6 +95,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           </div>
         </div>
       ) : <p className="whitespace-pre-wrap px-4 py-4 text-[15px] leading-relaxed">{e.text}</p>}
+      {e.status === "planned" && e.text && <ChecksPanel text={e.text} />}
 
       {e.run && <div className="border-t border-line px-4 py-2.5"><RunTrack run={e.run} /></div>}
       {e.status === "posted" && e.live_url && (

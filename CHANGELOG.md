@@ -18,6 +18,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   overwritten by a pull, and a published post's live version on its platform is never touched. A bucket needs boto3.
   Tutorial: `docs/tutorials/s3-and-spaces.md` (`remote_storage` in `config/defaults.yaml`, test
   `core/tests/test_remote_storage.py`).
+- **AI-text and plagiarism checks on Approvals** (experimental, off by default; they warn and never block). The local
+  part runs on this computer: an AI-text heuristic from your own word lists and sentence rhythm, with its reasons, and
+  a comparison with your archive by runs of eight words. An outside detector (GPTZero, Sapling) or a web search for a
+  few quoted phrases (Brave Search API, your own SearXNG) sends text away only when you click and confirm, after
+  Studio has said what goes where. Tutorial: `docs/tutorials/checks.md` (`checks` in `config/defaults.yaml`, test
+  `core/tests/test_checks.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
