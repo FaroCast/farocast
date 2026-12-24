@@ -733,6 +733,18 @@ metrics:
 
 insights:
   advice_posts: 60         # how many recent posts with numbers the model looks at
+  # Statistics (core/studio_api/stats.py). A finding is shown as a finding only when the posts behind it reach these
+  # counts and the test clears alpha; otherwise the page says the posts are too few or that nothing stands out.
+  stats:
+    min_group: 5           # posts a platform, kind, weekday, hour or length group needs before it is compared
+    min_trend: 8           # posts a platform needs before a trend is tested (Mann-Kendall, Sen's slope)
+    min_forecast: 5        # past posts of a platform and kind before a range for a new one is given
+    forecast_recent: 30    # the range is taken from this many latest posts
+    coverage: 0.8          # aim of the range (the chance actually reached is shown with it)
+    alpha: 0.05
+    bootstrap: 1000        # resamples for the interval of the median
+    length_buckets: [50, 150, 300, 800, 2000]   # word counts where one length bucket ends and the next begins
+    timezone: ""           # for weekday and hour; empty: the publishing timezone, else UTC
   theme_comments: 150      # the newest comments the model reads for audience themes
   # How Studio reads each platform's numbers (shown on Insights, Overview).
   readers:

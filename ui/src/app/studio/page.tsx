@@ -39,6 +39,7 @@ const STAGE: Record<string, string> = { "partly live": "Partly live", live: "Liv
 
 export default function Home() {
   const home = useApi<HomeData>("/api/home");
+  const tested = useApi<{ posts: number; headline: { platform: string | null; words: string }[] }>("/api/insights/stats");
   const notes = useNotes();
   const [me, setMe] = useState("Owner");
   useEffect(() => { api<{ workspace: { owner?: { name?: string } } }>("/api/settings").then((s) => setMe(s.workspace.owner?.name || "Owner")).catch(() => {}); }, []);
@@ -128,6 +129,18 @@ export default function Home() {
                 {unmeasured.length ? ` ${unmeasured.map((p) => platformName(p.platform)).join(", ")}: no numbers read yet.` : ""}
               </p>
               <WeeklyLine weeks={h.weeks.map((w) => ({ week: w.week, value: w.impressions }))} label="Impressions" />
+            </section>
+          )}
+          {tested.data && tested.data.posts > 0 && (
+            <section aria-labelledby="tested" className={`${card} px-5 py-4`}>
+              <div className="flex items-start justify-between gap-3">
+                <h2 id="tested" className="text-[16px] font-semibold">What the numbers show</h2>
+                <Link href="/studio/insights" className="text-[13px] font-medium text-sea-dark hover:underline">Statistics</Link>
+              </div>
+              {tested.data.headline.length ? (
+                <ul className="mt-2 space-y-1.5 text-sm">{tested.data.headline.slice(0, 4).map((x, i) => (
+                  <li key={i} className="flex items-start gap-2">{x.platform && <PlatformLogo platform={x.platform} size={16} className="mt-0.5" />}<span>{x.words}</span></li>))}</ul>
+              ) : <p className="mt-1 text-sm text-ink-soft">No trend or difference clears its test yet, from {tested.data.posts} posts with numbers.</p>}
             </section>
           )}
         </div>

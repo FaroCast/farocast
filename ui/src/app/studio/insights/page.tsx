@@ -6,13 +6,14 @@ import { api } from "@/studio/api";
 import { PlatformBars, PostsPerWeek, StatTile, WeekRow, WeeklyLine } from "@/studio/charts";
 import FilterMenu, { FilterValue, passes } from "@/studio/FilterMenu";
 import { Icon } from "@/studio/icons";
+import { GroupBars, Spread, SpreadRows, Trend, TrendChart } from "@/studio/statcharts";
 import PlatformLogo, { PlatformTag } from "@/studio/PlatformLogo";
 import { ago } from "@/studio/TopBar";
 import { Button, fmtDate, Notice, PageHeader, platformName, useApi } from "@/studio/ui";
 
 type Row = { id: string; platform: string; url: string; published_at: string | null; title: string; topic: string | null;
   topic_title: string | null; read_at: string | null; impressions: number | null; reactions: number | null; comments: number | null;
-  reposts: number | null; saves: number | null; impressions_before: number | null };
+  reposts: number | null; saves: number | null; impressions_before: number | null; views: number | null; source: string | null; kind: string | null };
 type Point = { point?: string; action?: string; evidence?: string; why?: string };
 type Advice = { summary: string; working: Point[]; not_working: Point[]; next: Point[]; at: string; posts: number; _model?: string };
 type Status = { running: boolean; started: string | null; ended: string | null; result: Record<string, { read: number; failed: number; error?: string }> | null; error: string | null };
@@ -21,7 +22,15 @@ type Summary = { stats: { span_days: number; posts: Pair; impressions: Pair; eng
   platforms: { platform: string; posts: number; impressions: number; engaged: number; read: number }[];
   by_project: { topic: string; title: string; posts: number; platforms: string[]; impressions: number; engaged: number; comments: number; last: string | null }[] };
 type Coverage = { platform: string; live: number; read: number; fields: string[]; last: string | null; reader: string; enabled: boolean;
-  method?: string | null; via?: Record<string, number> };
+  method: string | null; via: Record<string, number>; api_reader: boolean; browser_reader: boolean };
+type Found = { words: string; verdict?: string; test?: string; p?: number; effect?: number; effect_name?: string; size?: string; best?: string;
+  supported?: boolean; groups?: { group: string; n: number; median: number | null }[]; left_out?: string[]; min_group?: number; no_time?: number };
+type Stats = { posts: number; headline: { platform: string | null; words: string }[];
+  platforms: (Spread & { words: string; rate: { n: number; median: number | null; q1: number | null; q3: number | null }; points: { at: string; value: number }[]; trend: Trend })[];
+  topics: { topic: string; title: string; n: number; median: number; q1: number | null; q3: number | null; words: string }[];
+  comparisons: { platforms: Found; kinds: (Found & { platform: string; metric: string })[] };
+  forecasts: { platform: string; kind: string; metric: string; n: number; low: number | null; high: number | null; coverage: number | null; typical?: number; words: string }[];
+  when: { weekday: Found; hour: Found; length: Found; timezone: string }; options: Record<string, number> };
 type Audience = { comments: number; people: number; returning: number; answered: number; per_platform: Record<string, number>;
   per_week: Record<string, number>; top: { name: string; url: string | null; comments: number; posts: number; platforms: string[]; last: string | null }[];
   themes: { summary: string; themes: { theme: string; comments: number; example?: string }[]; questions: string[]; objections: string[];
@@ -29,10 +38,11 @@ type Audience = { comments: number; people: number; returning: number; answered:
 type Plan = { summary: string; topics: { title: string; angle: string; why: string; platforms: string[]; evidence?: number[] }[];
   trends: { trend: string; evidence?: number[] }[]; sources: { n: number; title: string; url: string | null; via: string; year: number | null }[]; at: string };
 
-const TABS = ["Overview", "Posts", "Audience", "Plan"] as const;
+const TABS = ["Overview", "Statistics", "Posts", "Audience", "Plan"] as const;
+const VIA: Record<string, string> = { api: "API", browser: "browser", manual: "by hand" };
 const n = (v: number | null) => (v == null ? "" : v.toLocaleString());
-const rate = (r: Row) => (r.impressions ? ((r.reactions || 0) + (r.comments || 0) + (r.reposts || 0)) / r.impressions : null);
-const FIELD: Record<string, string> = { impressions: "impressions", views: "views", reactions: "reactions", comments: "comments", reposts: "reposts", shares: "sends", saves: "saves", clicks: "clicks", followers_gained: "followers gained" };
+const rate = (r: Row) => { const d = r.impressions || r.views; return d ? ((r.reactions || 0) + (r.comments || 0) + (r.reposts || 0)) / d : null; };
+const FIELD: Record<string, string> = { views: "views", impressions: "impressions", reactions: "reactions", comments: "comments", reposts: "reposts", shares: "sends", saves: "saves", clicks: "clicks", followers_gained: "followers gained" };
 
 type ProjDetail = { topic: string; title: string; first: string | null; last: string | null; missing: string[];
   posts: Row[]; platforms: { platform: string; posts: number; read: number; impressions: number; engaged: number; comments: number; rate: number | null }[];
@@ -147,6 +157,115 @@ function Evidence({ ids, sources }: { ids?: number[]; sources: Plan["sources"] }
     return <span key={i}>{j > 0 && ", "}{s?.url ? <a href={s.url} target="_blank" rel="noreferrer" title={s.title} className="text-sea-dark hover:underline">{i}</a> : i}</span>; })}]</span>;
 }
 
+function Said({ children }: { children: React.ReactNode }) {
+  return <p className="text-[13.5px] leading-relaxed text-ink-soft">{children}</p>;
+}
+
+function Statistics({ st }: { st: Stats }) {
+  const [trendOf, setTrendOf] = useState(st.platforms[0]?.platform || "");
+  const cur = st.platforms.find((p) => p.platform === trendOf) || st.platforms[0];
+  const card = "rounded-xl border border-line bg-white px-5 py-4";
+  if (!st.platforms.length) return <Notice>No post has numbers yet. Read the numbers first; the statistics follow from them.</Notice>;
+  const testLine = (f: Found) => f.test && f.p != null ? `${f.test}, p ${f.p < 0.001 ? "< 0.001" : `= ${f.p.toFixed(3)}`}, ${f.effect_name} ${f.effect?.toFixed(2)} (${f.size})` : null;
+  return (
+    <div className="space-y-6">
+      <p className="text-[13px] text-ink-muted">From {st.posts} posts with numbers, computed by plain code (the same every time). A finding is called one only when its test clears p &lt; {st.options.alpha}; with fewer than {st.options.min_group} posts in a group nothing is compared.</p>
+      <section className={card}>
+        <h2 className="text-[16px] font-semibold">Typical post per platform</h2>
+        <div className="mt-1 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <SpreadRows rows={st.platforms} />
+          <ul className="space-y-2">{st.platforms.map((p) => (
+            <li key={p.platform} className="flex items-start gap-2"><PlatformLogo platform={p.platform} size={16} className="mt-0.5" /><Said>{p.words}
+              {p.rate.n > 0 && <> Engagement rate: {(100 * (p.rate.median || 0)).toFixed(1)}% typical{p.rate.n >= 4 && p.rate.q1 != null ? `, middle half ${(100 * p.rate.q1).toFixed(1)}% to ${(100 * (p.rate.q3 || 0)).toFixed(1)}%` : ""}.</>}</Said></li>))}</ul>
+        </div>
+      </section>
+
+      <section className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[16px] font-semibold">Trend over time</h2>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Platform">{st.platforms.map((p) => (
+            <button key={p.platform} onClick={() => setTrendOf(p.platform)} aria-pressed={cur?.platform === p.platform}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${cur?.platform === p.platform ? "border-ink bg-ink text-white" : "border-line text-ink-soft hover:text-ink"}`}>
+              <PlatformLogo platform={p.platform} size={13} />{platformName(p.platform)}</button>))}</div>
+        </div>
+        {cur && <div className="mt-2 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <TrendChart platform={cur.platform} metric={cur.metric} points={cur.points} trend={cur.trend} />
+          <div className="space-y-2"><Said>{cur.trend.words}</Said>
+            <p className="text-xs text-ink-muted">Mann-Kendall test for a steady rise or fall, with Sen&apos;s slope (the line; dashed when it could be chance). Each dot is one post.</p></div>
+        </div>}
+      </section>
+
+      <section className={card}>
+        <h2 className="text-[16px] font-semibold">Comparisons</h2>
+        <div className="mt-2 grid gap-5 lg:grid-cols-2">
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold">Engagement rate between platforms</h3>
+            {!!st.comparisons.platforms.groups?.length && <GroupTable groups={st.comparisons.platforms.groups} pct minGroup={st.options.min_group} />}
+            <Said>{st.comparisons.platforms.words}</Said>
+            {testLine(st.comparisons.platforms) && <p className="text-xs text-ink-muted">{testLine(st.comparisons.platforms)}</p>}
+          </div>
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">Kinds of post on each platform</h3>
+            {!st.comparisons.kinds.length && <Said>Every platform has one kind of post so far, so there is nothing to compare.</Said>}
+            {st.comparisons.kinds.map((k) => (
+              <div key={k.platform} className="flex items-start gap-2"><PlatformLogo platform={k.platform} size={16} className="mt-0.5" />
+                <div><Said>{k.words}</Said>{testLine(k) && <p className="text-xs text-ink-muted">{testLine(k)}</p>}</div></div>))}
+          </div>
+        </div>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-[16px] font-semibold">What a new post will likely get</h2>
+        <p className="text-[13px] text-ink-muted">A range from your own past posts of the same platform and kind, not a promise and never a single number.</p>
+        <ul className="mt-3 divide-y divide-line">{st.forecasts.map((f) => (
+          <li key={`${f.platform}-${f.kind}`} className="grid gap-2 py-2.5 md:grid-cols-[13rem_1fr]">
+            <span className="flex items-center gap-2 text-sm"><PlatformLogo platform={f.platform} size={16} />{platformName(f.platform)}, {f.kind}</span>
+            <Said>{f.words}</Said>
+          </li>))}</ul>
+      </section>
+
+      <section className={card}>
+        <h2 className="text-[16px] font-semibold">When and how long</h2>
+        <p className="text-[13px] text-ink-muted">Each post is measured against the typical post of its own platform, so platforms can be pooled. Times are in {st.when.timezone}. A best slot is named only when the test supports it.</p>
+        <div className="mt-3 grid gap-6 lg:grid-cols-3">
+          {([["Weekday", st.when.weekday], ["Time of day", st.when.hour], ["Length", st.when.length]] as [string, Found][]).map(([h, f]) => (
+            <div key={h} className="space-y-2">
+              <h3 className="text-sm font-semibold">{h}{f.supported && <span className="ml-2 rounded-full bg-sea-tint px-2 py-0.5 text-[11px] font-medium text-sea-dark">supported</span>}</h3>
+              <GroupBars groups={f.groups || []} minGroup={st.options.min_group} best={f.supported ? f.best : null} />
+              <Said>{f.words}</Said>
+            </div>))}
+        </div>
+      </section>
+
+      {!!st.topics.length && (
+        <section className={card}>
+          <h2 className="text-[16px] font-semibold">Projects against the typical post</h2>
+          <p className="text-[13px] text-ink-muted">1.00 is a typical post of its own platform. Projects with two or more posts with numbers.</p>
+          <ul className="mt-3 divide-y divide-line">{st.topics.slice(0, 15).map((t) => (
+            <li key={t.topic} className="grid gap-2 py-2 text-sm md:grid-cols-[1fr_16rem]">
+              <Link href={`/studio/project?slug=${encodeURIComponent(t.topic)}`} className="line-clamp-1 hover:text-sea-dark">{t.title}</Link>
+              <span className="text-ink-soft">{t.words}</span>
+            </li>))}</ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function GroupTable({ groups, pct, minGroup }: { groups: { group: string; n: number; median: number | null }[]; pct?: boolean; minGroup: number }) {
+  return (
+    <table className="w-full text-sm">
+      <thead className="text-left text-xs text-ink-muted"><tr><th className="py-1 font-medium">Platform</th><th className="py-1 text-right font-medium">Median</th><th className="py-1 text-right font-medium">Posts</th></tr></thead>
+      <tbody className="divide-y divide-line">{groups.map((g) => (
+        <tr key={g.group} className={g.n < minGroup ? "text-ink-muted" : ""}>
+          <td className="py-1.5"><PlatformTag platform={g.group} /></td>
+          <td className="py-1.5 text-right tabular-nums">{g.median == null ? "" : pct ? `${(g.median * 100).toFixed(1)}%` : g.median.toLocaleString()}</td>
+          <td className="py-1.5 text-right tabular-nums">{g.n}{g.n < minGroup ? " (too few)" : ""}</td>
+        </tr>))}</tbody>
+    </table>
+  );
+}
+
 export default function Insights() {
   const [tab, setTab] = useState<typeof TABS[number]>("Overview");
   const [days, setDays] = useState(30);
@@ -156,6 +275,7 @@ export default function Insights() {
   const saved = useApi<Advice | null>("/api/insights/advice");
   const aud = useApi<Audience>(tab === "Audience" ? "/api/insights/audience" : null, [tab]);
   const planSaved = useApi<Plan | null>(tab === "Plan" ? "/api/insights/plan" : null, [tab]);
+  const stats = useApi<Stats>(tab === "Statistics" || tab === "Overview" ? "/api/insights/stats" : null, [tab]);
   const [status, setStatus] = useState<Status | null>(null);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -173,7 +293,7 @@ export default function Insights() {
     const t = setInterval(async () => {
       const s = await api<Status>("/api/metrics/status");
       setStatus(s);
-      if (!s.running) { posts.reload(); summary.reload(); cov.reload(); }
+      if (!s.running) { posts.reload(); summary.reload(); cov.reload(); stats.reload(); }
     }, 3000);
     return () => clearInterval(t);
   }, [status?.running]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -190,7 +310,7 @@ export default function Insights() {
   const withNumbers = useMemo(() => (posts.data || []).filter((r) => r.read_at), [posts.data]);
   const rows = useMemo(() => {
     const r = withNumbers.filter((x) => passes(filter, "platform", x.platform));
-    const by = { impressions: (x: Row) => x.impressions || 0, rate: (x: Row) => rate(x) || 0, comments: (x: Row) => x.comments || 0 };
+    const by = { impressions: (x: Row) => x.impressions || x.views || 0, rate: (x: Row) => rate(x) || 0, comments: (x: Row) => x.comments || 0 };
     return sort === "date" ? r : [...r].sort((a, b) => by[sort](b) - by[sort](a));
   }, [withNumbers, filter, sort]);
   const s = summary.data;
@@ -274,6 +394,20 @@ export default function Insights() {
             </section>
           </div>
 
+          {stats.data && (
+            <section className="rounded-xl border border-line bg-white px-5 py-4">
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-[16px] font-semibold">What the numbers show, tested</h2>
+                <button onClick={() => setTab("Statistics")} className="text-[13px] font-medium text-sea-dark hover:underline">All statistics</button>
+              </div>
+              <p className="text-[13px] text-ink-muted">Only findings that clear a test are listed; the Statistics tab shows the rest and how many posts each rests on.</p>
+              {stats.data.headline.length ? (
+                <ul className="mt-2 space-y-1.5 text-sm">{stats.data.headline.map((h, i) => (
+                  <li key={i} className="flex items-start gap-2">{h.platform ? <PlatformLogo platform={h.platform} size={16} className="mt-0.5" /> : <Icon name="insights" size={16} className="mt-0.5 text-ink-muted" />}<span>{h.words}</span></li>))}</ul>
+              ) : <p className="mt-2 text-sm text-ink-soft">Nothing stands out yet from {stats.data.posts} posts with numbers. Trends need {stats.data.options.min_trend} posts on a platform, comparisons {stats.data.options.min_group} in each group.</p>}
+            </section>
+          )}
+
           <section className="rounded-xl border border-line bg-white">
             <div className="border-b border-line px-5 py-3">
               <h2 className="text-[16px] font-semibold">What Studio reads on each platform</h2>
@@ -284,7 +418,9 @@ export default function Insights() {
                 <li key={c.platform} className="grid items-center gap-3 px-5 py-3 md:grid-cols-[13rem_8rem_1fr]">
                   <PlatformTag platform={c.platform} />
                   <span className="text-sm tabular-nums"><b className="font-semibold">{c.read}</b> <span className="text-ink-muted">of {c.live} posts read</span></span>
-                  <span className="text-[13px] text-ink-soft">{c.reader}{c.last ? `. Last read ${ago(c.last)}` : ""}{c.fields.length ? `. Has: ${c.fields.map((f) => FIELD[f] || f).join(", ")}` : ""}{c.method === "manual" ? ". Set to manual: not read" : c.via && Object.keys(c.via).length ? `. Read by ${Object.entries(c.via).map(([k, n]) => `${k === "api" ? "API" : k} (${n})`).join(", ")}` : ""}</span>
+                  <span className="text-[13px] text-ink-soft">{c.reader}{c.last ? `. Last read ${ago(c.last)}` : ""}{c.fields.length ? `. Has: ${c.fields.map((f) => FIELD[f] || f).join(", ")}` : ""}
+                    {c.method && <span className="block text-xs text-ink-muted">Set to read {c.method === "manual" ? "nothing (by hand)" : `by ${VIA[c.method]}`}{c.method === "api" && c.browser_reader ? ", the browser as backup" : ""}
+                      {Object.keys(c.via || {}).length ? `. Latest numbers came by ${Object.entries(c.via).map(([k, v]) => `${VIA[k] || k} (${v})`).join(", ")}` : ""}</span>}</span>
                 </li>
               ))}
             </ul>
@@ -330,6 +466,7 @@ export default function Insights() {
       )}
 
       {detail && <ProjectDetails slug={detail} onClose={() => setDetail(null)} />}
+      {tab === "Statistics" && (stats.error ? <Notice kind="error">{stats.error}</Notice> : stats.data ? <Statistics st={stats.data} /> : <p className="text-sm text-ink-muted">Working out the statistics.</p>)}
       {tab === "Posts" && (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -344,7 +481,7 @@ export default function Insights() {
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-xs text-ink-muted">
                 <tr><th className="px-4 py-2 font-medium">Post</th><th className="px-2 py-2 font-medium">Date</th>
-                  <th className="px-2 py-2 text-right font-medium">Impressions</th><th className="px-2 py-2 text-right font-medium">Reactions</th>
+                  <th className="px-2 py-2 text-right font-medium">Impressions</th><th className="px-2 py-2 text-right font-medium">Views</th><th className="px-2 py-2 text-right font-medium">Reactions</th>
                   <th className="px-2 py-2 text-right font-medium">Comments</th><th className="px-2 py-2 text-right font-medium">Reposts</th>
                   <th className="px-4 py-2 text-right font-medium" title="Reactions, comments and reposts as a share of impressions">Engagement rate</th></tr>
               </thead>
@@ -363,8 +500,9 @@ export default function Insights() {
                           </span>
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-ink-soft">{r.published_at ? fmtDate(r.published_at) : ""}</td>
+                      <td className="whitespace-nowrap px-2 py-2 text-ink-soft">{r.published_at ? fmtDate(r.published_at) : ""}{r.source && <span className="block text-[11px] text-ink-muted">by {VIA[r.source] || r.source}</span>}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{n(r.impressions)}{up ? <span className="ml-1 text-xs text-signal-live">+{up}</span> : null}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{n(r.views)}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{n(r.reactions)}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{n(r.comments)}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{n(r.reposts)}</td>

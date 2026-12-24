@@ -10,6 +10,7 @@ import json
 import re
 import pathlib
 import threading
+import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -475,3 +476,49 @@ def project_advice(slug: str):
     out["at"] = A.now().isoformat()
     _project_file(c, slug).write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
+
+
+# ---------- statistics: descriptive, trend, comparison, forecast, when to post (studio_api/stats.py) ----------
+
+def _words_of(item_ids) -> Dict[str, int]:
+    """Words in each post, from its text in Studio or its file, for the length buckets."""
+    from studio_api.comments import _file_body
+    A = _app()
+    L = A.ledger
+    out: Dict[str, int] = {}
+    with A.db() as s:
+        for iid in item_ids:
+            try:
+                it = s.get(L.ContentItem, uuid.UUID(iid))
+            except (ValueError, TypeError):
+                it = None
+            if not it:
+                continue
+            text = (it.extra or {}).get("text") or (_file_body(it.source_path, cap=200000) if it.source_path else "")
+            if text:
+                out[iid] = len(re.findall(r"\w+", text))
+    return out
+
+
+def _tz(c):
+    import zoneinfo
+    name = ((c.get("insights") or {}).get("stats") or {}).get("timezone")
+    if not name:
+        A = _app()
+        with A.db() as s:
+            ps = s.query(A.ledger.PublishingSettings).first()
+            name = ps.timezone if ps else None
+    try:
+        return zoneinfo.ZoneInfo(name) if name else dt.timezone.utc
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        return dt.timezone.utc
+
+
+@router.get("/api/insights/stats")
+def insights_stats(platform: Optional[str] = None):
+    """Plain-code statistics over every post with numbers, each finding in plain words with the posts it rests on."""
+    from studio_api import stats
+    c = _app().cfg()
+    rows = [r for r in posts_with_numbers() if r["read_at"] and (not platform or r["platform"] in platform.split(","))]
+    words = _words_of({r["item_id"] for r in rows if r.get("item_id")})
+    return stats.analyse(rows, (c.get("insights") or {}).get("stats") or {}, _tz(c), words)

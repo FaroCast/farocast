@@ -46,6 +46,14 @@ the project uses [Semantic Versioning](https://semver.org/).
   every snapshot and shown on Insights. Plays and views get their own `views` column; `shared/db/migrate.py` adds a
   missing column that may be empty to an older database file, after a checked copy of the file
   (`metrics()` and `comments()` in `shared/platform_api/`, test `core/tests/test_video_reads.py`).
+- **Statistics in Insights**: a Statistics tab, a tested-findings card on Overview and on Home, all from plain code
+  with no model and no extra library: the typical post and its spread per platform, trends (Mann-Kendall with Sen's
+  slope), comparisons between platforms and kinds of post with effect sizes (Kruskal-Wallis, Mann-Whitney U), a range
+  for what a new post will likely get, and the weekday, hour and length that do best. Each sentence says how many posts
+  it rests on and says so when they are too few; nothing is called a finding unless its test clears `alpha`. Bluesky
+  and Mastodon, which report no reach number, are measured by what people did, and video hosts by views. Settings in
+  `insights.stats`; Comments shows the count and read path per platform (`GET /api/insights/stats`,
+  `core/studio_api/stats.py`, `ui/src/studio/statcharts.tsx`, test `core/tests/test_insights_stats.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
