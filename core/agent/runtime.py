@@ -34,13 +34,25 @@ def settings() -> Dict[str, Any]:
     return cf_config.load()
 
 
+_CHECKED: set = set()
+
+
 def session_factory(cfg: Optional[Dict[str, Any]] = None):
     cfg = cfg or settings()
     url = cfg["database"]["url"]
     if url.startswith("sqlite:///"):
         pathlib.Path(url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
+    from db.guests import GUEST_TABLES
+    from db.migrate import add_missing_columns
+    tables = [t.__table__ for t in [*LEDGER_TABLES, *GUEST_TABLES]]
     engine = create_engine(url, future=True)
-    ledger.Base.metadata.create_all(engine, tables=[t.__table__ for t in LEDGER_TABLES])
+    ledger.Base.metadata.create_all(engine, tables=tables)
+    if url not in _CHECKED:  # create_all adds missing tables only; a copy of the file is kept before a column is added
+        backups = (cfg.get("storage") or {}).get("backups_dir") or str(cf_config.cf_home() / "backups")
+        added = add_missing_columns(engine, tables, pathlib.Path(backups).expanduser())
+        if added:
+            print("database: added " + ", ".join(added), flush=True)
+        _CHECKED.add(url)
     return sessionmaker(engine, expire_on_commit=False)
 
 

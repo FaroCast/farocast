@@ -60,11 +60,13 @@ PLATFORM_INFO = {
     "facebook": {"label": "Facebook Page", "can": ["post"], "api_note": "Meta's Graph API with a Page access token; text posts and videos."},
     "tiktok": {"label": "TikTok", "can": ["post"], "api_note": "Content Posting API with your own TikTok app; posts stay "
                "visible only to you until TikTok audits the app."},
+    "patreon": {"label": "Patreon", "can": [], "api_note": "You post it yourself in Patreon's editor; with the Creator's "
+                "Access Token Studio reads the member count and latest posts (read only)."},
 }
 # Keys the wizard may store (Settings > Keys shows them all).
 API_KEYS = {"BLUESKY_APP_PASSWORD", "MASTODON_TOKEN", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "VIMEO_ACCESS_TOKEN",
             "FACEBOOK_PAGE_ACCESS_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET",
-            "TIKTOK_ACCESS_TOKEN", "TIKTOK_REFRESH_TOKEN"}
+            "TIKTOK_ACCESS_TOKEN", "TIKTOK_REFRESH_TOKEN", "PATREON_CREATOR_ACCESS_TOKEN"}
 # Account fields a platform keeps in settings (not secrets): shown and saved by the Platforms step.
 ACCOUNT_FIELDS = {"bluesky": "handle", "mastodon": "base_url", "facebook": "page_id", "instagram": "user_id", "tiktok": "handle"}
 BROWSER_WARNING = ("Browser automation drives your own signed-in Chrome. The platform's terms may not allow automated "

@@ -14,7 +14,7 @@ import fs from "node:fs";
 // new browser connection, and before resume_session that meant a new tab group each time.
 const TASK_FILES = { x: "./tasks/x.mjs", linkedin: "./tasks/linkedin.mjs", substack: "./tasks/substack.mjs", sync: "./tasks/sync.mjs",
   medium: "./tasks/medium.mjs" };
-Object.assign(TASK_FILES, { chatgpt: "./tasks/chatgpt_image.mjs", google: "./tasks/google_images.mjs" });  // Studio > Images
+Object.assign(TASK_FILES, { chatgpt: "./tasks/chatgpt_image.mjs", google: "./tasks/google_images.mjs", gemini: "./tasks/gemini_image.mjs" });  // Studio > Images
 let loaded = { v: null, mods: null };
 async function modules() {
   const v = Object.values(TASK_FILES).map((f) => fs.statSync(new URL(f, import.meta.url)).mtimeMs).join("-");
@@ -37,6 +37,7 @@ const taskTable = async () => { const { x, linkedin, substack, sync, medium } = 
   "medium.metrics": medium.metrics, "linkedin_newsletter.metrics": linkedin.newsletterMetrics,
   // Studio > Images: an image from ChatGPT in the owner's account, and Google Images results (thumbnails, pages).
   "chatgpt.image": async (...a) => (await modules()).chatgpt.generate(...a),
+  "gemini.image": async (...a) => (await modules()).gemini.generate(...a),  // experimental, off unless turned on in Settings
   "google.images": async (...a) => (await modules()).google.search(...a),
   // Maintenance: close the controlled tab (used by the robustness test; a fresh tab opens on the next task).
   "browser.close_tab": async (session) => ({ closed: !!(await session.call("browser_tabs", { action: "close" })) }),

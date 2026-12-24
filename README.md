@@ -101,7 +101,8 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | **Write and compose** | An editor on your own files, with platform previews and character counts. |
 | **Writing rules** | Each post is checked before it can be approved: mechanical checks out of the box (empty post, placeholders, broken links, length), plus any style rules you add yourself ([docs/writing-rules.md](docs/writing-rules.md)). An optional starter pack of platform rules, and an image check that warns when a post's images do not fit the platform. |
 | **Approvals and calendar** | Drafts wait in a queue; an approved post goes out at its time, outside your quiet hours and under your daily cap. |
-| **Insights** | Reach and engagement per post and per platform, compared with the period before. |
+| **Insights** | Reach and engagement per post and per platform, compared with the period before, read by official API where there is one; a Statistics tab with tested trends, comparisons, ranges for a new post and the best weekday, hour and length, each saying how many posts it rests on. |
+| **Guests** | The people in your shows: topics, quotes with the place they said them, appearances and links, each from a source and confirmed by you; JSON-LD export by sharing list, import of another desk's graph kept apart, search across both. |
 | **Comments** | Comments from your posts in one list, with replies drafted by your model for you to edit. |
 | **Brainstorm and writer profile** | Ideas from your own archive, and a profile of your style built from what you published. |
 | **Images** | Openly licensed image search (Openverse), uploads, and a carousel maker. |
@@ -147,6 +148,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | Facebook Page | Manual, or official API (Page token, opt-in): text posts and videos | ✓ | | |
 | TikTok | Manual, or official API (your own TikTok app, opt-in; private until TikTok audits it) | ✓ | | |
 | Rumble, PeerTube, Internet Archive, Dailymotion, Odysee | Manual (Rumble's terms forbid automation) | manual | | |
+| Patreon | Manual (its API cannot post); read-only summary of members and posts with the Creator's Access Token | manual | | API (read only) |
 
 **Manual** means Farocast formats the post, copies it and opens the site; you press Post and paste the link back, so
 the ledger stays complete. Details, limits and how to get each token are in [docs/platforms.md](docs/platforms.md).

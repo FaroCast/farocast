@@ -18,7 +18,8 @@ type Comment = {
   reply_draft: string | null; reply_url: string | null; replied_at: string | null; owner_replies_on_post: number;
   post: Post | null; replies: Reply[];
 };
-type PlatformResult = { checked: number; opened: number; comments: number; new: number; failed: number; error?: string };
+type PlatformResult = { checked: number; opened: number; comments: number; new: number; failed: number; error?: string; path?: string; api_error?: string };
+const VIA: Record<string, string> = { api: "by API", browser: "in your Chrome", public: "from its public page", manual: "not read (by hand)" };
 type Status = { running: boolean; started: string | null; ended: string | null; result: Record<string, PlatformResult> | null;
   error: string | null; new: number; enabled: boolean };
 type Finding = { rule: string; message: string; severity: string };
@@ -280,10 +281,29 @@ export default function Comments() {
           <FilterMenu groups={groups} value={filter} onChange={setFilter} results={shown.length} noun="comments" />
           {status && (status.running || status.ended) && (
             <p className="text-xs text-ink-muted" aria-live="polite">
-              {status.running ? "Checking in your Chrome now" : status.error ? `The last check stopped: ${status.error}` : `Last checked ${ago(status.ended)}`}
+              {status.running ? "Checking now, by API where connected, else in your Chrome" : status.error ? `The last check stopped: ${status.error}` : `Last checked ${ago(status.ended)}`}
             </p>
           )}
         </div>
+        {(rows.length > 0 || status?.result) && (
+          <ul className="mb-4 flex flex-wrap gap-2" aria-label="Comments by platform">
+            {Array.from(new Set([...rows.map((r) => r.platform), ...Object.keys(status?.result || {})])).map((p) => {
+              const res = status?.result?.[p];
+              const on = (filter.platform || []).includes(p);
+              const n = rows.filter((r) => r.platform === p).length;
+              return (
+                <li key={p}>
+                  <button onClick={() => setFilter({ ...filter, platform: on ? [] : [p] })} aria-pressed={on}
+                    title={res ? `Last read ${VIA[res.path || "browser"] || res.path}${res.error ? `: ${res.error}` : res.api_error ? ` (the API answered: ${res.api_error})` : ""}` : undefined}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:text-ink"}`}>
+                    <PlatformLogo platform={p} size={14} />{platformName(p)} <span className="tabular-nums">{n}</span>
+                    {res?.error && <Icon name="alert" size={12} className={on ? "" : "text-signal-fail"} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {list.error && <div className="mb-4"><Notice kind="error">{list.error}</Notice></div>}
         {!list.loading && !cards.length && (
           <div className="rounded-xl border border-line bg-white p-8 text-center text-sm text-ink-muted">

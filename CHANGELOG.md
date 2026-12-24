@@ -43,28 +43,63 @@ the project uses [Semantic Versioning](https://semver.org/).
   made in Studio survives the next import), record where and when each went up, and keep its numbers at the same ages
   (1, 3, 7, 28 and 90 days by default), by hand or from a CSV file. Postings and readings can be written as CSV for
   Git. Nothing is uploaded from this page. YouTube links are now compared by video id. See docs/clips.md.
+- **Model presets** in Settings > Models: Local small, Local large, API budget and API best fill your model slots in
+  one click (nothing is saved until Save), with a **backup model for every job** that each job can opt out of. Every
+  model shows where your text goes: stays on this machine, stays on your own network, or sent to the provider
+  (`model_presets` in `config/defaults.yaml`, `GET /api/models/presets`, test `core/tests/test_model_presets.py`).
+- **A workspace kept in a bucket or another folder** (off by default). Settings > Folder and storage pulls the text and
+  images of an S3-compatible bucket (AWS S3, DigitalOcean Spaces, MinIO) or another folder into a local copy; in Files
+  each file of that copy has **Save locally** and **Update live**, which shows the change first and writes only after a
+  confirm, refusing when the remote changed in between. Nothing is deleted on the remote, local changes are never
+  overwritten by a pull, and a published post's live version on its platform is never touched. A bucket needs boto3.
+  Tutorial: `docs/tutorials/s3-and-spaces.md` (`remote_storage` in `config/defaults.yaml`, test
+  `core/tests/test_remote_storage.py`).
+- **AI-text and plagiarism checks on Approvals** (experimental, off by default; they warn and never block). The local
+  part runs on this computer: an AI-text heuristic from your own word lists and sentence rhythm, with its reasons, and
+  a comparison with your archive by runs of eight words. An outside detector (GPTZero, Sapling) or a web search for a
+  few quoted phrases (Brave Search API, your own SearXNG) sends text away only when you click and confirm, after
+  Studio has said what goes where. Tutorial: `docs/tutorials/checks.md` (`checks` in `config/defaults.yaml`, test
+  `core/tests/test_checks.py`).
+- **Make a GIF** in Images, from a few images or a short clip (ffmpeg with a palette pass), sized for the platform it
+  is for (X, LinkedIn, Bluesky, Mastodon, Substack, Medium): a GIF over the limit is made again with fewer colours,
+  then a smaller width. Made on this computer and saved with provenance like any image (`images.gif`, test
+  `core/tests/test_gifs.py`).
+- **Gemini in your Chrome as a second image chat** (experimental, off unless `experimental.gemini_images` is on), with
+  the same steps and safety as the ChatGPT task, which now shares them (`core/worker/tasks/gemini_image.mjs`).
+- **Patreon** as a platform posted by hand (its API cannot make posts), with a read-only summary of the campaign, its
+  member count and latest posts in Settings > Platforms and on Insights when `PATREON_CREATOR_ACCESS_TOKEN` is set
+  (`shared/platform_api/patreon.py`, `GET /api/patreon/summary`), a `platform-patreon.md` rule file in the platform
+  pack, and **paid pairs**: with `paid_pairs.pairs: {substack: patreon}`, a paid post without its Patreon copy shows an
+  issue in Projects. Nothing is paired by default. Tutorial: `docs/tutorials/patreon.md` (test `core/tests/test_patreon.py`).
+- **Tutorials for every connection** in `docs/tutorials/`: Bluesky, Mastodon, LinkedIn, YouTube, Vimeo, Facebook
+  Page, Instagram, TikTok, Patreon, a bucket for the workspace, and the checks. Each says what to make on the
+  provider's site, which scopes to tick, which key to fill in, how to test it and the common errors. Each platform's
+  panel in Settings opens its page in place ("How to connect", `GET /api/tutorials/{name}`, test
+  `core/tests/test_tutorials.py`).
+- **Numbers and comments by official API first** for YouTube, Vimeo, Facebook Pages, Instagram and TikTok (numbers
+  only; its API lists no comments), with `metrics.read_method` (`api`, `browser` or `manual`) per platform, the
+  browser as the fallback where the worker has a reader, a platform without keys skipped quietly, and the path kept on
+  every snapshot and shown on Insights. Plays and views get their own `views` column; `shared/db/migrate.py` adds a
+  missing column that may be empty to an older database file, after a checked copy of the file
+  (`metrics()` and `comments()` in `shared/platform_api/`, test `core/tests/test_video_reads.py`).
+- **Statistics in Insights**: a Statistics tab, a tested-findings card on Overview and on Home, all from plain code
+  with no model and no extra library: the typical post and its spread per platform, trends (Mann-Kendall with Sen's
+  slope), comparisons between platforms and kinds of post with effect sizes (Kruskal-Wallis, Mann-Whitney U), a range
+  for what a new post will likely get, and the weekday, hour and length that do best. Each sentence says how many posts
+  it rests on and says so when they are too few; nothing is called a finding unless its test clears `alpha`. Bluesky
+  and Mastodon, which report no reach number, are measured by what people did, and video hosts by views. Settings in
+  `insights.stats`; Comments shows the count and read path per platform (`GET /api/insights/stats`,
+  `core/studio_api/stats.py`, `ui/src/studio/statcharts.tsx`, test `core/tests/test_insights_stats.py`).
+- **Guests and shared graphs** (Studio > Guests): profiles of the people in your shows, read with plain code from
+  transcripts, posts and the clip log where there is one, each fact with its source and your decision, which a new
+  read never undoes; links only from a source or from you; shared with nobody until you add readers. A JSON-LD export
+  that follows the sharing lists, an import kept apart under its own name and never merged, and a search across both
+  that tags each answer with its graph (`core/studio_api/guests.py`, `core/studio_api/graphs.py`, `shared/db/guests.py`,
+  `docs/guests.md`, test `core/tests/test_guests_graphs.py`).
 
 - **Export records as CSV, from Settings.** Every ledger table (topics, posts, schedule, publications, metrics,
   comments, audit log) is written as CSV files into the Farocast home folder, under `exports/ledger-<time>/`
   (`POST /api/ledger/export`, test `core/tests/test_ledger_export.py`).
-
-### Changed
-
-- **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
-  not list it yet, instead of saying no model is set up.
-
-- **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from
-  Meta's Graph API Explorer: Studio swaps it with your app's id and secret (new keys META_APP_ID and META_APP_SECRET)
-  and saves the Page's lasting token. The Instagram account linked to the Page is taken only when its username matches
-  the new `platforms.instagram.username`, so a token never points at another account by accident.
-
-- **Settings > Platforms is one panel per platform.** Platforms are grouped by how they post (the API, your Chrome,
-  by hand); each panel opens to its method, its addresses, the API keys it needs (save or clear each, secrets masked,
-  stored in Farocast's key file) and its connection state where Studio can read it, with limits, formats and page
-  parts folded under "More". Search a setting and its platform opens on it. The key list per platform lives in one
-  place, `ui/src/studio/platformKeys.ts`.
-
-### Added
 
 - **Video uploads through official APIs** (opt-in). YouTube (with Connect YouTube, Google's sign-in on a local
   callback with PKCE), Vimeo (tus), a Facebook Page (text posts and videos in parts), Instagram Reels (resumable
@@ -94,6 +129,20 @@ the project uses [Semantic Versioning](https://semver.org/).
   manual platform now carries its `manual_note`. See docs/platforms.md, "LinkedIn page".
 
 ### Changed
+
+- **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
+  not list it yet, instead of saying no model is set up.
+
+- **A Facebook Page token that does not expire, from Settings.** In the Facebook panel, paste a user token from
+  Meta's Graph API Explorer: Studio swaps it with your app's id and secret (new keys META_APP_ID and META_APP_SECRET)
+  and saves the Page's lasting token. The Instagram account linked to the Page is taken only when its username matches
+  the new `platforms.instagram.username`, so a token never points at another account by accident.
+
+- **Settings > Platforms is one panel per platform.** Platforms are grouped by how they post (the API, your Chrome,
+  by hand); each panel opens to its method, its addresses, the API keys it needs (save or clear each, secrets masked,
+  stored in Farocast's key file) and its connection state where Studio can read it, with limits, formats and page
+  parts folded under "More". Search a setting and its platform opens on it. The key list per platform lives in one
+  place, `ui/src/studio/platformKeys.ts`.
 
 - **Desktop notifications are one switch, off by default.** When on, pop-ups come only for warnings, errors and a
   post or reply going out; the starts and ends of scheduled checks no longer pop up. The level and "clicks" settings

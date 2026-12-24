@@ -18,7 +18,7 @@ export type Saved = {
 };
 
 export type Provider = { id: string; label: string; ready: boolean; why: string; shell_key: string | null; models: string[]; default_model: string | null;
-  max_count: number; browser: boolean; note: string | null };
+  max_count: number; browser: boolean; note: string | null; experimental?: boolean };
 export type Source = { id: string; label: string; browser: boolean; ready: boolean; note: string | null; default: boolean };
 export type ProvidersResp = { providers: Provider[]; allow_shell_keys: boolean; default_provider: string; sizes: { id: string; label: string }[];
   default_size: string; sources: Source[] };

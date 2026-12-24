@@ -14,6 +14,8 @@ export const PLATFORM_KEYS: Record<string, [string, string, boolean][]> = {
   instagram: [["INSTAGRAM_ACCESS_TOKEN", "Token with instagram_content_publish (the Page token works)", true]],
   tiktok: [["TIKTOK_CLIENT_KEY", "Client key", false], ["TIKTOK_CLIENT_SECRET", "Client secret", true],
     ["TIKTOK_ACCESS_TOKEN", "Access token", true], ["TIKTOK_REFRESH_TOKEN", "Refresh token", true]],
+  // Read only: Patreon's API cannot make posts, so this token only reads the campaign, its posts and the member count.
+  patreon: [["PATREON_CREATOR_ACCESS_TOKEN", "Creator's Access Token (read only)", true]],
 };
 // Platforms whose connection Studio can report without posting: the status call and how to read it.
 export const STATUS_CALL: Record<string, string> = { youtube: "/api/connect/youtube/status", linkedin: "/api/connect/linkedin/status" };

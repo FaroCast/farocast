@@ -184,11 +184,36 @@ def read_post(f: pathlib.Path, topic_dir: pathlib.Path, c) -> Dict[str, Any]:
             issues.append("live but no images extracted to images/")
     if own:
         issues += missing_mirrors(platform, links, c)
+    issues += missing_pair(platform, keyed, links, c)
     return {"path": str(f.relative_to(_app().workspace_root(c))), "file": f.name, "platform": platform,
             "title": keyed.get("title") or _title_of(body) or stem, "status": "live" if live else (status_raw.lower() or "draft"),
             "status_note": status_raw, "live": live, "url": own, "links": links, "date": str(date)[:10] if date else stem[:10],
             "words": len(body.split()), "has_front_matter": has_front, "pdfs": [str(p.relative_to(topic_dir)) for p in pdfs],
             "images": len(images), "issues": issues, "notes": notes, "sha": hashlib.sha256(text.encode()).hexdigest()}
+
+
+def is_paid(keyed: Dict[str, Any], c) -> bool:
+    """A post whose front matter marks it as paid (paid_pairs.paid_keys holding one of paid_values)."""
+    pp = c.get("paid_pairs") or {}
+    vals = {str(v).strip().lower() for v in pp.get("paid_values") or []}
+    for k in pp.get("paid_keys") or []:
+        v = keyed.get(_key(k))
+        if v is not None and str(v).strip().lower() in vals:
+            return True
+    return False
+
+
+def missing_pair(platform: str, keyed: Dict[str, Any], links: Dict[str, str], c) -> List[str]:
+    """A paid post on a paired platform (a paid Substack post, say) with no copy recorded on its partner (Patreon).
+    scan_topic drops the issue when the project holds a post on the partner platform. Nothing is paired by default."""
+    pp = c.get("paid_pairs") or {}
+    partner = (pp.get("pairs") or {}).get(platform)
+    if pp.get("check", "warn") == "off" or not partner or not is_paid(keyed, c):
+        return []
+    keys = (_layout(c).get("url_keys") or {}).get(partner) or [f"{partner}_url"]
+    if any(links.get(_key(k)) for k in keys):
+        return []
+    return [f"paid on {platform} but no {partner} copy planned ({keys[0]}, or a {partner} post in this project)"]
 
 
 def missing_mirrors(platform: str, links: Dict[str, str], c) -> List[str]:
@@ -270,6 +295,9 @@ def scan_topic(d: pathlib.Path, c, full: bool = False, parent: Optional[str] = N
     kids = _child_projects(d, c)
     own = lambda p: not any(k in p.parents for k in kids)  # noqa: E731  (a sub-project's files are its own)
     posts = [read_post(f, d, c) for f in sorted(d.glob("**/posts/*.md")) if own(f)]
+    partners = {p["platform"] for p in posts}
+    for p in posts:  # a paid post's partner copy may be its own file in this project (a Patreon post)
+        p["issues"] = [i for i in p["issues"] if not any(i.startswith(f"paid on {p['platform']} but no {q} copy") for q in partners)]
     ref = d / "references"
     research = [p for p in ref.rglob("*") if p.is_file()] if ref.exists() else []
     images = [p for p in _files(d, IMG) if own(p)]

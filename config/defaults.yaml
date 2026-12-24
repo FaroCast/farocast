@@ -18,6 +18,29 @@ storage:
   media_dir: "shared-media"
   backups_dir: "${FAROCAST_HOME}/backups"
 
+# A workspace kept in a bucket or another folder. Off unless enabled and a bucket or folder is named. Pull copies its
+# text and images into cache_dir; point workspace.root at that folder to work on it in Files, where each file then has
+# two buttons: Save locally (this computer only) and Update live (back to the remote, after you see what changes).
+# Nothing is ever deleted on the remote, and Update live never edits a post that is already live on a platform.
+# Tutorial: docs/tutorials/s3-and-spaces.md. A bucket needs the boto3 package (pip install boto3).
+remote_storage:
+  enabled: false
+  kind: s3                    # s3: AWS S3, DigitalOcean Spaces, MinIO or any S3-compatible service; folder: a local or mounted folder
+  label: ""                   # shown on the buttons, e.g. "my bucket"; empty uses the bucket name
+  bucket: ""
+  prefix: ""                  # a folder inside the bucket; empty is the whole bucket
+  endpoint_url: ""            # empty for AWS; https://<region>.digitaloceanspaces.com for Spaces; http://localhost:9000 for MinIO
+  region: "us-east-1"
+  folder: ""                  # kind: folder only
+  # Names of the two keys in Farocast's key file (Settings > Keys); the values never go in the settings.
+  access_key_name: "S3_ACCESS_KEY_ID"
+  secret_key_name: "S3_SECRET_ACCESS_KEY"
+  cache_dir: ""               # the pulled copy; empty is remote-workspace in Farocast's data folder
+  extensions: [.md, .markdown, .txt, .yaml, .yml, .json, .csv, .png, .jpg, .jpeg, .gif, .webp, .svg, .pdf]
+  max_files: 5000
+  max_file_bytes: 25000000
+  diff_lines: 400             # lines of the change shown before Update live
+
 # Studio > Files: the editor view of the workspace folder.
 files:
   # Never shown or opened: version-control and build folders, and the folders and files that hold keys.
@@ -120,6 +143,42 @@ llm:
   connect_timeout_seconds: 2   # a model server that does not accept a connection this fast is skipped
   reach_cache_seconds: 30      # how long "reachable or not" is remembered
   routing_file: "core/models.yaml"
+  # Where text goes is read from each provider's address (localhost: this machine; a private address, a machine name
+  # without a dot or a .local/.lan/.ts.net name: your own network; anything else: sent to that provider). Set
+  # location: this_machine, own_network or hosted on a provider to say it yourself, for a proxy say.
+
+# Settings > Models > Presets: one click fills the model slots. Nothing is saved until Save, which keeps a copy of the
+# previous routing file, and every slot and job stays editable afterwards. slots: the everyday and strong model (strong
+# copies everyday when left out); jobs: single jobs that get a model of their own; backup: the shared last resort for
+# every job (null removes it; leaving it out keeps yours). Model names are starting points: check that your server or
+# account has them (Settings shows what each server offers). Add your own presets in your settings file.
+model_presets:
+  local_small:
+    label: "Local small"
+    note: "A small model in Ollama on this computer. Nothing leaves the machine; slower and plainer writing. About 8 GB of memory."
+    slots:
+      everyday: {provider: ollama, model: "qwen3:8b"}
+  local_large:
+    label: "Local large"
+    note: "Larger open models on a GPU machine you run (vLLM), with Ollama as the backup. Nothing leaves your network."
+    slots:
+      everyday: {provider: vllm, model: "openai/gpt-oss-20b"}
+      strong: {provider: vllm, model: "openai/gpt-oss-120b"}
+    backup: {provider: ollama, model: "qwen3:8b"}
+  api_budget:
+    label: "API budget"
+    note: "Low-cost hosted models. Your drafts are sent to Groq, and to Google when Groq fails. Keys under Settings > Keys."
+    slots:
+      everyday: {provider: groq, model: "openai/gpt-oss-20b"}
+      strong: {provider: groq, model: "openai/gpt-oss-120b"}
+    backup: {provider: gemini, model: "gemini-2.5-flash"}
+  api_best:
+    label: "API best"
+    note: "The strongest hosted models. Your drafts are sent to Anthropic, and to Google when Anthropic fails. Costs more per job."
+    slots:
+      everyday: {provider: anthropic, model: "claude-haiku-4-5"}
+      strong: {provider: anthropic, model: "claude-sonnet-4-5"}
+    backup: {provider: gemini, model: "gemini-2.5-pro"}
 
 browser:
   enabled: true
@@ -291,7 +350,9 @@ platforms:
     base_url: "https://www.instagram.com"
     user_id: ""                      # the Instagram professional account id; token in Settings > Keys (INSTAGRAM_ACCESS_TOKEN)
     username: ""                     # the account you post to; a Page token is taken for Instagram only when it matches
-    api: {graph_version: "v23.0", max_polls: 60}
+    # Reading back: media insights as {our field: Meta's metric name}.
+    api: {graph_version: "v23.0", max_polls: 60, list_pages: 6, comment_pages: 5,
+          media_insights: {views: views, reach: reach, saves: saved, shares: shares}}
     char_limit: 2200
     images:
       image: required                # a feed post needs a photo or video
@@ -333,7 +394,11 @@ platforms:
     upload_url: "https://www.facebook.com/"
     page_id: ""                      # your Page's id; token in Settings > Keys (FACEBOOK_PAGE_ACCESS_TOKEN)
     char_limit: 63206
-    api: {graph_version: "v23.0"}    # text posts to the Page feed, videos uploaded in parts
+    # text posts to the Page feed, videos uploaded in parts. Reading back: the insight metrics asked, as
+    # {our field: Meta's metric name}; Meta renames them now and then, and a refused name never stops the counts.
+    api: {graph_version: "v23.0", list_pages: 5, comment_pages: 5,
+          post_insights: {impressions: post_impressions, clicks: post_clicks},
+          video_insights: {views: total_video_views, impressions: total_video_impressions}}
   tiktok:
     method: manual
     methods: [manual, api]
@@ -355,6 +420,26 @@ platforms:
   odysee:
     method: manual
     upload_url: "https://odysee.com/$/upload"
+  # Patreon: members pay for more of the same work. Patreon's API (v2) reads a campaign, its members and its posts but
+  # cannot make a post, so a Patreon post is always made in Patreon's own editor: method stays manual. With the
+  # Creator's Access Token (PATREON_CREATOR_ACCESS_TOKEN) Settings and Insights show the member count and the latest
+  # posts, read only. How to connect: docs/tutorials/patreon.md.
+  patreon:
+    method: manual
+    upload_url: "https://www.patreon.com/"
+    manual_note: "Make the post in Patreon's editor (Create, then Post), pick the tiers that may see it, and paste its link back as patreon_url. Link to the web page, not the app."
+    char_limit: null
+    api: {base: "https://www.patreon.com/api/oauth2/v2", posts: 20}
+
+# Paid pairs: a paid post on one platform gets its copy planned on another, for example a paid Substack post and its
+# Patreon copy ({substack: patreon}). A paid post with no copy recorded (patreon_url in its front matter) and no post
+# for the partner platform in the same project then shows an issue. A post counts as paid when one of paid_keys in its
+# front matter holds one of paid_values. Empty by default, so nothing is checked until you pair platforms.
+paid_pairs:
+  check: warn                 # warn, or off
+  pairs: {}
+  paid_keys: [paid, audience, access]
+  paid_values: [true, "yes", "paid", "paid_only", "paid-only", "paid subscribers", "founding"]
 
 # Video mirrors: keep a copy of every video on more than one host, so a takedown, a ban or an outage on one does not
 # lose it. List the hosts in required (for example [rumble, vimeo]); a project whose video is live on a source
@@ -425,7 +510,7 @@ layout:
   # Folders in the content folder that are not topics.
   exclude: ["00-misc", docs, internal, references, scripts, shared-assets, node_modules]
   # A topic folder holds any of these.
-  topic_markers: [medium, substack, linkedin, linkedin-page, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, references, "outline-*.md"]
+  topic_markers: [medium, substack, linkedin, linkedin-page, twitter, x, bluesky, mastodon, instagram, facebook, youtube, rumble, vimeo, peertube, internet-archive, tiktok, patreon, references, "outline-*.md"]
   # The fields that hold a post's own live link, per platform (other *_url fields point to the article).
   url_keys:
     medium: [medium_url, canonical_url, "Canonical URL"]
@@ -446,6 +531,7 @@ layout:
     dailymotion: [dailymotion_url]
     odysee: [odysee_url]
     tiktok: [tiktok_url]
+    patreon: [patreon_url]
   live_status: ["published", "done", "live", "posted"]
   # A bare "URL:" line at the top of an older file is the post's own link when it points at that platform.
   generic_url_keys: [URL, Post URL, Live URL, Link]
@@ -465,6 +551,7 @@ layout:
     internet_archive: [archive.org/details/]
     dailymotion: [dailymotion.com/video/, dai.ly/]
     odysee: [odysee.com/]
+    patreon: [patreon.com/posts/]
   # The platforms whose posts must have a PDF and images to count as archived (the repo's "published" rule).
   archive_platforms: [medium, substack, linkedin_newsletter]
   # Folders created for a new project, per platform plus the shared ones.
@@ -472,6 +559,53 @@ layout:
     platforms: [substack, medium, "linkedin/newsletter", linkedin, twitter, instagram, facebook, youtube, tiktok]
     platform_subfolders: [posts, images, videos, pdf]
     shared: ["references/research-papers", "references/source-articles", "references/notes", "references/screenshots", "shared-assets/images"]
+
+# Checks before publishing, shown on Approvals. EXPERIMENTAL and off by default; they warn and never
+# block a post. The local parts run on this computer. The outside detector and the web search send text away only on
+# click, after Studio has said what goes where. Tutorial: docs/tutorials/checks.md.
+checks:
+  ai_text:
+    enabled: false
+    min_words: 80             # shorter texts are not scored
+    # Outside AI detectors, each a plug-in with its own key (Settings > Keys). They receive the whole text. The request
+    # and answer shapes below follow each provider's public docs as of Dec 2026; check them before turning one on.
+    providers:
+      gptzero:
+        enabled: false
+        label: "GPTZero"
+        url: "https://api.gptzero.me/v2/predict/text"
+        key_name: GPTZERO_API_KEY
+        key_in: header
+        key_field: "x-api-key"
+        text_field: "document"
+        score_path: "documents.0.completely_generated_prob"
+        score_scale: 100
+        max_chars: 50000
+      sapling:
+        enabled: false
+        label: "Sapling AI detector"
+        url: "https://api.sapling.ai/api/v1/aidetect"
+        key_name: SAPLING_API_KEY
+        key_in: body
+        key_field: "key"
+        text_field: "text"
+        score_path: "score"
+        score_scale: 100
+        max_chars: 50000
+  plagiarism:
+    enabled: false
+    shingle_words: 8          # a shared run of this many words counts as a match with your archive
+    min_overlap: 0.08         # a file is listed when it shares at least this part of the draft's runs
+    extensions: [.md, .markdown, .txt]
+    max_files: 5000
+    # Web check: a few short phrases of the draft, in quotes, sent to a search API on click. Empty provider: no web check.
+    web:
+      provider: ""            # brave or searxng
+      phrases: 3
+      phrase_words: [8, 14]
+      providers:
+        brave: {label: "Brave Search API", url: "https://api.search.brave.com/res/v1/web/search", key_name: BRAVE_SEARCH_API_KEY, count: 5, timeout_seconds: 20}
+        searxng: {label: "SearXNG (your own instance)", url: "", count: 5, timeout_seconds: 20}
 
 # Writing one platform's posts from the main article with the local model ("derive" job in core/models.yaml).
 # The workspace rule files (Studio > Rules) are added to these instructions. {link} is the article link taken from
@@ -553,6 +687,12 @@ secrets:
   TIKTOK_REFRESH_TOKEN: "TikTok refresh token"
   GEMINI_API_KEY: "Google Gemini API key"
   REPLICATE_API_TOKEN: "Replicate API token (image generation)"
+  PATREON_CREATOR_ACCESS_TOKEN: "Patreon Creator's Access Token (read only: the campaign, member count and posts)"
+  S3_ACCESS_KEY_ID: "Bucket access key (S3, DigitalOcean Spaces, MinIO; only for a workspace kept in a bucket)"
+  S3_SECRET_ACCESS_KEY: "Bucket secret key"
+  GPTZERO_API_KEY: "GPTZero API key (only for the experimental AI-text check)"
+  SAPLING_API_KEY: "Sapling API key (only for the experimental AI-text check)"
+  BRAVE_SEARCH_API_KEY: "Brave Search API key (only for the experimental web check for copied text)"
 
 # Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
 api:
@@ -564,7 +704,14 @@ metrics:
   # (views, email sends, opens and open rate, clicks, shares, signups). Medium: each story's stats page, and claps and
   # responses from the story page. LinkedIn newsletter: each edition's analytics page (the same page as a post).
   # Bluesky and Mastodon: their official APIs (likes or favourites, reposts or boosts, replies, quotes), no browser.
-  platforms: [x, linkedin, substack, medium, linkedin_newsletter, bluesky, mastodon]
+  # YouTube, Vimeo, Facebook, Instagram and TikTok: their official APIs with the keys of Settings > Platforms; a
+  # platform whose keys are not set is skipped quietly.
+  platforms: [x, linkedin, substack, medium, linkedin_newsletter, bluesky, mastodon, youtube, vimeo, facebook, instagram, tiktok]
+  # api, browser or manual per platform. Unset, a platform is read by its API where Farocast has a reader, else in the
+  # browser. api falls back to the browser when the API is not connected or refuses and the worker has a reader for
+  # that platform; manual reads nothing. Comments follow the same setting. Example: {linkedin: manual}
+  read_method: {}
+  api_max_posts: 200       # posts read by API per run (cheap calls; the browser keeps max_posts_per_run)
   substack_pages: 4        # archive pages of 25 posts read per publication
   max_age_days: 120        # posts older than this are no longer refreshed
   max_posts_per_run: 40
@@ -586,6 +733,18 @@ metrics:
 
 insights:
   advice_posts: 60         # how many recent posts with numbers the model looks at
+  # Statistics (core/studio_api/stats.py). A finding is shown as a finding only when the posts behind it reach these
+  # counts and the test clears alpha; otherwise the page says the posts are too few or that nothing stands out.
+  stats:
+    min_group: 5           # posts a platform, kind, weekday, hour or length group needs before it is compared
+    min_trend: 8           # posts a platform needs before a trend is tested (Mann-Kendall, Sen's slope)
+    min_forecast: 5        # past posts of a platform and kind before a range for a new one is given
+    forecast_recent: 30    # the range is taken from this many latest posts
+    coverage: 0.8          # aim of the range (the chance actually reached is shown with it)
+    alpha: 0.05
+    bootstrap: 1000        # resamples for the interval of the median
+    length_buckets: [50, 150, 300, 800, 2000]   # word counts where one length bucket ends and the next begins
+    timezone: ""           # for weekday and hour; empty: the publishing timezone, else UTC
   theme_comments: 150      # the newest comments the model reads for audience themes
   # How Studio reads each platform's numbers (shown on Insights, Overview).
   readers:
@@ -594,6 +753,36 @@ insights:
     substack: "The archive and your dashboard in your Chrome: views, email opens and open rate, clicks, likes, comments, restacks, signups"
     medium: "Each story's stats and page in your Chrome: presentations, views, reads, claps, responses, followers gained"
     linkedin_newsletter: "Each edition's analytics page in your Chrome: impressions, article views, email sends and open rate, reactions, comments"
+    bluesky: "Bluesky's public API: likes, reposts, replies, quotes"
+    mastodon: "Your server's API: favourites, boosts, replies"
+    youtube: "YouTube Data API with your sign-in: views, likes, comments. Impressions need the YouTube Analytics API, not read"
+    vimeo: "Vimeo API with your token: plays, likes, comments"
+    facebook: "Graph API with your Page token: reactions, comments, shares and the insight metrics in platforms.facebook.api"
+    instagram: "Graph API with your token: likes, comments and the insight metrics in platforms.instagram.api"
+    tiktok: "TikTok Display API (scope video.list): views, likes, comments, shares. TikTok's API lists no comments for creators"
+
+# Guests (Studio > Guests; core/studio_api/guests.py): the people in your shows and clips, read with plain code from
+# the clip log (when there is one), transcripts and posts. owner_names: your own names as they appear in a speaker
+# field, so you are not made a guest. transcripts: globs inside the content folder, e.g. ["**/*transcript*.md",
+# "**/*.vtt", "**/*.srt"]; empty reads none. Nothing is read until you press Read the sources, and a guest is shared
+# with nobody until you add readers on its page.
+guests:
+  owner_names: []
+  transcripts: []
+  max_transcripts: 200
+  max_transcript_mb: 5
+  quote_min_words: 12
+  quote_max_words: 60
+  quotes_per_file: 3
+  max_posts: 2000
+
+# Shared graphs (core/studio_api/graphs.py): export your graphs and the guests you shared as JSON-LD for another
+# Farocast, import theirs as a separate named graph, search across both. Nothing is sent or fetched by itself.
+graphs:
+  instance_name: ""        # shown to whoever imports your export; empty: "Farocast"
+  share_post_graph: false  # without the agent team's writer graph: true puts the post graph in an export for anyone
+  max_import_mb: 20
+  max_import_nodes: 20000
 
 # Platform sync: reads what is live on each platform and matches it to the files in your content folder.
 sync:
@@ -615,8 +804,9 @@ sync:
 # posts are checked). Medium is left out: its responses need a login and a heavy page.
 comments:
   enabled: true
-  # X and LinkedIn through the browser; Substack, Bluesky and Mastodon through their public APIs.
-  platforms: [x, linkedin, substack, bluesky, mastodon]
+  # X and LinkedIn through the browser; Substack, Bluesky and Mastodon through their public APIs; YouTube, Vimeo,
+  # Facebook and Instagram through their official APIs once connected (metrics.read_method applies).
+  platforms: [x, linkedin, substack, bluesky, mastodon, youtube, vimeo, facebook, instagram]
   max_posts_per_run: 15
   max_age_days: 120        # posts older than this are no longer read
   load_more_clicks: 5      # LinkedIn: "load more comments" clicks per post
@@ -705,6 +895,7 @@ images:
       enabled: true
       note: "Uses your own ChatGPT account in the Farocast tab group, one image at a time."
       task: "chatgpt.image"
+      experimental_flag: chatgpt_images
       url: "https://chatgpt.com/"
       prompt_template: "Create an image with aspect ratio {aspect}: {prompt}"
       wait_seconds: 240
@@ -719,6 +910,50 @@ images:
       stable_polls: 3
       poll_ms: 3000
       chunk_chars: 400000
+    # Gemini in your own logged-in Chrome (experimental, off unless experimental.gemini_images is on). Same safety as
+    # the ChatGPT task: one tab in the Farocast tab group, a new chat each time, nothing posted, no password ever typed
+    # (when Gemini is not logged in the task stops and says so). Gemini's page changes often: adjust the selectors here.
+    gemini_chrome:
+      label: "Gemini in my Chrome"
+      enabled: true
+      note: "Uses your own Gemini account in the Farocast tab group, one image at a time."
+      task: "gemini.image"
+      experimental_flag: gemini_images
+      url: "https://gemini.google.com/app"
+      prompt_template: "Generate an image with aspect ratio {aspect}: {prompt}"
+      wait_seconds: 240
+      max_count: 1
+      selectors:
+        box: 'rich-textarea .ql-editor[contenteditable="true"], div[contenteditable="true"][role="textbox"]'
+        send: 'button[aria-label*="Send" i], button.send-button'
+        stop: 'button[aria-label*="Stop" i]'
+        image: 'model-response img.image, generated-image img, img[alt*="generated" i]'
+        turn: 'model-response'
+      min_px: 256
+      stable_polls: 3
+      poll_ms: 3000
+      chunk_chars: 400000
+  # GIFs made on this computer from a few images or a short clip (ffmpeg with a palette pass, or Pillow when ffmpeg is
+  # missing), saved into the project's images folder like any other image. Limits per platform are starting values; a
+  # GIF over its limit is made again with fewer colours, then a smaller width.
+  gif:
+    default_fps: 10
+    max_fps: 20
+    max_frames: 150
+    max_seconds: 15            # longest clip turned into a GIF
+    default_width: 640
+    min_width: 240
+    colours: 128
+    ffmpeg: "ffmpeg"
+    timeout_seconds: 120
+    platforms:
+      x: {max_bytes: 15000000, max_width: 1280}
+      linkedin: {max_bytes: 5000000, max_width: 1200}
+      bluesky: {max_bytes: 1000000, max_width: 1000}
+      mastodon: {max_bytes: 16000000, max_width: 1280}
+      substack: {max_bytes: 10000000, max_width: 1200}
+      medium: {max_bytes: 25000000, max_width: 1400}
+      any: {max_bytes: 8000000, max_width: 800}
   search:
     default_sources: [openverse, wikimedia]
     per_source: 20
@@ -862,4 +1097,5 @@ video:
 # Features that automate third-party sites in ways their terms may not allow. Off unless you turn them on.
 experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome
+  gemini_images: false     # generate images through your Gemini account in Chrome
   google_images: false     # search Google Images in Chrome for reference pictures

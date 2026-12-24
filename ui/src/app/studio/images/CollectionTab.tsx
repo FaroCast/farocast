@@ -173,7 +173,7 @@ const PROV_ROWS: [string, string][] = [
   ["prompt", "Prompt"], ["provider_label", "Made by"], ["model", "Model"], ["size", "Shape"], ["created", "Created"],
   ["source_label", "Found on"], ["title", "Title"], ["page_url", "Source page"], ["image_url", "Image address"],
   ["licence", "Licence"], ["author", "Author"], ["attribution", "Attribution"], ["retrieved", "Retrieved"],
-  ["original_name", "Original file name"], ["filed_from", "Filed from"], ["chat_url", "ChatGPT chat"], ["note", "Note"],
+  ["original_name", "Original file name"], ["filed_from", "Filed from"], ["chat_url", "Chat in the browser"], ["note", "Note"],
 ];
 
 function ProvValue({ k, p }: { k: string; p: Provenance }) {

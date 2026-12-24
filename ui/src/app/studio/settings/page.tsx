@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/studio/api";
-import { Button, Notice, PageHeader, useApi, WhereBadge } from "@/studio/ui";
+import { Button, Notice, PageHeader, useApi } from "@/studio/ui";
 import RulesEditor from "@/studio/RulesEditor";
 import PlatformLogo from "@/studio/PlatformLogo";
 import { platformName } from "@/studio/ui";
 import { PLATFORM_KEYS, STATUS_CALL } from "@/studio/platformKeys";
+import type { StorageStatus } from "@/studio/files/RemoteBar";
+import HowToConnect from "@/studio/HowToConnect";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
@@ -27,13 +29,13 @@ const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" |
   { id: "rules", label: "Writing rules", scope: "rules", help: "How the agents write and what they check: tone, dos and don'ts and platform formats as plain text, and the automatic checks (banned words, limits, links)." },
   { id: "keys", label: "Keys", scope: "keys", help: "API keys and the Playwright extension token. They live in Farocast's own key file, secrets.env in its data folder ($FAROCAST_HOME, normally ~/.local/share/farocast), outside the code and never in the settings files, and are shown masked." },
   { id: "workspace", label: "Workspace", scope: "workspace", help: "Your accounts, publications, day-0 set and where things live in your content folder. Saved to the folder's .farocast/workspace.yaml." },
-  { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached. Pick from what each server offers, or type a name." },
+  { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached, then to the backup for every job. Start from a preset, pick from what each server offers, or type a name. Each model shows whether your text stays on this machine or is sent to a provider." },
   { id: "models", label: "Model servers", scope: "app", keys: ["llm"], help: "Where each model server or provider lives. Keys are set under Keys." },
   { id: "platforms", label: "Platforms", scope: "app", keys: ["platforms"], help: "For each platform, how Studio posts (your Chrome, the API, or you post it yourself), plus addresses and limits. Connecting LinkedIn through its API is done in the setup wizard at /studio/welcome/, step Platforms." },
   { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
-  { id: "writing", label: "Writing", scope: "app", keys: ["derive", "briefs", "layout"], help: "What the Write page produces for each platform, research briefs, and how your folder maps to platforms." },
+  { id: "writing", label: "Writing", scope: "app", keys: ["derive", "checks", "briefs", "layout"], help: "What the Write page produces for each platform, the checks before publishing (AI-text signals and copied text, experimental and off by default), research briefs, and how your folder maps to platforms." },
   { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "desktop", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, the desktop window, and experimental features. The setup wizard is at /studio/welcome/." },
-  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "storage", "database"], help: "Which folder Studio works on, where media and backups go, and the database." },
+  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "remote_storage", "storage", "database"], help: "Which folder Studio works on (on this computer, or pulled from a bucket such as S3 or DigitalOcean Spaces, or another folder), where media and backups go, and the database." },
 ];
 
 const isObj = (v: Json): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -291,8 +293,20 @@ function ShellKeys() {
   );
 }
 
-function ModelPick({ id, spec, onChange, avail, providers }:
-  { id: string; spec: { provider: string; model: string }; onChange: (s: { provider: string; model: string }) => void; avail: Available; providers: Record<string, string> }) {
+type Where = { kind: "this_machine" | "own_network" | "hosted"; label: string; name?: string };
+type PresetRouting = { slots: Record<string, Pick2 | null>; jobs: Record<string, JobSpec>; backup?: Pick2 | null };
+type Preset = { id: string; label: string; note: string; routing: PresetRouting; where: (Where & { provider: string })[] };
+type PresetsData = { presets: Preset[]; where: Record<string, Where>; backup: Pick2 | null };
+
+/** Where a model sends your text, read from its server address: this machine, your own network, or a provider. */
+function WhereLabel({ w }: { w?: Where }) {
+  if (!w) return null;
+  const cls = w.kind === "hosted" ? "bg-signal-wait/15 text-[#8a5d00]" : "bg-signal-live/10 text-signal-live";
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{w.label}</span>;
+}
+
+function ModelPick({ id, spec, onChange, avail, providers, where }:
+  { id: string; spec: { provider: string; model: string }; onChange: (s: { provider: string; model: string }) => void; avail: Available; providers: Record<string, string>; where?: Record<string, Where> }) {
   const list = avail[spec.provider]?.models || [];
   return (
     <span className="flex flex-wrap items-center gap-2">
@@ -304,36 +318,62 @@ function ModelPick({ id, spec, onChange, avail, providers }:
         className="w-72 rounded-md border border-line bg-white px-2 py-1 font-mono text-[13px]" placeholder="model name" />
       {avail[spec.provider]?.error && <span className="text-xs text-[#8a5d00]" title={avail[spec.provider].error || ""}>server not reachable</span>}
       {!avail[spec.provider]?.error && list.length > 0 && !list.includes(spec.model) && <span className="text-xs text-[#8a5d00]">not on that server</span>}
+      <WhereLabel w={where?.[spec.provider]} />
     </span>
   );
 }
 
 type Pick2 = { provider: string; model: string; options?: Obj };
-type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown };
+type JobSpec = { slot?: string; provider?: string; model?: string; options?: Obj; fallback?: unknown; no_backup?: boolean };
 const SLOTS: [string, string][] = [["everyday", "Everyday: checks, short posts, replies"], ["strong", "Strong: long drafts, weekly analysis"],
   ["embeddings", "Embeddings: searching your archive by meaning"]];
 
 function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => void; choices: Choices }) {
   const avail = useApi<Available>("/api/models/available");
-  const privacy = useApi<{ slots: Record<string, { where: string } | null> }>("/api/models/privacy");
-  const src = { slots: (models.slots || {}) as unknown as Record<string, Pick2 | null>, jobs: (models.jobs || {}) as unknown as Record<string, JobSpec> };
+  const pre = useApi<PresetsData>("/api/models/presets");
+  const where = pre.data?.where || {};
+  const src = { slots: (models.slots || {}) as unknown as Record<string, Pick2 | null>, jobs: (models.jobs || {}) as unknown as Record<string, JobSpec>,
+    backup: ((models.backup as unknown) as Pick2 | undefined) || null };
   const [edit, setEdit] = useState(src);
+  const [applied, setApplied] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  useEffect(() => { setEdit(JSON.parse(JSON.stringify(src))); }, [models]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setEdit(JSON.parse(JSON.stringify(src))); setApplied(null); }, [models]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(edit) !== JSON.stringify(src);
   const providers = choices.provider || {};
   const first = Object.keys(providers)[0] || "ollama";
   const save = async () => {
     try {
       const slots = Object.fromEntries(Object.entries(edit.slots).map(([k, v]) => [k, v && v.model ? v : null]));
-      const r = await api<{ saved: string[] }>("/api/models", { method: "PUT", body: JSON.stringify({ models: { slots, jobs: edit.jobs } }) });
-      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(", ")}, with a backup.` }); onSaved(); privacy.reload();
+      const backup = edit.backup && edit.backup.model ? edit.backup : null;
+      const r = await api<{ saved: string[] }>("/api/models", { method: "PUT", body: JSON.stringify({ models: { slots, jobs: edit.jobs, backup } }) });
+      setMsg({ kind: "ok", text: `Saved to ${r.saved.join(", ")}, with a copy of the previous file.` }); onSaved(); pre.reload();
     } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
   };
   const setSlot = (k: string, v: Pick2 | null) => setEdit((e) => ({ ...e, slots: { ...e.slots, [k]: v } }));
   const setJob = (k: string, v: JobSpec) => setEdit((e) => ({ ...e, jobs: { ...e.jobs, [k]: v } }));
+  const fillPreset = (p: Preset) => {
+    setEdit((e) => ({ slots: JSON.parse(JSON.stringify(p.routing.slots)), jobs: JSON.parse(JSON.stringify(p.routing.jobs)),
+      backup: "backup" in p.routing ? (p.routing.backup ? JSON.parse(JSON.stringify(p.routing.backup)) : null) : e.backup }));
+    setApplied(p.label); setMsg(null);
+  };
   return (
     <>
+      <section aria-label="Presets" className="mb-5">
+        <h3 className="mb-1 text-sm font-semibold">Presets</h3>
+        <p className="mb-2 max-w-[70ch] text-xs text-ink-muted">One click fills your models below. Nothing is saved until you press Save, and every model stays editable. The presets are in config/defaults.yaml under model_presets; add your own in your settings file.</p>
+        {pre.error && <Notice kind="error">{pre.error}</Notice>}
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {(pre.data?.presets || []).map((p) => (
+            <li key={p.id} className="flex flex-col gap-2 rounded-md border border-line p-3">
+              <span className="text-sm font-medium">{p.label}</span>
+              {p.note && <span className="text-xs text-ink-muted">{p.note}</span>}
+              <span className="flex flex-wrap gap-2">{p.where.map((w) => <span key={w.provider} className="flex items-center gap-1 text-xs text-ink-muted">{providers[w.provider] || w.provider}: <WhereLabel w={w} /></span>)}</span>
+              <span><Button variant="quiet" onClick={() => fillPreset(p)}>Fill in {p.label}</Button></span>
+            </li>
+          ))}
+        </ul>
+        {applied && <div className="mt-2"><Notice>{applied} filled in. Check the models, then Save.</Notice></div>}
+      </section>
       {Object.entries(avail.data || {}).map(([p, a]) => (
         <datalist key={p} id={`models-${p}`}>{a.models.map((m) => <option key={m} value={m} />)}</datalist>
       ))}
@@ -351,9 +391,8 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
               <span className="text-sm font-medium">{label}</span>
               <span className="flex flex-wrap items-center gap-2">
                 {v ? <>
-                  <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers}
+                  <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setSlot(k, { ...v, ...x })} />
-                  <WhereBadge where={privacy.data?.slots?.[k]?.where} />
                   <button className="text-xs text-signal-fail hover:underline" onClick={() => setSlot(k, null)}>Clear</button>
                 </> : <button className="text-sm text-sea hover:underline" onClick={() => setSlot(k, { provider: first, model: "" })}>Choose a model</button>}
               </span>
@@ -377,18 +416,38 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
                   <option value="custom">A model of its own</option>
                 </select>
                 {mode === "custom" && (
-                  <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers}
+                  <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setJob(job, { ...s, ...x })} />
                 )}
                 {mode !== "custom" && !edit.slots[mode]?.model && <span className="text-xs text-[#8a5d00]">that model is not chosen yet</span>}
+                {edit.backup && (
+                  <label className="flex items-center gap-1 text-xs text-ink-muted">
+                    <input type="checkbox" className="accent-sea" checked={!s.no_backup}
+                      onChange={(e) => { const n = { ...s }; if (e.target.checked) delete n.no_backup; else n.no_backup = true; setJob(job, n); }} />
+                    use the backup
+                  </label>
+                )}
               </span>
             </li>
           );
         })}
       </ul>
+      <section aria-label="Backup model" className="mt-4 rounded-md border border-line p-3">
+        <h3 className="text-sm font-semibold">Backup for every job</h3>
+        <p className="mb-2 text-xs text-ink-muted">Tried last, after a job&apos;s own model and its fallback, so work goes on when your main server is off. A job can opt out above.</p>
+        {edit.backup ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <ModelPick id="backup" spec={{ provider: edit.backup.provider, model: edit.backup.model }} avail={avail.data || {}} providers={providers} where={where}
+              onChange={(x) => setEdit((e) => ({ ...e, backup: { ...(e.backup || {}), ...x } }))} />
+            <button className="text-xs text-signal-fail hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: null }))}>Remove the backup</button>
+          </span>
+        ) : (
+          <button className="text-xs text-sea hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: { provider: first, model: "" } }))}>Add a backup model</button>
+        )}
+      </section>
       <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
         <Button onClick={save} disabled={!dirty}>Save changes</Button>
-        <Button variant="quiet" onClick={() => setEdit(JSON.parse(JSON.stringify(src)))} disabled={!dirty}>Discard</Button>
+        <Button variant="quiet" onClick={() => { setEdit(JSON.parse(JSON.stringify(src))); setApplied(null); }} disabled={!dirty}>Discard</Button>
       </div>
       {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
     </>
@@ -484,6 +543,53 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
   );
 }
 
+// docs/tutorials/<name>.md for each platform with a connection ("How to connect" in its panel)
+const TUTORIAL: Record<string, string> = { bluesky: "bluesky", mastodon: "mastodon", youtube: "youtube", vimeo: "vimeo",
+  facebook: "facebook-page", instagram: "instagram", tiktok: "tiktok", linkedin: "linkedin", patreon: "patreon" };
+
+type PatreonSummary = { connected: boolean; ok?: boolean; error?: string; next_step?: string;
+  campaign?: { name: string; url: string; patron_count: number | null }; members_only?: number;
+  posts?: { id: string; title: string | null; published_at: string | null; url: string | null; members_only: boolean }[] };
+
+/** Patreon, read only: the campaign's member count and latest posts. Posts are made in Patreon's own editor. */
+function PatreonPanel() {
+  const [res, setRes] = useState<PatreonSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rule, setRule] = useState<string | null>(null);
+  async function load() {
+    setBusy(true);
+    try { setRes(await api<PatreonSummary>("/api/patreon/summary")); } catch (e) { setRes({ connected: false, error: (e as Error).message }); } finally { setBusy(false); }
+  }
+  async function install() {
+    try {
+      const r = await api<{ copied: string[]; skipped: string[] }>("/api/rules/install-pack", { method: "POST", body: JSON.stringify({ pack: "platforms" }) });
+      setRule(r.copied.includes("platform-patreon.md") ? "Added platform-patreon.md to your rule files; edit it under Writing rules."
+        : r.skipped.includes("platform-patreon.md") ? "You already have platform-patreon.md; it was left as it is." : "The platform rules are in place.");
+    } catch (e) { setRule((e as Error).message); }
+  }
+  return (
+    <div className="mt-4">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Patreon summary</h4>
+      <p className="mt-1 max-w-[70ch] text-xs text-ink-muted">Patreon&apos;s API reads a campaign and its posts but cannot make a post, so posts stay by hand. With paid_pairs set (for example substack: patreon), a paid post shows an issue in Projects until its Patreon copy is planned.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <Button variant="quiet" onClick={load} disabled={busy}>{busy ? "Reading..." : "Read the campaign"}</Button>
+        <Button variant="quiet" onClick={install}>Add the rule file for Patreon posts</Button>
+        {rule && <span className="text-xs text-ink-muted">{rule}</span>}
+      </div>
+      {res && !res.connected && <p className="mt-2 text-xs text-ink-muted">{res.error || `Not connected: ${res.next_step}`}</p>}
+      {res && res.connected && res.ok === false && <div className="mt-2"><Notice kind="error">{res.error}</Notice></div>}
+      {res?.ok && res.campaign && (
+        <div className="mt-2 text-sm">
+          <p>{res.campaign.name}: {res.campaign.patron_count ?? "?"} members. {res.members_only} of the last {res.posts?.length} posts are for members only.</p>
+          <ul className="mt-1 list-disc pl-5 text-[13px]">
+            {(res.posts || []).slice(0, 8).map((x) => <li key={x.id}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-sea hover:underline">{x.title || "Untitled"}</a> : x.title || "Untitled"}{x.published_at ? `, ${x.published_at.slice(0, 10)}` : ""}{x.members_only ? " (members)" : ""}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open, onToggle, moreOpen }:
   { p: string; value: Obj; edits: Record<string, Json>; onEdit: (path: string[], v: Json) => void; choices: Choices;
     secrets: Record<string, Secret>; onKeys: () => void; open: boolean; onToggle: () => void; moreOpen: boolean }) {
@@ -522,7 +628,8 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
           )}
           {keys && (
             <div className="mt-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys</h4>
+              <h4 className="flex items-baseline gap-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys
+                {TUTORIAL[p] && <span className="normal-case tracking-normal"><HowToConnect name={TUTORIAL[p]} /></span>}</h4>
               {method !== "api" && <p className="mt-1 text-xs text-ink-muted">Used only when this platform posts through its API.</p>}
               <ul className="divide-y divide-line">
                 {keys.map(([n, label, secret]) => <PlatformKeyRow key={n} name={n} label={label} secret={secret} s={secrets[n]} onSaved={onKeys} />)}
@@ -531,6 +638,8 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
               {p === "facebook" && <LastingPageToken onSaved={onKeys} />}
             </div>
           )}
+          {!keys && TUTORIAL[p] && <p className="mt-3"><HowToConnect name={TUTORIAL[p]} /></p>}
+          {p === "patreon" && <PatreonPanel />}
           {rest.length > 0 && (
             <details className="mt-4" open={moreOpen || undefined}>
               <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">More: account, limits, formats, page parts</summary>
@@ -582,6 +691,51 @@ function PlatformsPanel({ platforms, edits, onEdit, choices, goTo }:
       ))}
       {names.length === 0 && <p className="text-sm text-ink-muted">No platform matches.</p>}
     </div>
+  );
+}
+
+/** Settings > Folder and storage: a bucket or another folder behind the workspace (off until named and turned on). */
+function RemoteStoragePanel({ onUsed }: { onUsed: () => void }) {
+  const st = useApi<StorageStatus>("/api/storage/status");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error" | "info"; text: string } | null>(null);
+  const s = st.data;
+  if (!s) return null;
+  const run = async (what: string, f: () => Promise<string>) => {
+    setBusy(what); setMsg(null);
+    try { setMsg({ kind: "ok", text: await f() }); st.reload(); } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); } finally { setBusy(null); }
+  };
+  return (
+    <section aria-label="Remote workspace" className="mb-5 rounded-md border border-line p-3">
+      <h3 className="text-sm font-semibold text-ink">Workspace in a bucket or another folder</h3>
+      {!s.configured ? (
+        <p className="mt-1 text-xs text-ink-muted">{s.why} Fill in Remote storage below, put the keys{s.key_names.length ? ` (${s.key_names.join(", ")})` : ""} under Keys, then Save. <HowToConnect name="s3-and-spaces" /></p>
+      ) : (
+        <>
+          <p className="mt-1 text-xs text-ink-muted">
+            {s.label}: {s.last_pull ? `last pulled ${new Date(s.last_pull).toLocaleString()}, ${s.files} files` : "not pulled yet"}. The pulled copy is in {s.cache_dir}.
+            {s.active ? " Files works on it now; each file there has Save locally and Update live." : " Files does not work on it yet."}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="quiet" disabled={!!busy} onClick={() => run("check", async () => {
+              const r = await api<{ ok: boolean; error?: string; sample?: string[] }>("/api/storage/check", { method: "POST" });
+              if (!r.ok) throw new Error(r.error || "not reachable");
+              return `Reached ${s.label}. ${r.sample?.length ? `First files: ${r.sample.join(", ")}` : "It is empty."}`;
+            })}>{busy === "check" ? "Checking" : "Check connection"}</Button>
+            <Button disabled={!!busy} onClick={() => run("pull", async () => {
+              const r = await api<{ pulled_count: number; unchanged: number; kept_local: string[]; too_large: string[] }>("/api/storage/pull", { method: "POST" });
+              return `Pulled ${r.pulled_count} files, ${r.unchanged} unchanged.${r.kept_local.length ? ` Kept your local changes to ${r.kept_local.length}: ${r.kept_local.slice(0, 5).join(", ")}.` : ""}${r.too_large.length ? ` ${r.too_large.length} too large to pull.` : ""}`;
+            })}>{busy === "pull" ? "Pulling" : "Pull content and images"}</Button>
+            {!s.active && <Button variant="quiet" disabled={!!busy} onClick={() => run("use", async () => {
+              await api("/api/settings", { method: "PUT", body: JSON.stringify({ app: { workspace: { root: s.cache_dir } } }) });
+              onUsed(); return `Files now works on ${s.cache_dir}. Your previous settings file was kept as a backup.`;
+            })}>Work on the pulled copy</Button>}
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">Nothing is deleted in the remote. Update live never changes a post that is already live on a platform, only the stored copy.</p>
+        </>
+      )}
+      {msg && <div className="mt-2"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
+    </section>
   );
 }
 
@@ -712,6 +866,7 @@ export default function SettingsPage() {
           {t.scope === "models" && data && <Routing models={data.models} onSaved={reload} choices={choices} />}
           {(t.scope === "app" || t.scope === "workspace") && (
             <>
+              {t.id === "folder" && <RemoteStoragePanel onUsed={reload} />}
               {t.id === "platforms" && isObj(source.platforms ?? null) ? (
                 <PlatformsPanel platforms={source.platforms as Obj} edits={edits} choices={choices} goTo={goTo}
                   onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />

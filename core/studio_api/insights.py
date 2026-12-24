@@ -1,6 +1,7 @@
-"""Metrics agent and Insights: reads each live post's numbers, through the official API where the platform has one
-(Bluesky, Mastodon) and otherwise through the browser worker (the pages you see when logged in), keeps them as a time
-series, and asks the local model what the numbers suggest.
+"""Metrics agent and Insights: reads each live post's numbers, through the official API where Farocast has a reader
+(Bluesky, Mastodon, YouTube, Vimeo, Facebook, Instagram, TikTok) and otherwise through the browser worker (the pages
+you see when logged in), keeps them as a time series, and asks the local model what the numbers suggest. Per platform
+`metrics.read_method` (api, browser or manual) decides, and the path that read each number is kept on the snapshot.
 """
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import json
 import re
 import pathlib
 import threading
+import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -18,7 +20,7 @@ from agent.runtime import chat_json, worker
 router = APIRouter()
 _LOCK = threading.Lock()
 _STATE: Dict[str, Any] = {"running": False, "started": None, "ended": None, "result": None, "error": None}
-FIELDS = ("impressions", "reactions", "comments", "reposts", "shares", "saves", "clicks", "followers_gained")
+FIELDS = ("impressions", "views", "reactions", "comments", "reposts", "shares", "saves", "clicks", "followers_gained")
 
 
 def _app():
@@ -26,8 +28,24 @@ def _app():
     return A
 
 
+# The browser worker's own readers (core/worker/worker.mjs): the fallback when an API is not connected or refuses.
+BROWSER_METRICS = ("x", "linkedin", "substack", "medium", "linkedin_newsletter")
+BROWSER_COMMENTS = ("x", "linkedin")
+
+
+def read_method(c, platform: str, what: str = "metrics") -> str:
+    """api, browser or manual, from `metrics.read_method`; unset, the API where Farocast has a reader, else the browser."""
+    from platform_api import reads
+    m = ((c.get("metrics") or {}).get("read_method") or {}).get(platform)
+    if m in ("api", "browser", "manual"):
+        return m
+    return "api" if reads(platform, what) else "browser"
+
+
 def refresh(actor: str = "studio") -> Dict[str, Any]:
-    """One pass of the metrics agent. Returns counts per platform; failures per post are kept, not raised."""
+    """One pass of the metrics agent. Returns counts and the path taken per platform; failures per post are kept,
+    not raised. An API that is not connected falls back to the browser where the worker has a reader for that
+    platform; without one the platform is reported as not connected and nothing is counted as failed."""
     if not _LOCK.acquire(blocking=False):
         raise HTTPException(409, "metrics are already being read")
     A = _app()
@@ -42,36 +60,56 @@ def refresh(actor: str = "studio") -> Dict[str, Any]:
             pubs = [p for p in pubs if p.published_at is None or
                     (p.published_at if p.published_at.tzinfo else p.published_at.replace(tzinfo=dt.timezone.utc)) >= cutoff]
             pubs.sort(key=lambda p: p.published_at or dt.datetime.min, reverse=True)
-            pubs = pubs[: int(m.get("max_posts_per_run", 40))]
+            # The browser opens one page per post, so its share stays capped; an API call is cheap and has its own cap.
+            api_pubs = [p for p in pubs if read_method(c, p.platform) == "api"][: int(m.get("api_max_posts", 200))]
+            pubs = [p for p in pubs if read_method(c, p.platform) == "browser"][: int(m.get("max_posts_per_run", 40))] + api_pubs
             targets: Dict[str, Dict[str, Any]] = {}
             for p in pubs:
                 targets.setdefault(p.platform, {})[p.url] = p.id
         result: Dict[str, Any] = {}
         from platform_api import reads
+        from platform_api._http import NotConnected
         for platform, by_url in targets.items():
-            api_read = reads(platform, "metrics")
-            try:
-                if api_read:
+            path = read_method(c, platform)
+            api_read = reads(platform, "metrics") if path == "api" else None
+            note = None
+            got = None
+            if api_read:
+                try:
                     got = api_read(list(by_url), (c.get("platforms") or {}).get(platform) or {})
-                else:
+                except NotConnected as exc:
+                    note = str(exc)[:300]
+                    if platform not in BROWSER_METRICS:
+                        result[platform] = {"read": 0, "failed": 0, "path": "api", "connected": False, "note": note}
+                        continue
+                except Exception as exc:  # the API refused as a whole: the browser tries where it can
+                    note = str(exc)[:300]
+                    if platform not in BROWSER_METRICS:
+                        result[platform] = {"read": 0, "failed": len(by_url), "path": "api", "error": note}
+                        continue
+            if got is None:
+                path = "browser"
+                try:
                     r = worker(f"{platform}.metrics", {"urls": list(by_url)}, c, timeout=60 + 30 * len(by_url))
                     got = ((r.get("result") or r).get("metrics")) or {}
-            except Exception as exc:  # worker down, task missing or API unreachable: report it for this platform
-                result[platform] = {"read": 0, "failed": len(by_url), "error": str(exc)[:200]}
-                continue
+                except Exception as exc:  # worker down or task missing: report it for this platform
+                    result[platform] = {"read": 0, "failed": len(by_url), "path": path, "error": str(exc)[:200],
+                                        **({"api_error": note} if note else {})}
+                    continue
             ok = failed = 0
             with A.db() as s:
                 for url, vals in got.items():
-                    if not isinstance(vals, dict) or vals.get("error") or not any(vals.get(f) is not None for f in FIELDS):
+                    if url not in by_url or not isinstance(vals, dict) or vals.get("error") or \
+                            not any(vals.get(f) is not None for f in FIELDS):
                         failed += 1
                         continue
-                    s.add(L.MetricSnapshot(publication_id=by_url[url], source="api" if api_read else "browser", raw=vals,
+                    s.add(L.MetricSnapshot(publication_id=by_url[url], source=path, raw={**vals, "path": path},
                                            **{f: vals.get(f) for f in FIELDS if vals.get(f) is not None}))
                     ok += 1
-                s.add(L.AuditEvent(actor=actor, action="metrics_read", entity_type="platform", entity_id=platform,
-                                   after={"read": ok, "failed": failed}))
+                res = {"read": ok, "failed": failed, "path": path, **({"api_error": note} if note else {})}
+                s.add(L.AuditEvent(actor=actor, action="metrics_read", entity_type="platform", entity_id=platform, after=res))
                 s.commit()
-            result[platform] = {"read": ok, "failed": failed}
+            result[platform] = res
         _STATE["result"] = result
         return result
     except Exception as exc:
@@ -142,7 +180,9 @@ def posts_with_numbers(limit: Optional[int] = None) -> List[Dict[str, Any]]:
             cur, prev = sn[0], sn[1]
             row = {"id": str(p.id), "platform": p.platform, "url": p.url, "published_at": A.iso(p.published_at),
                    "title": _title(item, topic, p.url), "topic": topic.slug if topic else None,
-                   "topic_title": topic.title if topic else None, "read_at": A.iso(cur.captured_at) if cur else None}
+                   "topic_title": topic.title if topic else None, "read_at": A.iso(cur.captured_at) if cur else None,
+                   "source": cur.source if cur else None, "kind": item.kind if item else None,
+                   "item_id": str(item.id) if item else None}
             for f in FIELDS:
                 row[f] = getattr(cur, f) if cur else None
                 row[f"{f}_before"] = getattr(prev, f) if prev else None
@@ -210,16 +250,19 @@ def coverage():
     rows = posts_with_numbers()
     out: Dict[str, Dict[str, Any]] = {}
     for r in rows:
-        b = out.setdefault(r["platform"], {"platform": r["platform"], "live": 0, "read": 0, "fields": set(), "last": None})
+        b = out.setdefault(r["platform"], {"platform": r["platform"], "live": 0, "read": 0, "fields": set(), "last": None, "via": {}})
         b["live"] += 1
         if r["read_at"]:
             b["read"] += 1
+            via = r.get("source") or "browser"
+            b["via"][via] = b["via"].get(via, 0) + 1
             b["fields"].update(f for f in FIELDS if r.get(f) is not None)
             b["last"] = max(filter(None, [b["last"], r["read_at"]]))
     for p, b in out.items():
         b["fields"] = [f for f in FIELDS if f in b["fields"]]
         b["reader"] = readers.get(p) or ("Read from the platform" if p in on else "No reader yet")
         b["enabled"] = p in on
+        b["method"] = read_method(c, p) if p in on else None
     return sorted(out.values(), key=lambda b: -b["live"])
 
 
@@ -433,3 +476,49 @@ def project_advice(slug: str):
     out["at"] = A.now().isoformat()
     _project_file(c, slug).write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
+
+
+# ---------- statistics: descriptive, trend, comparison, forecast, when to post (studio_api/stats.py) ----------
+
+def _words_of(item_ids) -> Dict[str, int]:
+    """Words in each post, from its text in Studio or its file, for the length buckets."""
+    from studio_api.comments import _file_body
+    A = _app()
+    L = A.ledger
+    out: Dict[str, int] = {}
+    with A.db() as s:
+        for iid in item_ids:
+            try:
+                it = s.get(L.ContentItem, uuid.UUID(iid))
+            except (ValueError, TypeError):
+                it = None
+            if not it:
+                continue
+            text = (it.extra or {}).get("text") or (_file_body(it.source_path, cap=200000) if it.source_path else "")
+            if text:
+                out[iid] = len(re.findall(r"\w+", text))
+    return out
+
+
+def _tz(c):
+    import zoneinfo
+    name = ((c.get("insights") or {}).get("stats") or {}).get("timezone")
+    if not name:
+        A = _app()
+        with A.db() as s:
+            ps = s.query(A.ledger.PublishingSettings).first()
+            name = ps.timezone if ps else None
+    try:
+        return zoneinfo.ZoneInfo(name) if name else dt.timezone.utc
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        return dt.timezone.utc
+
+
+@router.get("/api/insights/stats")
+def insights_stats(platform: Optional[str] = None):
+    """Plain-code statistics over every post with numbers, each finding in plain words with the posts it rests on."""
+    from studio_api import stats
+    c = _app().cfg()
+    rows = [r for r in posts_with_numbers() if r["read_at"] and (not platform or r["platform"] in platform.split(","))]
+    words = _words_of({r["item_id"] for r in rows if r.get("item_id")})
+    return stats.analyse(rows, (c.get("insights") or {}).get("stats") or {}, _tz(c), words)

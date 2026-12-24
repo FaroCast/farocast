@@ -128,7 +128,9 @@ class MetricSnapshot(Base):
     clicks: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     saves: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     followers_gained: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    source: Mapped[str] = mapped_column(String(50), default="browser")
+    # Plays or views, which video hosts count instead of impressions (added to older files by db/migrate.py).
+    views: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(50), default="browser")  # api, browser or manual: the path that read it
     raw: Mapped[dict] = mapped_column(JSON, default=dict)
 
 

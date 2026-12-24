@@ -223,6 +223,10 @@ def put_models(patch: ModelsPatch):
     for job, spec in (merged.get("jobs") or {}).items():
         if not spec.get("slot") and not (spec.get("provider") and spec.get("model")):
             raise HTTPException(400, f"job {job}: give a slot, or a provider and a model")
+    if "backup" in merged and not merged["backup"]:  # a preset or the form removed the shared backup
+        merged.pop("backup")
+    elif merged.get("backup") and not (merged["backup"].get("slot") or (merged["backup"].get("provider") and merged["backup"].get("model"))):
+        raise HTTPException(400, "backup: give a slot, or a provider and a model")
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         shutil.copy2(path, path.with_suffix(f".yaml.bak-{dt.datetime.now():%Y%m%d-%H%M%S}"))
@@ -731,6 +735,22 @@ app.include_router(team_api.router)
 app.include_router(writer_graph.router)
 from studio_api import video  # noqa: E402  (Videos: narrated demo videos from a script, off unless video.enabled)
 app.include_router(video.router)
+from studio_api import model_presets  # noqa: E402  (Settings > Models: presets, where text goes)
+app.include_router(model_presets.router)
+from studio_api import remote_storage  # noqa: E402  (a bucket or folder as the workspace: pull, Update live)
+from studio_api import tutorials  # noqa: E402  (docs/tutorials, opened from Settings > How to connect)
+app.include_router(remote_storage.router)
+app.include_router(tutorials.router)
+from studio_api import checks  # noqa: E402  (AI-text and copied-text checks before publishing, experimental)
+app.include_router(checks.router)
+from studio_api import gifs  # noqa: E402  (Images > Make a GIF, made on this computer)
+app.include_router(gifs.router)
+from studio_api import patreon  # noqa: E402  (Patreon, read only)
+app.include_router(patreon.router)
+from studio_api import guests  # noqa: E402  (Guests: the people in the shows and clips)
+from studio_api import graphs  # noqa: E402  (Shared graphs: export, import, search across)
+app.include_router(guests.router)
+app.include_router(graphs.router)
 
 
 @app.get("/api/capabilities")

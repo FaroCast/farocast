@@ -27,7 +27,8 @@ const NAV: { group: string | null; items: { href: string; label: string; icon: I
     { href: "/studio/clips", label: "Clips", icon: "clips", feature: "clips" }] },
   { group: "Audience", items: [
     { href: "/studio/comments", label: "Comments", icon: "comments" },
-    { href: "/studio/insights", label: "Insights", icon: "insights" }] },
+    { href: "/studio/insights", label: "Insights", icon: "insights" },
+    { href: "/studio/guests", label: "Guests", icon: "guests" }] },
   { group: "Studio", items: [
     { href: "/studio/logs", label: "Logs", icon: "logs", also: ["/studio/runs"] },
     { href: "/studio/settings", label: "Settings", icon: "settings" }] },

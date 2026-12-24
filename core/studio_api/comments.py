@@ -244,13 +244,22 @@ def refresh_comments(actor: str = "studio", force: bool = False) -> Dict[str, An
     try:
         result: Dict[str, Any] = {}
         state = _load_state(c)
+        from platform_api import reads
+        from platform_api._http import NotConnected
+        from studio_api.insights import BROWSER_COMMENTS, read_method
         for platform in cc.get("platforms") or []:
-            from platform_api import reads
-            api_read = reads(platform, "comments")
+            how = "public" if platform == "substack" else read_method(c, platform, "comments")
+            if how == "manual":
+                result[platform] = {"checked": 0, "opened": 0, "comments": 0, "new": 0, "failed": 0, "path": "manual"}
+                continue
+            api_read = reads(platform, "comments") if how == "api" else None
+            if how == "api" and not api_read and platform not in BROWSER_COMMENTS:
+                continue  # no reader at all for this platform's comments (TikTok's API lists none)
             with A.db() as s:
-                # Substack, Bluesky and Mastodon are cheap JSON calls, so every post in the window is checked.
+                # Substack and the official APIs are cheap JSON calls, so every post in the window is checked.
                 targets = _targets(s, platform, c, force=force or platform == "substack" or bool(api_read))
-            res = {"checked": len(targets), "opened": 0, "comments": 0, "new": 0, "failed": 0}
+            res: Dict[str, Any] = {"checked": len(targets), "opened": 0, "comments": 0, "new": 0, "failed": 0,
+                                   "path": "api" if api_read else how if how != "api" else "browser"}
             got: Dict[str, Any] = {}
             if not targets:
                 result[platform] = res
@@ -264,11 +273,17 @@ def refresh_comments(actor: str = "studio", force: bool = False) -> Dict[str, An
             elif api_read:
                 try:
                     got = api_read([t["url"] for t in targets], (c.get("platforms") or {}).get(platform) or {})
-                except Exception as exc:  # one platform failing never stops the rest
-                    res.update(failed=len(targets), error=str(exc)[:200])
-                    result[platform] = res
-                    continue
-            else:
+                except Exception as exc:  # one platform failing never stops the rest; the browser tries where it can
+                    if platform not in BROWSER_COMMENTS:
+                        if isinstance(exc, NotConnected):
+                            res.update(checked=0, connected=False, note=str(exc)[:300])
+                        else:
+                            res.update(failed=len(targets), error=str(exc)[:200])
+                        result[platform] = res
+                        continue
+                    res.update(path="browser", api_error=str(exc)[:300])
+                    api_read = None
+            if platform != "substack" and not api_read:
                 try:
                     r = worker(f"{platform}.comments", {"urls": [t["url"] for t in targets]}, c,
                                timeout=90 + 60 * len(targets))

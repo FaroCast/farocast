@@ -407,15 +407,20 @@ def _shell_var(c: Dict[str, Any], name: str) -> Optional[str]:
     return None
 
 
+def _is_browser(pc: Dict[str, Any]) -> bool:
+    """A provider run by the browser worker in your own Chrome (ChatGPT, Gemini) rather than an API with a key."""
+    return bool(pc.get("task"))
+
+
 def _ready(c: Dict[str, Any], name: str, pc: Dict[str, Any], worker_tasks: Optional[List[str]],
            raw: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
     if not pc.get("enabled", True):
         return False, "Turned off in Settings"
-    if name == "chrome":
+    if _is_browser(pc):
         if worker_tasks is None:
             return False, "The browser worker is not running"
         if pc.get("task") not in worker_tasks:
-            return False, "The browser worker has no ChatGPT task yet; restart it"
+            return False, f"The browser worker has no {pc.get('task')} task yet; restart it"
         return True, ""
     if not pc.get("api_key"):
         ref = re.search(r"\$\{([A-Z0-9_]+)\}", str(((raw or {}).get(name) or {}).get("api_key", "")))
@@ -447,8 +452,8 @@ def providers():
         out.append({"id": name, "label": pc.get("label", name), "ready": ok, "why": why,
                     "models": pc.get("models") or ([pc["default_model"]] if pc.get("default_model") else []),
                     "default_model": pc.get("default_model"), "max_count": int(pc.get("max_count", 4)),
-                    "browser": name == "chrome", "note": pc.get("note"),
-                    "shell_key": None if name == "chrome" or not pc.get("api_key") else _shell_var(c, name)})
+                    "browser": _is_browser(pc), "note": pc.get("note"), "experimental": bool(pc.get("experimental_flag")),
+                    "shell_key": None if _is_browser(pc) or not pc.get("api_key") else _shell_var(c, name)})
     src = (ic.get("search") or {}).get("sources") or {}
     sources = [{"id": k, "label": v.get("label", k), "browser": bool(v.get("task")),
                 "ready": (not v.get("task")) or (tasks is not None and v.get("task") in tasks),
@@ -553,12 +558,15 @@ def gen_openrouter(c, pc, prompt, model, size, count) -> List[Dict[str, Any]]:
 
 
 def gen_chrome(c, pc, prompt, model, size, count, job_dir: pathlib.Path) -> List[Dict[str, Any]]:
-    """ChatGPT in the owner's own logged-in Chrome, through the browser worker (task chatgpt.image). Experimental and
-    off by default (experimental.chatgpt_images): it automates a site whose terms may not allow it."""
+    """ChatGPT or Gemini in your own logged-in Chrome, through the browser worker (the provider's task). Experimental
+    and off by default (experimental.chatgpt_images, experimental.gemini_images): it automates a site whose terms may
+    not allow it."""
     from agent.runtime import worker
-    if not (c.get("experimental") or {}).get("chatgpt_images"):
-        raise RuntimeError("ChatGPT images through the browser is an experimental feature and is off. Turn it on in "
-                           "Settings > Safety and schedule (experimental) if you accept the risk, or use an image API instead.")
+    label = pc.get("label", "The browser task")
+    flag = pc.get("experimental_flag") or "chatgpt_images"
+    if not (c.get("experimental") or {}).get(flag):
+        raise RuntimeError(f"{label} is an experimental feature and is off. Turn it on in Settings > Safety and schedule "
+                           f"(experimental.{flag}) if you accept the risk, or use an image API instead.")
     text = pc.get("prompt_template", "{prompt}").format(prompt=prompt, aspect=size.get("aspect", "1:1"),
                                                         size=size.get("label", ""))
     tmp = job_dir / "browser"
@@ -569,7 +577,7 @@ def gen_chrome(c, pc, prompt, model, size, count, job_dir: pathlib.Path) -> List
     except Exception as exc:
         raise RuntimeError(f"The browser worker is not answering: {exc}")
     if not r.get("ok"):
-        raise RuntimeError(str(r.get("error") or "the ChatGPT task failed")[:500])
+        raise RuntimeError(str(r.get("error") or f"the {label} task failed")[:500])
     res = []
     for f in (r.get("result") or {}).get("files") or []:
         p = pathlib.Path(f.get("path", "")).resolve()
@@ -578,7 +586,7 @@ def gen_chrome(c, pc, prompt, model, size, count, job_dir: pathlib.Path) -> List
         res.append({"data": p.read_bytes(), "note": f.get("how"), "chat_url": (r.get("result") or {}).get("chat_url")})
         p.unlink(missing_ok=True)
     if not res:
-        raise RuntimeError("ChatGPT did not return an image")
+        raise RuntimeError(f"{label} did not return an image")
     return res
 
 
@@ -609,7 +617,7 @@ def _run_job(job_id: str) -> None:
     try:
         pc = _provider_cfg(c, j["provider"])
         size = _size(c, j["size"])
-        if j["provider"] == "chrome":
+        if _is_browser(pc):
             got = gen_chrome(c, pc, j["prompt"], j["model"], size, j["count"], jd)
         else:
             fn = GENERATORS.get(j["provider"])
@@ -648,17 +656,18 @@ def generate(b: GenerateReq):
     provider = b.provider or ic.get("default_provider")
     pc = _provider_cfg(c, provider)
     model = b.model or pc.get("default_model") or ""
-    if provider != "chrome" and not _MODEL.match(model):
+    browser = _is_browser(pc)
+    if not browser and not _MODEL.match(model):
         raise HTTPException(400, "choose a model")
-    if provider != "chrome" and not pc.get("api_key"):
+    if not browser and not pc.get("api_key"):
         raise HTTPException(400, f"{pc.get('label', provider)} has no key yet; add it in Settings > Keys")
-    if provider != "chrome" and _shell_key(c, provider):
+    if not browser and _shell_key(c, provider):
         raise HTTPException(400, f"{_shell_key(c, provider)} comes from your shell, not from Settings > Keys; save your own key there to use it")
     size = _size(c, b.size)
     count = min(b.count, int(pc.get("max_count", 4)))
     job_id = uuid.uuid4().hex
     j = {"id": job_id, "status": "queued", "provider": provider, "provider_label": pc.get("label", provider),
-         "model": model if provider != "chrome" else (model or "ChatGPT"), "size": size["id"], "count": count,
+         "model": model if not browser else (model or pc.get("label", provider)), "size": size["id"], "count": count,
          "prompt": b.prompt.strip(), "created": _now(), "results": [], "error": None}
     with _LOCK:
         _JOBS[job_id] = j
