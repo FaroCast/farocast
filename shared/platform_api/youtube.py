@@ -107,6 +107,9 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any]) -> Dict
     body = {"snippet": {"title": meta["title"][:100], "description": (meta.get("description") or "")[:5000],
                         "tags": meta.get("tags") or [], "categoryId": str(a.get("category_id") or 22)},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(a.get("made_for_kids", False))}}
+    lang = meta.get("language") or a.get("language")  # so Studio does not ask for the video's language later
+    if lang:
+        body["snippet"].update(defaultLanguage=lang, defaultAudioLanguage=lang)
     synthetic = meta.get("synthetic") if meta.get("synthetic") is not None else a.get("synthetic")
     if synthetic is not None:  # YouTube's "altered or synthetic content" disclosure, sent only when you set it
         body["status"]["containsSyntheticMedia"] = bool(synthetic)

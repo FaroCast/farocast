@@ -130,6 +130,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **YouTube uploads can set the video's language** (`platforms.youtube.api.language`, or `language` on the post's
+  video), sent as `snippet.defaultLanguage` and `defaultAudioLanguage`, so Studio does not ask for it before captions.
+  Empty by default: nothing is sent.
+
 - **Connect YouTube also asks for `youtube.force-ssl`,** which captions and playlists need (captions.insert refuses a
   sign-in that has only `youtube.upload`). Add the scope to your OAuth consent screen and press Connect YouTube once
   more; an older sign-in keeps uploading as before.

@@ -147,6 +147,17 @@ def test_youtube_private_unless_asked_and_the_synthetic_flag_only_when_set(monke
     assert body["status"]["containsSyntheticMedia"] is False  # the post's own answer wins
 
 
+def test_youtube_upload_sets_the_video_language_only_when_known(monkeypatch, home):
+    body = _youtube_start_body(monkeypatch, home, {}, {"api": {"language": ""}})
+    assert "defaultLanguage" not in body["snippet"] and "defaultAudioLanguage" not in body["snippet"]
+    youtube._TOKEN.clear()
+    body = _youtube_start_body(monkeypatch, home, {}, {"api": {"language": "es"}})
+    assert body["snippet"]["defaultLanguage"] == "es" and body["snippet"]["defaultAudioLanguage"] == "es"
+    youtube._TOKEN.clear()
+    body = _youtube_start_body(monkeypatch, home, {"language": "pt-BR"}, {"api": {"language": "es"}})
+    assert body["snippet"]["defaultLanguage"] == "pt-BR"
+
+
 def test_youtube_expired_sign_in_says_connect_again(monkeypatch):
     monkeypatch.setenv("YOUTUBE_CLIENT_ID", "cid")
     monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "sec")

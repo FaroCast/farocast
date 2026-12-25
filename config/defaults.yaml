@@ -378,8 +378,10 @@ platforms:
     # api: keys YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET (Settings > Keys), then Connect YouTube. Private by
     # default, so nothing goes public without a deliberate choice (videos from an unverified Google Cloud project stay
     # private until YouTube's API audit passes anyway). synthetic: YouTube's "altered or synthetic content" answer for
-    # every upload (true or false); null sends nothing, and a post's own extra.video.synthetic wins.
-    api: {privacy: private, category_id: 22, made_for_kids: false, chunk_mb: 16, synthetic: null}
+    # every upload (true or false); null sends nothing, and a post's own extra.video.synthetic wins. language: the
+    # video's language as a BCP-47 code (en, es, ur, pt-BR), sent as snippet.defaultLanguage and defaultAudioLanguage
+    # so Studio does not ask for it; empty sends nothing, and extra.video.language wins.
+    api: {privacy: private, category_id: 22, made_for_kids: false, chunk_mb: 16, synthetic: null, language: ""}
   rumble:
     method: manual
     upload_url: "https://rumble.com/upload.php"
