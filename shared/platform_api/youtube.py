@@ -24,7 +24,10 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://www.googleapis.com/youtube/v3"
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos"
-SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
+# youtube.force-ssl adds captions, playlists and video updates: captions.insert refuses a sign-in that has only
+# youtube.upload. A sign-in made before this scope was added needs Connect YouTube once more.
+SCOPES = ("https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly "
+          "https://www.googleapis.com/auth/youtube.force-ssl")
 _TOKEN: Dict[str, Any] = {}  # access token in memory only: {"value", "expires"}
 
 

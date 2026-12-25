@@ -130,6 +130,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Connect YouTube also asks for `youtube.force-ssl`,** which captions and playlists need (captions.insert refuses a
+  sign-in that has only `youtube.upload`). Add the scope to your OAuth consent screen and press Connect YouTube once
+  more; an older sign-in keeps uploading as before.
+
 - **YouTube uploads say whether a video holds altered or synthetic content** when you tell them to: `synthetic` on
   the post's video (`extra.video.synthetic`) or `platforms.youtube.api.synthetic` for every upload goes to the API as
   `status.containsSyntheticMedia`. Left unset, nothing is sent. Uploads stay private unless the post or

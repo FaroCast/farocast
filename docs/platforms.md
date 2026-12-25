@@ -168,7 +168,8 @@ uploaded without an approval, and no key is ever shown back to the browser. Defa
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on **YouTube Data API
    v3** (APIs and Services > Library).
 2. Set up the OAuth consent screen (Google Auth Platform): External, your app name and email. Add the Google account
-   that owns your channel as a test user, and the scopes `youtube.upload` and `youtube.readonly`.
+   that owns your channel as a test user, and the scopes `youtube.upload`, `youtube.readonly` and
+   `youtube.force-ssl` (captions and playlists).
 3. Clients > Create client > **Desktop app**. Put its client id and secret in Settings > Keys (`YOUTUBE_CLIENT_ID`,
    `YOUTUBE_CLIENT_SECRET`).
 4. Press **Connect YouTube** in the wizard and approve on Google's page. Google sends you back to

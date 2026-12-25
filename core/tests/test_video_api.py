@@ -172,6 +172,8 @@ def test_connect_youtube_checks_state_uses_pkce_and_keeps_the_token_out_of_the_b
     r = c.post("/api/connect/youtube/start").json()
     q = urllib.parse.parse_qs(urllib.parse.urlparse(r["url"]).query)
     assert "youtube.upload" in q["scope"][0] and q["code_challenge_method"] == ["S256"]
+    assert q["scope"][0].split() == youtube.SCOPES.split() and len(youtube.SCOPES.split()) == 3
+    assert "https://www.googleapis.com/auth/youtube.force-ssl" in q["scope"][0].split()  # captions and playlists
     assert r["redirect_uri"] == "http://127.0.0.1:8765/api/connect/youtube/callback"
     assert c.get("/api/connect/youtube/callback", params={"state": "made-up", "code": "x"}).status_code == 400
     got = {}

@@ -9,7 +9,7 @@ Google Cloud project that only you use.
    v3**.
 2. Under the OAuth consent screen (Google Auth Platform) choose user type External, give the app a name and your
    email. Under Audience add the Google account that owns the channel as a test user. Under Data access add the scopes
-   `youtube.upload` and `youtube.readonly`.
+   `youtube.upload`, `youtube.readonly` and `youtube.force-ssl` (captions and playlists).
 3. Under Clients choose Create client > **Desktop app**. Copy its client id and secret.
 
 ## In Farocast
