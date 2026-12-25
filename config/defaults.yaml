@@ -375,9 +375,18 @@ platforms:
     method: manual
     methods: [manual, api]
     upload_url: "https://studio.youtube.com"
-    # api: keys YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET (Settings > Keys), then Connect YouTube. Videos from an
-    # unverified Google Cloud project stay private until YouTube's API audit passes, hence the default.
-    api: {privacy: private, category_id: 22, made_for_kids: false, chunk_mb: 16}
+    # api: keys YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET (Settings > Keys), then Connect YouTube. Private by
+    # default, so nothing goes public without a deliberate choice (videos from an unverified Google Cloud project stay
+    # private until YouTube's API audit passes anyway). synthetic: YouTube's "altered or synthetic content" answer for
+    # every upload (true or false); null sends nothing, and a post's own extra.video.synthetic wins. language: the
+    # video's language as a BCP-47 code (en, es, ur, pt-BR), sent as snippet.defaultLanguage and defaultAudioLanguage
+    # so Studio does not ask for it; empty sends nothing, and extra.video.language wins.
+    api: {privacy: private, category_id: 22, made_for_kids: false, chunk_mb: 16, synthetic: null, language: ""}
+    # YouTube Studio by browser (experimental.youtube_studio, off): when thumbnails.set or captions.insert is refused
+    # with HTTP 403, do that step in Studio in your own Chrome through the browser worker. channel_id (UC..., as in
+    # the address studio.youtube.com/channel/UC...) must match the channel Studio opens, or nothing is changed.
+    # docs/youtube-studio-browser.md has the setup and the limits.
+    studio_browser: {channel_id: ""}
   rumble:
     method: manual
     upload_url: "https://rumble.com/upload.php"
@@ -1099,3 +1108,4 @@ experimental:
   chatgpt_images: false    # generate images through your ChatGPT account in Chrome
   gemini_images: false     # generate images through your Gemini account in Chrome
   google_images: false     # search Google Images in Chrome for reference pictures
+  youtube_studio: false    # do a refused YouTube thumbnail or captions step in YouTube Studio in Chrome

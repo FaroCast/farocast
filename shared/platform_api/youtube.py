@@ -2,8 +2,10 @@
 
 Keys (Settings > Keys): YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET from the OAuth client; YOUTUBE_REFRESH_TOKEN is
 written by Connect YouTube (Google's sign-in in your browser, PKCE, back to 127.0.0.1). Uploads are resumable, in parts
-of `api.chunk_mb`, and private by default: Google keeps every video uploaded through an unverified API project
-private until the project passes YouTube's API audit. docs/platforms.md explains the setup.
+of `api.chunk_mb`, and private unless the post or `api.privacy` says otherwise, so nothing goes public without a
+deliberate choice (Google also keeps videos from an unverified API project private until it passes YouTube's API audit).
+`synthetic` (on the post's video, or `api.synthetic`) sets YouTube's altered or synthetic content disclosure.
+docs/platforms.md explains the setup.
 """
 from __future__ import annotations
 
@@ -22,7 +24,12 @@ AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://www.googleapis.com/youtube/v3"
 UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos"
-SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
+THUMBNAILS = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
+CAPTIONS = "https://www.googleapis.com/upload/youtube/v3/captions"
+# youtube.force-ssl adds captions, playlists and video updates: captions.insert refuses a sign-in that has only
+# youtube.upload. A sign-in made before this scope was added needs Connect YouTube once more.
+SCOPES = ("https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly "
+          "https://www.googleapis.com/auth/youtube.force-ssl")
 _TOKEN: Dict[str, Any] = {}  # access token in memory only: {"value", "expires"}
 
 
@@ -102,6 +109,12 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any]) -> Dict
     body = {"snippet": {"title": meta["title"][:100], "description": (meta.get("description") or "")[:5000],
                         "tags": meta.get("tags") or [], "categoryId": str(a.get("category_id") or 22)},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(a.get("made_for_kids", False))}}
+    lang = meta.get("language") or a.get("language")  # so Studio does not ask for the video's language later
+    if lang:
+        body["snippet"].update(defaultLanguage=lang, defaultAudioLanguage=lang)
+    synthetic = meta.get("synthetic") if meta.get("synthetic") is not None else a.get("synthetic")
+    if synthetic is not None:  # YouTube's "altered or synthetic content" disclosure, sent only when you set it
+        body["status"]["containsSyntheticMedia"] = bool(synthetic)
     tok = access_token()
     st, hdrs, _ = send("POST", f"{UPLOAD}?uploadType=resumable&part=snippet,status", json.dumps(body).encode(),
                        {"Authorization": f"Bearer {tok}", "Content-Type": "application/json",
@@ -128,6 +141,44 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any]) -> Dict
     vid = result["id"]
     return {"id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
             "privacy": (result.get("status") or {}).get("privacyStatus") or privacy}
+
+
+# ---------- after the upload: custom thumbnail and captions ----------
+
+def set_thumbnail(video_id: str, image: pathlib.Path, pc: Dict[str, Any]) -> None:
+    """thumbnails.set. Refused with 403 while custom thumbnails are not enabled for the channel."""
+    ctype = "image/png" if image.suffix.lower() == ".png" else "image/jpeg"
+    send("POST", f"{THUMBNAILS}?{urllib.parse.urlencode({'videoId': video_id})}", image.read_bytes(),
+         {"Authorization": f"Bearer {access_token()}", "Content-Type": ctype})
+
+
+def insert_caption(video_id: str, path: pathlib.Path, language: str, name: str, pc: Dict[str, Any]) -> str:
+    """captions.insert as multipart/related (the snippet, then the file). Needs the youtube.force-ssl scope; a sign-in
+    with only youtube.upload is refused with 403. Returns the caption track's id."""
+    import secrets as _s
+    b = "farocast" + _s.token_hex(12)
+    snippet = json.dumps({"snippet": {"videoId": video_id, "language": language, "name": name}})
+    body = (f"--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{snippet}\r\n"
+            f"--{b}\r\nContent-Type: application/octet-stream\r\n\r\n").encode() + path.read_bytes() + f"\r\n--{b}--\r\n".encode()
+    _, _, raw = send("POST", f"{CAPTIONS}?part=snippet&uploadType=multipart", body,
+                     {"Authorization": f"Bearer {access_token()}", "Content-Type": f"multipart/related; boundary={b}"})
+    return str(json.loads(raw or b"{}").get("id") or "")
+
+
+# Two refusals seen on real channels, as a plain cause and fix. Matched on Google's own wording.
+HINTS = (
+    ("insufficient authentication scopes", "the YouTube sign-in lacks the captions permission: add the scope "
+     "youtube.force-ssl to your OAuth consent screen and press Connect YouTube again"),
+    ("permissions to upload and set custom video thumbnails", "custom thumbnails are not enabled for this channel: "
+     "verify it in YouTube Studio > Settings > Channel > Feature eligibility (phone verification, done by you while "
+     "that channel is selected)"),
+)
+
+
+def hint(err: Any) -> str:
+    """A plain sentence on the cause and fix of a known YouTube refusal, or "" for any other error."""
+    low = str(err).lower()
+    return next((h for needle, h in HINTS if needle in low), "")
 
 
 # ---------- reading numbers and comments back (YouTube Data API v3, scope youtube.readonly) ----------

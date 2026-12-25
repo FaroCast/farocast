@@ -9,7 +9,7 @@ Google Cloud project that only you use.
    v3**.
 2. Under the OAuth consent screen (Google Auth Platform) choose user type External, give the app a name and your
    email. Under Audience add the Google account that owns the channel as a test user. Under Data access add the scopes
-   `youtube.upload` and `youtube.readonly`.
+   `youtube.upload`, `youtube.readonly` and `youtube.force-ssl` (captions and playlists).
 3. Under Clients choose Create client > **Desktop app**. Copy its client id and secret.
 
 ## In Farocast
@@ -30,3 +30,8 @@ Google Cloud project that only you use.
   Switch them to public in YouTube Studio, or apply for the audit.
 - **quotaExceeded**: each upload costs 1,600 of the 10,000 daily units, so about six uploads a day.
 - **redirect_uri_mismatch**: the client was made as Web, not Desktop app. Make a Desktop client.
+- **HTTP 403 on captions or thumbnails**: "insufficient authentication scopes" means the sign-in was made before the
+  captions scope; add `youtube.force-ssl` (step 2) and press Connect YouTube again. "permissions to upload and set custom
+  video thumbnails" means custom thumbnails are not enabled for the channel: YouTube Studio > Settings > Channel >
+  Feature eligibility. An experimental, off-by-default switch can do such a step in YouTube Studio in your own Chrome
+  instead: docs/youtube-studio-browser.md.

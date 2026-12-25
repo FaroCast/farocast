@@ -7,6 +7,22 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **YouTube Studio by browser** (experimental, off unless `experimental.youtube_studio`). A thumbnail or captions
+  step that the YouTube API refused with HTTP 403 is done in YouTube Studio in your own Chrome instead, through new
+  browser-worker tasks (`youtube_studio.thumbnail`, `youtube_studio.captions`, `youtube_studio.check`). Each task
+  first confirms that Studio shows the channel in `platforms.youtube.studio_browser.channel_id` and changes nothing
+  otherwise, never touches channel-wide settings, visibility or phone verification, and ends by sending its tab to
+  about:blank so Studio tabs do not pile up (a live change that failed keeps its page). `farocast youtube-studio check
+  [VIDEO_ID]` is a read-only check of the setup. Setup and limits, YouTube's terms included, in
+  docs/youtube-studio-browser.md.
+
+- **Thumbnail and captions after a YouTube upload.** A post's video may name `thumbnail` and `captions` (with
+  `caption_language` and `caption_name`); once the video is up they go through `thumbnails.set` and `captions.insert`
+  in a run step of their own that names the route of each. A step that fails is reported with its reason and does not
+  fail the post, and the two refusals seen on real channels (captions without the `youtube.force-ssl` scope, custom
+  thumbnails not enabled for the channel) get a plain cause and fix. API errors now carry their HTTP status. See
+  docs/platforms.md, "YouTube".
+
 - **Narrated demo videos** (Studio > Videos and `farocast video`, off unless `video.enabled`). A Markdown script (spoken
   lines, what to show, finished clips) becomes a screen recording of a real terminal, editor and browser in a Docker
   container with its own screen, explained by a voice. The model (job `video_plan`) suggests the actions, code checks
@@ -129,6 +145,19 @@ the project uses [Semantic Versioning](https://semver.org/).
   manual platform now carries its `manual_note`. See docs/platforms.md, "LinkedIn page".
 
 ### Changed
+
+- **YouTube uploads can set the video's language** (`platforms.youtube.api.language`, or `language` on the post's
+  video), sent as `snippet.defaultLanguage` and `defaultAudioLanguage`, so Studio does not ask for it before captions.
+  Empty by default: nothing is sent.
+
+- **Connect YouTube also asks for `youtube.force-ssl`,** which captions and playlists need (captions.insert refuses a
+  sign-in that has only `youtube.upload`). Add the scope to your OAuth consent screen and press Connect YouTube once
+  more; an older sign-in keeps uploading as before.
+
+- **YouTube uploads say whether a video holds altered or synthetic content** when you tell them to: `synthetic` on
+  the post's video (`extra.video.synthetic`) or `platforms.youtube.api.synthetic` for every upload goes to the API as
+  `status.containsSyntheticMedia`. Left unset, nothing is sent. Uploads stay private unless the post or
+  `api.privacy` asks otherwise.
 
 - **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
   not list it yet, instead of saying no model is set up.

@@ -143,7 +143,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | Substack | Manual, or experimental browser mode | manual | browser | browser |
 | Medium | Manual, or experimental browser mode | manual | | browser |
 | Instagram | Manual, or official API for Reels (your own Meta app, opt-in) | ✓ | | |
-| YouTube | Manual, or official API upload (your own Google Cloud OAuth client, opt-in) | ✓ | | |
+| YouTube | Manual, or official API upload (your own Google Cloud OAuth client, opt-in) with thumbnail and captions; experimental browser fallback in YouTube Studio for a refused step | ✓ | | |
 | Vimeo | Manual, or official API upload (personal access token, opt-in) | ✓ | | |
 | Facebook Page | Manual, or official API (Page token, opt-in): text posts and videos | ✓ | | |
 | TikTok | Manual, or official API (your own TikTok app, opt-in; private until TikTok audits it) | ✓ | | |

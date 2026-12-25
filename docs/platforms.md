@@ -168,7 +168,8 @@ uploaded without an approval, and no key is ever shown back to the browser. Defa
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on **YouTube Data API
    v3** (APIs and Services > Library).
 2. Set up the OAuth consent screen (Google Auth Platform): External, your app name and email. Add the Google account
-   that owns your channel as a test user, and the scopes `youtube.upload` and `youtube.readonly`.
+   that owns your channel as a test user, and the scopes `youtube.upload`, `youtube.readonly` and
+   `youtube.force-ssl` (captions and playlists).
 3. Clients > Create client > **Desktop app**. Put its client id and secret in Settings > Keys (`YOUTUBE_CLIENT_ID`,
    `YOUTUBE_CLIENT_SECRET`).
 4. Press **Connect YouTube** in the wizard and approve on Google's page. Google sends you back to
@@ -180,6 +181,20 @@ says "YouTube sign-in expired" and you press Connect YouTube again, or you publi
 own account). And every video uploaded through an **unverified** API project stays **private** until the project
 passes YouTube's API compliance audit, which is why `privacy: private` is the default; switch the video to public in
 YouTube Studio. An upload costs 1,600 of the 10,000 daily quota units.
+
+**Thumbnail, captions, language and the synthetic-content answer.** The post's video may also name `thumbnail` (JPG
+or PNG), `captions` (SRT, VTT or SBV) with `caption_language` and `caption_name`, `language` and `synthetic`, for
+example `extra.video = {path: talk.mp4, title: "A talk", thumbnail: talk.png, captions: talk.srt, language: en,
+synthetic: false}`. The files follow the video's rule (inside the workspace or `api.video_roots`). `language` and
+`synthetic` go with the upload (`platforms.youtube.api.language` and `api.synthetic` set them for every video); the
+thumbnail (`thumbnails.set`, 50 quota units) and the captions (`captions.insert`, 400 units, needs the
+`youtube.force-ssl` scope) follow once the video is up, in the run's step "Thumbnail and captions". The video is
+already up then, so a step that fails is reported with its reason and the post is not marked failed. Two refusals have
+a known cause: HTTP 403 "insufficient authentication scopes" on captions means the sign-in predates the captions
+scope (press Connect YouTube again), and HTTP 403 on thumbnails means custom thumbnails are not enabled for the channel
+(YouTube Studio > Settings > Channel > Feature eligibility; the phone verification is yours to do). Until the cause
+is fixed, an experimental switch can do a step refused with HTTP 403 in YouTube Studio in your own Chrome instead:
+[youtube-studio-browser.md](youtube-studio-browser.md) (off by default; read its limits first).
 
 ### Vimeo
 
