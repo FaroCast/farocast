@@ -1,5 +1,8 @@
 # False positives of the secret scan (gitleaks), one fingerprint per line: commit:file:rule:line.
-# Add a line only after reading the flagged line and confirming it holds no secret.
+# Add a line only after reading the flagged line and confirming it holds no secret. Do not quote the flagged text
+# here: this file is scanned too.
 
-# A type annotation, not a key: `_private_key: Ed25519PrivateKey = field(repr=False)`.
+# did_key.py line 73 is a type annotation of the signing key object, not a key.
 a8a65ae70e48edaf804c705cebb6df47c2e8d03c:shared/agent_card/did_key.py:generic-api-key:73
+# The first version of this file quoted that annotation in a comment.
+5e454ac08b7c6ad905ec0e1c933bfc34a3d8a87d:.gitleaksignore:generic-api-key:4
