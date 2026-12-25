@@ -7,6 +7,13 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Thumbnail and captions after a YouTube upload.** A post's video may name `thumbnail` and `captions` (with
+  `caption_language` and `caption_name`); once the video is up they go through `thumbnails.set` and `captions.insert`
+  in a run step of their own that names the route of each. A step that fails is reported with its reason and does not
+  fail the post, and the two refusals seen on real channels (captions without the `youtube.force-ssl` scope, custom
+  thumbnails not enabled for the channel) get a plain cause and fix. API errors now carry their HTTP status. See
+  docs/platforms.md, "YouTube".
+
 - **Narrated demo videos** (Studio > Videos and `farocast video`, off unless `video.enabled`). A Markdown script (spoken
   lines, what to show, finished clips) becomes a screen recording of a real terminal, editor and browser in a Docker
   container with its own screen, explained by a voice. The model (job `video_plan`) suggests the actions, code checks

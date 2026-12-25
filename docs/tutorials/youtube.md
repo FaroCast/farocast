@@ -30,3 +30,7 @@ Google Cloud project that only you use.
   Switch them to public in YouTube Studio, or apply for the audit.
 - **quotaExceeded**: each upload costs 1,600 of the 10,000 daily units, so about six uploads a day.
 - **redirect_uri_mismatch**: the client was made as Web, not Desktop app. Make a Desktop client.
+- **HTTP 403 on captions or thumbnails**: "insufficient authentication scopes" means the sign-in was made before the
+  captions scope; add `youtube.force-ssl` (step 2) and press Connect YouTube again. "permissions to upload and set custom
+  video thumbnails" means custom thumbnails are not enabled for the channel: YouTube Studio > Settings > Channel >
+  Feature eligibility.

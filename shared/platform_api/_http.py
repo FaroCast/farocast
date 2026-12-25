@@ -9,7 +9,11 @@ from typing import Any, Dict, Optional
 
 
 class ApiError(RuntimeError):
-    pass
+    """A refused or failed call, with the server's own message. `status` is the HTTP status when there was one."""
+
+    def __init__(self, msg: str = "", status: Optional[int] = None):
+        super().__init__(msg)
+        self.status = status
 
 
 class NotConnected(ApiError):
@@ -50,7 +54,7 @@ def call(method: str, url: str, body: Optional[Dict[str, Any]] = None, token: Op
             msg = msg.get("message") or msg.get("error_description") or msg.get("error") or str(msg)
         except ValueError:
             msg = e.reason
-        raise ApiError(f"{e.code} from {urllib.parse.urlparse(url).netloc}: {msg}") from None
+        raise ApiError(f"{e.code} from {urllib.parse.urlparse(url).netloc}: {msg}", status=e.code) from None
     except urllib.error.URLError as e:
         raise ApiError(f"could not reach {url}: {e.reason}") from None
 
@@ -89,7 +93,7 @@ def send(method: str, url: str, data: Optional[bytes] = None, headers: Optional[
             msg = (err.get("message") if isinstance(err, dict) else err) or msg.get("message") or msg.get("error_description") or str(msg)
         except ValueError:
             msg = e.reason
-        raise ApiError(f"{e.code} from {urllib.parse.urlparse(url).netloc}: {msg}") from None
+        raise ApiError(f"{e.code} from {urllib.parse.urlparse(url).netloc}: {msg}", status=e.code) from None
     except urllib.error.URLError as e:
         raise ApiError(f"could not reach {url}: {e.reason}") from None
 

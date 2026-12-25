@@ -182,6 +182,18 @@ own account). And every video uploaded through an **unverified** API project sta
 passes YouTube's API compliance audit, which is why `privacy: private` is the default; switch the video to public in
 YouTube Studio. An upload costs 1,600 of the 10,000 daily quota units.
 
+**Thumbnail, captions, language and the synthetic-content answer.** The post's video may also name `thumbnail` (JPG
+or PNG), `captions` (SRT, VTT or SBV) with `caption_language` and `caption_name`, `language` and `synthetic`, for
+example `extra.video = {path: talk.mp4, title: "A talk", thumbnail: talk.png, captions: talk.srt, language: en,
+synthetic: false}`. The files follow the video's rule (inside the workspace or `api.video_roots`). `language` and
+`synthetic` go with the upload (`platforms.youtube.api.language` and `api.synthetic` set them for every video); the
+thumbnail (`thumbnails.set`, 50 quota units) and the captions (`captions.insert`, 400 units, needs the
+`youtube.force-ssl` scope) follow once the video is up, in the run's step "Thumbnail and captions". The video is
+already up then, so a step that fails is reported with its reason and the post is not marked failed. Two refusals have
+a known cause: HTTP 403 "insufficient authentication scopes" on captions means the sign-in predates the captions
+scope (press Connect YouTube again), and HTTP 403 on thumbnails means custom thumbnails are not enabled for the channel
+(YouTube Studio > Settings > Channel > Feature eligibility; the phone verification is yours to do).
+
 ### Vimeo
 
 Create an app at [developer.vimeo.com/apps](https://developer.vimeo.com/apps). Under Generate an access token choose

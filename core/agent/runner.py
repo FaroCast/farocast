@@ -365,6 +365,13 @@ def execute(run_id) -> None:
                         + (f" ({r['privacy']})" if r.get("privacy") else ""), r)
             except (ApiError, OSError) as exc:
                 return fail(str(exc))
+            if video and platform == "youtube" and r.get("id"):
+                from agent import youtube_steps
+                if youtube_steps.wanted(video):  # the video is up: a step that fails is reported, not a failed post
+                    rec.begin("Thumbnail and captions")
+                    rows = youtube_steps.finish(pc, r["id"], video, _video_roots(cfg, root))
+                    rec.end("ok" if all(x["ok"] for x in rows) else "skipped", youtube_steps.summary(rows), rows)
+                    r = {**r, "steps": rows}
             if not r.get("url") and r.get("id"):
                 r = {**r, "url": f"{platform}:{r['id']}"}
             return record(r)
