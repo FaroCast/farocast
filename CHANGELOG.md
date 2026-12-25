@@ -130,6 +130,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **YouTube uploads say whether a video holds altered or synthetic content** when you tell them to: `synthetic` on
+  the post's video (`extra.video.synthetic`) or `platforms.youtube.api.synthetic` for every upload goes to the API as
+  `status.containsSyntheticMedia`. Left unset, nothing is sent. Uploads stay private unless the post or
+  `api.privacy` asks otherwise.
+
 - **A job added in a newer release runs on its slot** even when your own `models.yaml` (written by the wizard) does
   not list it yet, instead of saying no model is set up.
 

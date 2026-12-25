@@ -29,7 +29,8 @@ def video_file(video: Dict[str, Any], roots: List[pathlib.Path]) -> pathlib.Path
 
 
 def meta(text: str, video: Dict[str, Any], path: pathlib.Path) -> Dict[str, Any]:
-    """Title (the video's own, else the first line of the text, else the file name), description and privacy."""
+    """Title (the video's own, else the first line of the text, else the file name), description, privacy, tags, and
+    `synthetic` (the altered or synthetic content disclosure; None when the post does not say)."""
     first = text.strip().splitlines()[0][:100] if text.strip() else path.stem
     return {"title": video.get("title") or first, "description": video.get("description") or text,
-            "privacy": video.get("privacy"), "tags": video.get("tags") or []}
+            "privacy": video.get("privacy"), "tags": video.get("tags") or [], "synthetic": video.get("synthetic")}

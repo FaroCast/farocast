@@ -114,6 +114,39 @@ def test_youtube_refreshes_then_uploads_private_and_resumes(monkeypatch, home):
     assert seen["privacy"] == "private" and seen["puts"][1].startswith("bytes 131072-")
 
 
+def _youtube_start_body(monkeypatch, home, meta, pc):
+    """The JSON body of the resumable upload's first request, for one upload with the given meta and settings."""
+    monkeypatch.setenv("YOUTUBE_CLIENT_ID", "cid")
+    monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "sec")
+    monkeypatch.setenv("YOUTUBE_REFRESH_TOKEN", "rt")
+    f = _video(home / "ws", 1024)
+    seen = {}
+
+    def fake_send(method, url, data=None, headers=None, timeout=300):
+        if method == "POST":
+            seen["body"] = json.loads(data)
+            return 200, {"location": "https://upload.example/s"}, b""
+        return 200, {}, json.dumps({"id": "v1", "status": {"privacyStatus": "private"}}).encode()
+
+    monkeypatch.setattr(youtube, "call", lambda *a, **k: {"access_token": "fresh", "expires_in": 3600})
+    monkeypatch.setattr(youtube, "send", fake_send)
+    youtube.upload(f, {"title": "A talk", **meta}, pc)
+    return seen["body"]
+
+
+def test_youtube_private_unless_asked_and_the_synthetic_flag_only_when_set(monkeypatch, home):
+    from platform_api._video import meta as video_meta
+    body = _youtube_start_body(monkeypatch, home, {}, {})
+    assert body["status"]["privacyStatus"] == "private" and "containsSyntheticMedia" not in body["status"]
+    youtube._TOKEN.clear()
+    body = _youtube_start_body(monkeypatch, home, {"synthetic": None}, {"api": {"synthetic": True}})
+    assert body["status"]["containsSyntheticMedia"] is True
+    youtube._TOKEN.clear()
+    m = video_meta("Text", {"title": "T", "synthetic": False}, pathlib.Path("clip.mp4"))
+    body = _youtube_start_body(monkeypatch, home, m, {"api": {"synthetic": True}})
+    assert body["status"]["containsSyntheticMedia"] is False  # the post's own answer wins
+
+
 def test_youtube_expired_sign_in_says_connect_again(monkeypatch):
     monkeypatch.setenv("YOUTUBE_CLIENT_ID", "cid")
     monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "sec")

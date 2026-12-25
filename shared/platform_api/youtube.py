@@ -2,8 +2,10 @@
 
 Keys (Settings > Keys): YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET from the OAuth client; YOUTUBE_REFRESH_TOKEN is
 written by Connect YouTube (Google's sign-in in your browser, PKCE, back to 127.0.0.1). Uploads are resumable, in parts
-of `api.chunk_mb`, and private by default: Google keeps every video uploaded through an unverified API project
-private until the project passes YouTube's API audit. docs/platforms.md explains the setup.
+of `api.chunk_mb`, and private unless the post or `api.privacy` says otherwise, so nothing goes public without a
+deliberate choice (Google also keeps videos from an unverified API project private until it passes YouTube's API audit).
+`synthetic` (on the post's video, or `api.synthetic`) sets YouTube's altered or synthetic content disclosure.
+docs/platforms.md explains the setup.
 """
 from __future__ import annotations
 
@@ -102,6 +104,9 @@ def upload(path: pathlib.Path, meta: Dict[str, Any], pc: Dict[str, Any]) -> Dict
     body = {"snippet": {"title": meta["title"][:100], "description": (meta.get("description") or "")[:5000],
                         "tags": meta.get("tags") or [], "categoryId": str(a.get("category_id") or 22)},
             "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": bool(a.get("made_for_kids", False))}}
+    synthetic = meta.get("synthetic") if meta.get("synthetic") is not None else a.get("synthetic")
+    if synthetic is not None:  # YouTube's "altered or synthetic content" disclosure, sent only when you set it
+        body["status"]["containsSyntheticMedia"] = bool(synthetic)
     tok = access_token()
     st, hdrs, _ = send("POST", f"{UPLOAD}?uploadType=resumable&part=snippet,status", json.dumps(body).encode(),
                        {"Authorization": f"Bearer {tok}", "Content-Type": "application/json",
