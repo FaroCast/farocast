@@ -13,7 +13,7 @@ import fs from "node:fs";
 // Task code is reloaded when its file changes, so updating a task never needs a worker restart. A restart means a
 // new browser connection, and before resume_session that meant a new tab group each time.
 const TASK_FILES = { x: "./tasks/x.mjs", linkedin: "./tasks/linkedin.mjs", substack: "./tasks/substack.mjs", sync: "./tasks/sync.mjs",
-  medium: "./tasks/medium.mjs" };
+  medium: "./tasks/medium.mjs", youtube_studio: "./tasks/youtube_studio.mjs" };
 Object.assign(TASK_FILES, { chatgpt: "./tasks/chatgpt_image.mjs", google: "./tasks/google_images.mjs", gemini: "./tasks/gemini_image.mjs" });  // Studio > Images
 let loaded = { v: null, mods: null };
 async function modules() {
@@ -35,6 +35,10 @@ const taskTable = async () => { const { x, linkedin, substack, sync, medium } = 
   "x.comments": x.comments, "x.reply": x.reply, "linkedin.comments": linkedin.comments, "linkedin.reply": linkedin.reply,
   "substack.latest": substack.check, "substack.metrics": substack.metrics,
   "medium.metrics": medium.metrics, "linkedin_newsletter.metrics": linkedin.newsletterMetrics,
+  // YouTube Studio in your Chrome, for a thumbnail or captions step the Data API refused (experimental.youtube_studio).
+  "youtube_studio.check": async (...a) => (await modules()).youtube_studio.check(...a),
+  "youtube_studio.thumbnail": async (...a) => (await modules()).youtube_studio.thumbnail(...a),
+  "youtube_studio.captions": async (...a) => (await modules()).youtube_studio.captions(...a),
   // Studio > Images: an image from ChatGPT in the owner's account, and Google Images results (thumbnails, pages).
   "chatgpt.image": async (...a) => (await modules()).chatgpt.generate(...a),
   "gemini.image": async (...a) => (await modules()).gemini.generate(...a),  // experimental, off unless turned on in Settings

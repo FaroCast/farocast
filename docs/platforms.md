@@ -192,7 +192,9 @@ thumbnail (`thumbnails.set`, 50 quota units) and the captions (`captions.insert`
 already up then, so a step that fails is reported with its reason and the post is not marked failed. Two refusals have
 a known cause: HTTP 403 "insufficient authentication scopes" on captions means the sign-in predates the captions
 scope (press Connect YouTube again), and HTTP 403 on thumbnails means custom thumbnails are not enabled for the channel
-(YouTube Studio > Settings > Channel > Feature eligibility; the phone verification is yours to do).
+(YouTube Studio > Settings > Channel > Feature eligibility; the phone verification is yours to do). Until the cause
+is fixed, an experimental switch can do a step refused with HTTP 403 in YouTube Studio in your own Chrome instead:
+[youtube-studio-browser.md](youtube-studio-browser.md) (off by default; read its limits first).
 
 ### Vimeo
 

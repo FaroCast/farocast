@@ -7,6 +7,15 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **YouTube Studio by browser** (experimental, off unless `experimental.youtube_studio`). A thumbnail or captions
+  step that the YouTube API refused with HTTP 403 is done in YouTube Studio in your own Chrome instead, through new
+  browser-worker tasks (`youtube_studio.thumbnail`, `youtube_studio.captions`, `youtube_studio.check`). Each task
+  first confirms that Studio shows the channel in `platforms.youtube.studio_browser.channel_id` and changes nothing
+  otherwise, never touches channel-wide settings, visibility or phone verification, and ends by sending its tab to
+  about:blank so Studio tabs do not pile up (a live change that failed keeps its page). `farocast youtube-studio check
+  [VIDEO_ID]` is a read-only check of the setup. Setup and limits, YouTube's terms included, in
+  docs/youtube-studio-browser.md.
+
 - **Thumbnail and captions after a YouTube upload.** A post's video may name `thumbnail` and `captions` (with
   `caption_language` and `caption_name`); once the video is up they go through `thumbnails.set` and `captions.insert`
   in a run step of their own that names the route of each. A step that fails is reported with its reason and does not

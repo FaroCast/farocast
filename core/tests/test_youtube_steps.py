@@ -172,3 +172,93 @@ def test_run_without_thumbnail_or_captions_has_no_extra_step(run_youtube):
     runner.start(eid, "manual", background=False)
     _, run = state(eid)
     assert run.status == "ok" and "Thumbnail and captions" not in [st["name"] for st in run.steps]
+
+
+# ---------- YouTube Studio by browser (experimental, off) ----------
+
+def _refusing_send(method, url, data=None, headers=None, timeout=300):
+    raise ApiError(THUMB_403 if "thumbnails" in url else SCOPE_403, status=403)
+
+
+def test_studio_route_is_off_by_default_and_never_asks_the_worker(monkeypatch, home):
+    from studio_api import app as A
+    c = copy.deepcopy(A.cfg())
+    assert c["experimental"]["youtube_studio"] is False and c["platforms"]["youtube"]["studio_browser"]["channel_id"] == ""
+    boom = lambda *a: (_ for _ in ()).throw(AssertionError("worker asked"))  # noqa: E731
+    assert youtube_steps.studio_route(c, boom, boom) is None
+
+
+def test_a_403_goes_to_studio_with_the_channel_and_the_file(monkeypatch, home):
+    _files(home / "ws")
+    monkeypatch.setattr(youtube, "send", _refusing_send)
+    calls = []
+
+    def call(task, args):
+        calls.append((task, args))
+        return {"ok": True, "result": {"ok": True, "dry_run": False}}
+
+    cfg = {"experimental": {"youtube_studio": True},
+           "platforms": {"youtube": {"studio_browser": {"channel_id": "UCaaaaaaaaaaaaaaaaaaaaaa"}}}}
+    studio = youtube_steps.studio_route(cfg, call, lambda: list(youtube_steps.TASKS.values()))
+    rows = youtube_steps.finish({"api": {"language": "en"}}, "v1", {"thumbnail": "thumb.png", "captions": "talk.srt"},
+                                [home / "ws"], studio)
+    assert [(r["step"], r["route"], r["ok"]) for r in rows] == [("thumbnail", "browser", True), ("captions", "browser", True)]
+    assert [t for t, _ in calls] == ["youtube_studio.thumbnail", "youtube_studio.captions"]
+    args = calls[0][1]
+    assert args["channel_id"] == "UCaaaaaaaaaaaaaaaaaaaaaa" and args["video_id"] == "v1" and args["live"] is True
+    assert args["path"] == str((home / "ws" / "thumb.png").resolve())
+
+
+def test_studio_is_not_used_for_other_errors_and_says_why_it_could_not_help(monkeypatch, home):
+    _files(home / "ws")
+    cfg = {"experimental": {"youtube_studio": True}, "platforms": {"youtube": {"studio_browser": {"channel_id": ""}}}}
+    never = lambda *a: (_ for _ in ()).throw(AssertionError("worker asked"))  # noqa: E731
+
+    def server_error(method, url, data=None, headers=None, timeout=300):
+        raise ApiError("500 from www.googleapis.com: backendError", status=500)
+
+    monkeypatch.setattr(youtube, "send", server_error)
+    rows = youtube_steps.finish({"api": {}}, "v1", {"thumbnail": "thumb.png"}, [home / "ws"],
+                                youtube_steps.studio_route(cfg, never, never))
+    assert rows[0]["route"] == "none" and "backendError" in rows[0]["detail"]
+    monkeypatch.setattr(youtube, "send", _refusing_send)
+    rows = youtube_steps.finish({"api": {}}, "v1", {"thumbnail": "thumb.png"}, [home / "ws"],
+                                youtube_steps.studio_route(cfg, never, never))
+    assert rows[0]["route"] == "none" and "channel_id is not set" in rows[0]["detail"]
+    cfg["platforms"]["youtube"]["studio_browser"]["channel_id"] = "UCaaaaaaaaaaaaaaaaaaaaaa"
+    rows = youtube_steps.finish({"api": {}}, "v1", {"thumbnail": "thumb.png"}, [home / "ws"],
+                                youtube_steps.studio_route(cfg, never, lambda: []))
+    assert "not running" in rows[0]["detail"]
+    failed = lambda t, a: {"ok": True, "result": {"ok": False, "error": "Studio asks for phone verification"}}  # noqa: E731
+    rows = youtube_steps.finish({"api": {}}, "v1", {"thumbnail": "thumb.png"}, [home / "ws"],
+                                youtube_steps.studio_route(cfg, failed, lambda: ["youtube_studio.thumbnail"]))
+    assert rows[0]["ok"] is False and "Feature eligibility" in rows[0]["detail"] and "phone verification" in rows[0]["detail"]
+
+
+def test_run_sends_a_refused_step_to_the_worker_when_turned_on(monkeypatch, run_youtube):
+    runner, queue, state, c = run_youtube
+    c["experimental"]["youtube_studio"] = True
+    c["platforms"]["youtube"]["studio_browser"] = {"channel_id": "UCaaaaaaaaaaaaaaaaaaaaaa"}
+    monkeypatch.setattr(youtube, "send", _refusing_send)
+    monkeypatch.setattr(runner, "worker_tasks", lambda cfg: ["youtube_studio.thumbnail", "youtube_studio.captions"])
+    seen = []
+
+    def fake_worker(cfg, rec, task, args):
+        seen.append(task)
+        assert args["_run"]["screenshot"].endswith("youtube-studio-failed.png")
+        return {"ok": True, "result": {"ok": True}, "log": []}
+
+    monkeypatch.setattr(runner, "_call_worker", fake_worker)
+    eid = queue({"path": "clip.mp4", "title": "A video", "thumbnail": "thumb.png", "captions": "talk.srt"})
+    runner.start(eid, "manual", background=False)
+    e, run = state(eid)
+    assert run.status == "ok" and e.status == "posted" and seen == ["youtube_studio.thumbnail", "youtube_studio.captions"]
+    step = run.steps[-2]
+    assert step["status"] == "ok" and step["detail"] == "thumbnail by browser; captions by browser"
+
+
+def test_the_check_command_refuses_while_off(monkeypatch, capsys):
+    from agent import runtime
+    monkeypatch.setattr(runtime, "settings", lambda: {"experimental": {}, "platforms": {}})
+    assert youtube_steps._main(["check", "v1"]) == 2
+    assert "experimental.youtube_studio" in capsys.readouterr().err

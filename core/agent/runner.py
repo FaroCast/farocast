@@ -369,7 +369,11 @@ def execute(run_id) -> None:
                 from agent import youtube_steps
                 if youtube_steps.wanted(video):  # the video is up: a step that fails is reported, not a failed post
                     rec.begin("Thumbnail and captions")
-                    rows = youtube_steps.finish(pc, r["id"], video, _video_roots(cfg, root))
+                    shot = str(shots / "youtube-studio-failed.png")
+                    studio = youtube_steps.studio_route(  # experimental and off unless experimental.youtube_studio
+                        cfg, lambda task, args: _call_worker(cfg, rec, task, {**args, "_run": {"id": str(run_id), "screenshot": shot}}),
+                        lambda: worker_tasks(cfg))
+                    rows = youtube_steps.finish(pc, r["id"], video, _video_roots(cfg, root), studio)
                     rec.end("ok" if all(x["ok"] for x in rows) else "skipped", youtube_steps.summary(rows), rows)
                     r = {**r, "steps": rows}
             if not r.get("url") and r.get("id"):
