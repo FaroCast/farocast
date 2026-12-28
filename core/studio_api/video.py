@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from agent import activity
+from agent import activity, heavy
 from agent.runtime import chat_json
 from video import build as B
 from video import voice as V
@@ -158,7 +158,8 @@ def _run(base: pathlib.Path, what: str, work) -> None:
     def go() -> None:
         activity.emit("video.start", f"{base.name}: {what} started")
         try:
-            done = work(log)
+            with heavy.gate(_app().cfg(), f"video {base.name}", log):
+                done = work(log)
             activity.emit("video.done", f"{base.name}: {what} finished", detail=str(done or ""))
         except (B.BuildError, V.VoiceError, RuntimeError, OSError) as exc:
             _NOW["error"] = str(exc)

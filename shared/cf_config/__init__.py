@@ -207,12 +207,18 @@ def read_yaml(path: pathlib.Path) -> Any:
 
 
 def load_raw() -> Dict[str, Any]:
-    """Merged settings with ${VARS} left unexpanded (what Settings shows and edits)."""
+    """Merged settings with ${VARS} left unexpanded (what Settings shows and edits).
+
+    machine_profile (defaults.yaml): the values under machine_profiles.<name> sit between the defaults and
+    config/local.yaml, so a profile changes every default it names and a value set in local.yaml still wins."""
     cfg = read_yaml(REPO / "config" / "defaults.yaml") or {}
     lp = local_path()
-    if lp.exists():
-        cfg = deep_merge(cfg, read_yaml(lp) or {})
-    return cfg
+    local = (read_yaml(lp) or {}) if lp.exists() else {}
+    name = local.get("machine_profile", cfg.get("machine_profile")) or "standard"
+    over = (cfg.get("machine_profiles") or {}).get(name)
+    if isinstance(over, dict):
+        cfg = deep_merge(cfg, over)
+    return deep_merge(cfg, local) if local else cfg
 
 
 def load(expand: bool = True) -> Dict[str, Any]:

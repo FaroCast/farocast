@@ -196,6 +196,22 @@ def model_for(job: str, cfg: Optional[Dict[str, Any]] = None, fallback: bool = F
     return p, name
 
 
+def on_this_machine(provider: Optional[str], base_url: str, cfg) -> bool:
+    """True for a model server on this computer: llm.providers.<name>.location this_machine, or a loopback address."""
+    import ipaddress
+    import urllib.parse
+    loc = (((cfg.get("llm") or {}).get("providers") or {}).get(provider or "") or {}).get("location")
+    if loc:
+        return loc == "this_machine"
+    host = urllib.parse.urlsplit(base_url or "").hostname or ""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def _each_model(job: str, cfg, skipped: list):
     """Yield (provider, name) along the chain, skipping servers that cannot be reached; `skipped` says why."""
     cfg = cfg or settings()
@@ -204,6 +220,9 @@ def _each_model(job: str, cfg, skipped: list):
             p, name, base = _build(spec, cfg)
         except Exception as exc:  # a missing key for one provider must not stop the chain
             skipped.append(f"{spec.get('provider')}: {exc}")
+            continue
+        if (cfg.get("llm") or {}).get("this_machine", True) is False and on_this_machine(spec.get("provider"), base, cfg):
+            skipped.append(f"{name}: runs on this computer, and llm.this_machine is off (light profile)")
             continue
         if not reachable(base, cfg):
             skipped.append(f"{name}: server not reachable")

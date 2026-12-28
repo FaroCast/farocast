@@ -25,3 +25,17 @@ def test_read_yaml_sees_a_replaced_file(tmp_path):
     tmp.write_text("x: new\n")
     os.replace(tmp, p)  # as save_local does
     assert cf_config.read_yaml(p) == {"x": "new"}
+
+
+def test_machine_profile_light_sits_between_defaults_and_local(tmp_path, monkeypatch):
+    local = tmp_path / "local.yaml"
+    monkeypatch.setenv("FAROCAST_CONFIG", str(local))
+    local.write_text("machine_profile: light\n")
+    c = cf_config.load_raw()
+    assert c["llm"]["this_machine"] is False and c["jobs"]["one_at_a_time"] is True
+    assert c["browser"]["idle_stop_minutes"] == 3 and c["files"]["thumb_px"] == 320
+    local.write_text("machine_profile: light\nbrowser: {idle_stop_minutes: 20}\n")  # a value of your own still wins
+    assert cf_config.load_raw()["browser"]["idle_stop_minutes"] == 20
+    local.write_text("{}\n")
+    c = cf_config.load_raw()
+    assert c["machine_profile"] == "standard" and c["browser"]["idle_stop_minutes"] == 10 and c["llm"]["this_machine"] is True
