@@ -13,7 +13,7 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Studio tokens (docs/planning/2026-12-09-studio-product-spec.md, "Design system")
+        // Studio tokens; the design system and its rules are in DESIGN.md at the repository root
         ink: { DEFAULT: "#13243A", soft: "#2A3B52", muted: "#5B6B7F" },
         paper: "#F3F5F7",
         line: "#D8DEE5",
