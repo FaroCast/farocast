@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { everyWhileVisible } from "./poll";
 import { Icon, IconName } from "./icons";
 import PlatformLogo from "./PlatformLogo";
 
@@ -41,11 +42,11 @@ const KIND: Record<Note["kind"], { icon: IconName; tone: string }> = {
   reminder: { icon: "projects", tone: "bg-line/60 text-ink-soft" },
 };
 
-/** Notifications, polled every 30 seconds; shared by the bell and the Home page. */
+/** Notifications, polled every 30 seconds while the tab is visible; shared by the bell and the Home page. */
 export function useNotes() {
   const [data, setData] = useState<Notes | null>(null);
   const load = useCallback(() => api<Notes>("/api/notifications").then(setData).catch(() => {}), []);
-  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); return everyWhileVisible(load, 30000); }, [load]);
   const markRead = async (ids?: string[], dismiss = false) => {
     await api("/api/notifications/read", { method: "POST", body: JSON.stringify({ ids: ids || [], dismiss }) });
     load();
@@ -234,8 +235,7 @@ export function LiveBadge() {
   useEffect(() => {
     const load = () => api<ActivityNow>("/api/activity/now").then(setNow).catch(() => setNow(null));
     load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
+    return everyWhileVisible(load, 5000);
   }, []);
   if (!now) return null;
   const live = now.publish_runs.find((r) => r.trigger !== "rehearsal");
