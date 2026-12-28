@@ -7,6 +7,16 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Video producer** (off unless `videokit.enabled`; docs/video-producer.md). Pictures and B-roll with a clear
+  licence (the library, your listed photos, Openverse, Wikimedia Commons, Pexels and Pixabay with keys), each saved
+  and credited; covers, thumbnails and post images from HTML templates with text fit and contrast checks; motion
+  graphics; a B-roll cut with music, subtitles and a closing slide; one job folder per video. The chief gets the
+  tools `video.find`, `video.assets`, `video.design`, `video.covers`, `video.motion`, `video.build`, `video.package`,
+  and the work queue lists jobs with no cut, designs to look at and problems. Nothing is posted.
+- **Audio editor and branding assistant** for the chief: `audio.measure`, `audio.clean` (loudness to target, long
+  pauses shortened, a video keeps its picture), `brand.kit` and `brand.check`, with short skills for video editing,
+  audio editing and branding. A neutral sample brand kit is in examples/brand-kit.
+
 - **Studio: the chief on Home and Home > Queue.** When `chief.enabled`, Home has a Chief box: a request, the plan
   with each step's state, the chief's question with an answer box, what went wrong on the way, Stop, and per text a
   Send to Approvals button (it still waits for your approval there). Each step links its team job (Agents opens

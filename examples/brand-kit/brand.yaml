@@ -1,0 +1,19 @@
+# A neutral sample brand kit for the video producer (docs/video-producer.md). Copy the block below into your own
+# settings (config.yaml in the Farocast data folder, or config/local.yaml), set dir to the full path of a folder that
+# holds your files, and replace the name, colours, fonts and logo with your own. `farocast ask "check my brand kit"`
+# (the brand.kit tool) reports faint colour pairs, missing files and fonts that are not installed.
+videokit:
+  enabled: true
+  brand:
+    name: "Example Studio"
+    dir: "/full/path/to/farocast/examples/brand-kit"
+    ground: ["#13243A", "#17304A", "#0E1C2E"]   # background, top to bottom
+    line: "#9ED9D3"
+    accent: "#0E7470"
+    text: "#FFFFFF"
+    muted: "#D8DEE5"
+    ink: "#081E25"
+    head_family: "Public Sans"
+    body_family: "Public Sans"
+    logo: "logo.png"                            # read from dir; a PNG with transparency, for a dark ground
+    links: [["Website", "example.org"]]
