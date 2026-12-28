@@ -31,7 +31,10 @@ type Stats = { posts: number; headline: { platform: string | null; words: string
   comparisons: { platforms: Found; kinds: (Found & { platform: string; metric: string })[] };
   forecasts: { platform: string; kind: string; metric: string; n: number; low: number | null; high: number | null; coverage: number | null; typical?: number; words: string }[];
   when: { weekday: Found; hour: Found; length: Found; timezone: string }; options: Record<string, number> };
-type Audience = { comments: number; people: number; returning: number; answered: number; per_platform: Record<string, number>;
+type Labels = { labelled: number; sentiment: Record<"positive" | "neutral" | "negative", number>; themes: { theme: string; comments: number }[];
+  open_questions: { id: string; author: string; platform: string; url: string | null; text: string }[] };
+type Writer = { months: { month: string; platform: string; posts: number; engaged: number | null; impressions: number | null }[] };
+type Audience = { labels: Labels; comments: number; people: number; returning: number; answered: number; per_platform: Record<string, number>;
   per_week: Record<string, number>; top: { name: string; url: string | null; comments: number; posts: number; platforms: string[]; last: string | null }[];
   themes: { summary: string; themes: { theme: string; comments: number; example?: string }[]; questions: string[]; objections: string[];
     follow_ups: { idea: string; why: string }[]; at: string } | null };
@@ -276,6 +279,7 @@ export default function Insights() {
   const aud = useApi<Audience>(tab === "Audience" ? "/api/insights/audience" : null, [tab]);
   const planSaved = useApi<Plan | null>(tab === "Plan" ? "/api/insights/plan" : null, [tab]);
   const stats = useApi<Stats>(tab === "Statistics" || tab === "Overview" ? "/api/insights/stats" : null, [tab]);
+  const writer = useApi<Writer>(tab === "Overview" ? "/api/insights/writer" : null, [tab]);
   const [status, setStatus] = useState<Status | null>(null);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -304,6 +308,11 @@ export default function Insights() {
   };
   const read = () => run("read", async () => { await api("/api/metrics/refresh", { method: "POST" }); setStatus(await api<Status>("/api/metrics/status")); });
   const ask = () => run("advice", async () => setAdvice(await api<Advice>("/api/insights/advice", { method: "POST" })));
+  const label = () => run("labels", async () => {
+    const r = await api<{ labelled: number; left: number; errors: string[] }>("/api/insights/audience/labels", { method: "POST" });
+    if (r.errors.length) setErr(`Labelled ${r.labelled}; the model stopped: ${r.errors[0]}`);
+    aud.reload();
+  });
   const themes = () => run("themes", async () => { await api("/api/insights/audience/themes", { method: "POST" }); aud.reload(); });
   const makePlan = () => run("plan", async () => setPlan(await api<Plan>("/api/insights/plan", { method: "POST" })));
 
@@ -369,6 +378,25 @@ export default function Insights() {
                   <h2 className="text-[16px] font-semibold">Impressions per week</h2>
                   <p className="text-[13px] text-ink-muted">For posts published that week, on the platforms whose numbers are read.</p>
                   <WeeklyLine weeks={s.weeks.map((w) => ({ week: w.week, value: w.impressions }))} label="Impressions" />
+                </section>
+              )}
+              {!!writer.data?.months.length && (
+                <section className="rounded-xl border border-line bg-white px-5 py-4">
+                  <h2 className="text-[16px] font-semibold">The typical post, month by month</h2>
+                  <p className="mb-3 text-[13px] text-ink-muted">The median post of each platform, by the month it went live, from its latest reading.</p>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm tabular-nums">
+                      <thead><tr className="text-left text-xs text-ink-soft"><th className="py-1 pr-3 font-medium">Month</th><th className="pr-3 font-medium">Platform</th>
+                        <th className="pr-3 text-right font-medium">Posts</th><th className="pr-3 text-right font-medium">Impressions</th><th className="text-right font-medium">Reactions, comments, reposts</th></tr></thead>
+                      <tbody className="divide-y divide-line">
+                        {[...writer.data.months].reverse().map((m) => (
+                          <tr key={m.month + m.platform}><td className="py-1.5 pr-3">{m.month}</td>
+                            <td className="pr-3"><span className="flex items-center gap-1.5"><PlatformLogo platform={m.platform} size={14} />{platformName(m.platform)}</span></td>
+                            <td className="pr-3 text-right">{m.posts}</td><td className="pr-3 text-right">{m.impressions ?? "not read"}</td><td className="text-right">{m.engaged ?? "not read"}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               )}
             </div>
@@ -544,6 +572,18 @@ export default function Insights() {
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-[16px] font-semibold">What readers talk about</h2>
                 <Button variant="quiet" onClick={themes} disabled={busy === "themes" || aud.data.comments < 3}>{busy === "themes" ? "Reading the comments" : aud.data.themes ? "Read them again" : "Find the themes"}</Button>
+              </div>
+              <div className="mt-3 rounded-lg border border-line px-4 py-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <p>{aud.data.labels.labelled
+                    ? <>Of {aud.data.labels.labelled} labelled comments, {aud.data.labels.sentiment.positive} are positive, {aud.data.labels.sentiment.neutral} neutral and {aud.data.labels.sentiment.negative} negative.</>
+                    : "Each comment gets a label: positive, neutral or negative, whether it asks a question, and what it is about."}</p>
+                  <Button variant="quiet" onClick={label} disabled={busy === "labels" || !aud.data.comments}>{busy === "labels" ? "Labelling" : "Label new comments"}</Button>
+                </div>
+                {!!aud.data.labels.themes.length && <p className="mt-2 text-xs text-ink-muted">About: {aud.data.labels.themes.map((t) => `${t.theme} (${t.comments})`).join(", ")}</p>}
+                {!!aud.data.labels.open_questions.length && <div className="mt-3"><h3 className="text-xs font-semibold text-ink-soft">Questions not answered yet</h3>
+                  <ul className="mt-1 space-y-1.5">{aud.data.labels.open_questions.map((q) => (
+                    <li key={q.id}>{q.text} <span className="block text-xs text-ink-muted">{q.author}, {platformName(q.platform)}{q.url ? <>, <a href={q.url} target="_blank" rel="noreferrer" className="text-sea-dark hover:underline">open</a></> : null}</span></li>))}</ul></div>}
               </div>
               {!aud.data.themes && <p className="mt-2 text-sm text-ink-muted">The local model reads the comments and groups them into themes, questions readers asked and where they pushed back.</p>}
               {aud.data.themes && (

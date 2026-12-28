@@ -30,7 +30,7 @@ type Hit = { id: string; type: string; label: string; status: string; visibility
 type CheckRow = { key: string; label: string; unit: string; draft: number | null; median: number | null; low: number | null; high: number | null; state: string };
 type CheckOut = { platform: string | null; words: number; rows: CheckRow[]; watch_words: Record<string, number>; outside: number };
 
-const TABS = ["Style", "Review", "Graph", "Check a draft"] as const;
+const TABS = ["Style", "Publishing", "Review", "Graph", "Check a draft"] as const;
 const KINDS: { type: string; label: string; help: string }[] = [
   { type: "story", label: "Stories", help: "Things that happened to you, as told in a post. Private until you make one public; only confirmed public stories are offered when drafting." },
   { type: "theme", label: "Themes", help: "What a post is about, in a few words." },
@@ -104,6 +104,7 @@ export default function ProfilePage() {
 
       {tab === "Style" && (data?.style ? <StyleView s={data.style} tone={data.tone} analysed={data.analysed} /> :
         <Notice>No measurements yet. Press Measure again; it reads every published post file and takes about twenty seconds.</Notice>)}
+      {tab === "Publishing" && <Publishing />}
       {tab === "Review" && <Review proposed={proposed} onChange={reload} />}
       {tab === "Graph" && data && <Graph p={data} />}
       {tab === "Check a draft" && <CheckDraft platforms={Object.keys(data?.style?.by_platform || {})} />}
@@ -461,6 +462,41 @@ function CheckDraft({ platforms }: { platforms: string[] }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+type Writer = { posts: number; first: string | null; last: string | null; median_days_between: number | null;
+  per_platform: Record<string, number>; per_month: Record<string, number>; topics: { topic: string; title: string; posts: number }[];
+  best: { title: string; platform: string; url: string; published_at: string | null; engaged: number }[] };
+
+function Publishing() {
+  const { data, error } = useApi<Writer>("/api/insights/writer");
+  if (error) return <Notice kind="error">{error}</Notice>;
+  if (!data) return null;
+  if (!data.posts) return <Notice>No posts on record yet. Posts appear here once they are marked as posted.</Notice>;
+  const months = Object.entries(data.per_month);
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section className="rounded-xl border border-line bg-white px-5 py-4 text-sm">
+        <h2 className="text-[16px] font-semibold">Where and how often</h2>
+        <p className="mt-1 text-ink-soft">{data.posts} posts from {data.first ? fmtDate(data.first) : "?"} to {data.last ? fmtDate(data.last) : "?"}
+          {data.median_days_between != null ? `, usually ${data.median_days_between} days apart` : ""}.</p>
+        <ul className="mt-3 space-y-1">{Object.entries(data.per_platform).map(([pl, n]) => (
+          <li key={pl} className="flex justify-between"><span>{platformName(pl)}</span><span className="tabular-nums">{n}</span></li>))}</ul>
+        {months.length > 1 && <div className="mt-4"><WeeklyLine weeks={months.map(([m, n]) => ({ week: `${m}-01`, value: n }))} label="Posts per month" xLabel={(w) => w.slice(0, 7)} /></div>}
+      </section>
+      <section className="rounded-xl border border-line bg-white px-5 py-4 text-sm">
+        <h2 className="text-[16px] font-semibold">Topics with the most posts</h2>
+        <ul className="mt-2 space-y-1">{data.topics.map((t) => (
+          <li key={t.topic} className="flex justify-between gap-3"><span className="min-w-0 truncate">{t.title}</span><span className="tabular-nums">{t.posts}</span></li>))}
+          {!data.topics.length && <li className="text-ink-muted">No post belongs to a project yet.</li>}</ul>
+        <h2 className="mt-5 text-[16px] font-semibold">Posts readers answered most</h2>
+        <ul className="mt-2 space-y-1.5">{data.best.map((b) => (
+          <li key={b.url}><a href={b.url} target="_blank" rel="noreferrer" className="font-medium hover:text-sea-dark">{b.title}</a>
+            <span className="block text-xs text-ink-muted">{platformName(b.platform)}{b.published_at ? `, ${fmtDate(b.published_at)}` : ""}, {b.engaged} reactions, comments and reposts</span></li>))}
+          {!data.best.length && <li className="text-ink-muted">No numbers read yet.</li>}</ul>
+      </section>
     </div>
   );
 }

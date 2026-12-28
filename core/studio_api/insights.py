@@ -297,8 +297,10 @@ def audience():
         answered = sum(1 for cm in cms if cm.status == "replied")
     top = sorted(({**v, "posts": len(v["posts"]), "platforms": sorted(v["platforms"])} for v in people.values()),
                  key=lambda v: (-v["comments"], -v["posts"]))
+    lf = _labels_file(c)
+    labels = label_summary(cms, json.loads(lf.read_text()) if lf.exists() else {})
     f = _insights_dir(c) / "audience-themes.json"
-    return {"comments": len(cms), "people": len(people), "returning": sum(1 for v in top if v["posts"] > 1),
+    return {"labels": labels, "comments": len(cms), "people": len(people), "returning": sum(1 for v in top if v["posts"] > 1),
             "answered": answered, "per_platform": per_platform, "per_week": dict(sorted(per_week.items())),
             "top": top[:15], "themes": json.loads(f.read_text()) if f.exists() else None}
 
@@ -334,6 +336,137 @@ def audience_themes():
     out.update(at=A.now().isoformat(), comments=len(lines))
     (_insights_dir(c) / "audience-themes.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     return out
+
+
+LABELS_SYSTEM = """You label readers' comments under a writer's posts, one label per numbered comment. sentiment is
+positive, neutral or negative towards the post or the writer (a question or a correction asked politely is neutral);
+question is true when the comment asks something the writer could answer; theme is two to four plain words naming what
+the comment is about. Base each label on that comment only. JSON only:
+{"labels": [{"n": 1, "sentiment": "neutral", "question": false, "theme": "..."}]}"""
+SENTIMENTS = ("positive", "neutral", "negative")
+
+
+def _labels_file(c) -> pathlib.Path:
+    return _insights_dir(c) / "comment-labels.json"
+
+
+def _label_key(cm) -> str:
+    import hashlib
+    return f"{cm.id}:{hashlib.sha1((cm.text or '').encode()).hexdigest()[:8]}"  # a changed text is labelled again
+
+
+def clean_labels(raw: Any, n: int) -> Dict[int, Dict[str, Any]]:
+    """The model's labels for comments 1..n, checked: an unknown sentiment is neutral, a theme is short plain text."""
+    out: Dict[int, Dict[str, Any]] = {}
+    for x in (raw or {}).get("labels") or [] if isinstance(raw, dict) else []:
+        try:
+            k = int(x.get("n"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if 1 <= k <= n and k not in out:
+            sen = str(x.get("sentiment") or "").strip().lower()
+            out[k] = {"sentiment": sen if sen in SENTIMENTS else "neutral", "question": x.get("question") is True,
+                      "theme": re.sub(r"\s+", " ", str(x.get("theme") or "")).strip()[:40].lower()}
+    return out
+
+
+@router.post("/api/insights/audience/labels")
+def audience_labels():
+    """Label the comments not labelled yet (sentiment, question, theme) with the comment_labels model job, in batches.
+    Labels are kept in the insights folder, keyed by comment and text, so a comment is labelled once."""
+    A = _app()
+    L = A.ledger
+    c = A.cfg()
+    ic = c.get("insights") or {}
+    f = _labels_file(c)
+    have = json.loads(f.read_text()) if f.exists() else {}
+    with A.db() as s:
+        todo = [(_label_key(cm), cm.text or "") for cm in s.query(L.Comment).filter(L.Comment.author_is_me.is_(False)).all()
+                if (cm.text or "").strip()]
+    todo = [t for t in todo if t[0] not in have][: int(ic.get("label_max", 200))]
+    size, done, failed = max(1, int(ic.get("label_batch", 25))), 0, []
+    for i in range(0, len(todo), size):
+        part = todo[i:i + size]
+        try:
+            raw = chat_json("comment_labels", LABELS_SYSTEM, "\n".join(f"{k + 1}. {t[:600]}" for k, (_, t) in enumerate(part)), c,
+                            max_tokens=2000)
+        except RuntimeError as exc:
+            failed.append(str(exc)[:200])
+            break
+        got = clean_labels(raw, len(part))
+        for k, (key, _) in enumerate(part):
+            if k + 1 in got:
+                have[key] = got[k + 1]
+                done += 1
+        f.write_text(json.dumps(have, indent=0, ensure_ascii=False))
+    return {"labelled": done, "left": len(todo) - done, "errors": failed}
+
+
+def label_summary(cms: List[Any], labels: Dict[str, Dict[str, Any]], limit: int = 10) -> Dict[str, Any]:
+    """Counts of sentiment and themes over the labelled comments, and the questions nobody has answered yet."""
+    sen = {k: 0 for k in SENTIMENTS}
+    themes: Dict[str, int] = {}
+    open_q = []
+    n = 0
+    for cm in cms:
+        lab = labels.get(_label_key(cm))
+        if not lab:
+            continue
+        n += 1
+        sen[lab["sentiment"]] += 1
+        if lab.get("theme"):
+            themes[lab["theme"]] = themes.get(lab["theme"], 0) + 1
+        if lab.get("question") and cm.status != "replied":
+            open_q.append({"id": str(cm.id), "author": cm.author_name or "Someone", "platform": cm.platform, "url": cm.url,
+                           "text": (cm.text or "")[:300]})
+    top = sorted(themes.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+    return {"labelled": n, "sentiment": sen, "themes": [{"theme": t, "comments": k} for t, k in top], "open_questions": open_q[:limit]}
+
+
+def writer_profile(rows: List[Dict[str, Any]], top: int = 5) -> Dict[str, Any]:
+    """What the writer publishes, from the posts on record: where, how often, on which topics, and the best posts."""
+    from studio_api import stats
+    dates = sorted(dt.datetime.fromisoformat(r["published_at"]) for r in rows if r.get("published_at"))
+    gaps = [(b - a).total_seconds() / 86400 for a, b in zip(dates, dates[1:])]
+    per_platform: Dict[str, int] = {}
+    per_month: Dict[str, int] = {}
+    topics: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        per_platform[r["platform"]] = per_platform.get(r["platform"], 0) + 1
+        if r.get("published_at"):
+            m = r["published_at"][:7]
+            per_month[m] = per_month.get(m, 0) + 1
+        if r.get("topic"):
+            t = topics.setdefault(r["topic"], {"topic": r["topic"], "title": r.get("topic_title") or r["topic"], "posts": 0})
+            t["posts"] += 1
+    scored = [r for r in rows if stats.engaged(r) is not None]
+    best = sorted(scored, key=lambda r: -(stats.engaged(r) or 0))[:top]
+    cells: Dict[tuple, Dict[str, List[float]]] = {}
+    for r in rows:  # the typical post of each month and platform, by the month it went live
+        if r.get("published_at") and r.get("read_at"):
+            c = cells.setdefault((r["published_at"][:7], r["platform"]), {"engaged": [], "impressions": []})
+            for k, v in (("engaged", stats.engaged(r)), ("impressions", r.get("impressions"))):
+                if v is not None:
+                    c[k].append(v)
+    months = [{"month": m, "platform": pl, "posts": max(len(v["engaged"]), len(v["impressions"])),
+               "engaged": stats.median(v["engaged"]) if v["engaged"] else None,
+               "impressions": stats.median(v["impressions"]) if v["impressions"] else None}
+              for (m, pl), v in sorted(cells.items())]
+    keep = sorted({m["month"] for m in months})[-12:]
+    return {"posts": len(rows), "first": dates[0].date().isoformat() if dates else None,
+            "last": dates[-1].date().isoformat() if dates else None,
+            "median_days_between": round(stats.median(gaps), 1) if gaps else None,
+            "per_platform": dict(sorted(per_platform.items(), key=lambda kv: -kv[1])),
+            "per_month": dict(sorted(per_month.items())[-12:]),
+            "topics": sorted(topics.values(), key=lambda t: -t["posts"])[:8],
+            "months": [m for m in months if m["month"] in keep],
+            "best": [{"title": r["title"], "platform": r["platform"], "url": r["url"], "published_at": r["published_at"],
+                      "engaged": stats.engaged(r)} for r in best]}
+
+
+@router.get("/api/insights/writer")
+def insights_writer():
+    return writer_profile(posts_with_numbers())
 
 
 # ---------- plan: what to write next ----------
