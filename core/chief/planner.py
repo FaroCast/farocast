@@ -145,8 +145,24 @@ def _ask(text: str, ctx: T.Ctx, asked: int, done: List[Dict[str, Any]]) -> None:
                         kind="findable", ask=text)
 
 
+_QUESTION_WORDS = {"which", "what", "where", "when", "does", "have", "should", "would", "could", "there", "their", "about",
+                   "with", "that", "this", "these", "those", "your", "know", "want", "like", "from", "them", "they", "will"}
+
+
+def _asked_before(text: str, talk: List[Dict[str, str]]) -> str:
+    """The writer's answer to an earlier question that this one repeats (half its longer words or more), else ""."""
+    def words(t: str) -> set:
+        return set(re.findall(r"[a-z]{4,}", (t or "").lower())) - _QUESTION_WORDS
+    new = words(text)
+    for q, a in zip(talk, talk[1:]):
+        if q["kind"] == "question" and a["kind"] == "answer" and new and len(new & words(q["text"])) >= len(new) / 2:
+            return a["text"]
+    return ""
+
+
 def check(raw: Dict[str, Any], ctx: T.Ctx, catalogue: Optional[Dict[str, T.Tool]] = None, asked: int = 0,
-          done: Optional[List[Dict[str, Any]]] = None, soft: bool = False, first: Optional[int] = None) -> Decision:
+          done: Optional[List[Dict[str, Any]]] = None, soft: bool = False, first: Optional[int] = None,
+          talk: Optional[List[Dict[str, str]]] = None) -> Decision:
     """The model's answer as a Decision, or PlanError with the reason in a sentence the model can act on. `asked`: questions
     of this run so far; `soft`: a question a tool might answer is let through (the model asked it twice)."""
     cat = catalogue or T.CATALOGUE
@@ -170,6 +186,10 @@ def check(raw: Dict[str, Any], ctx: T.Ctx, catalogue: Optional[Dict[str, T.Tool]
         if asks_for and set(asks_for) <= made:  # the outline was ready, and it asked whether to write the article
             raise PlanError(f"the request is answered: it asked for {' and '.join(asks_for)}, and the steps made it. Answer with done and a "
                             "report of what was made and where; an offer of what could come next may close the report", kind="finished", ask=d.ask.strip())
+        again = _asked_before(d.ask, talk or [])
+        if again:  # told "not known, list it as a check", a small model asked the same thing again
+            raise PlanError(f"you asked that already and the writer answered: {again}. Plan a step or report with what you have",
+                            kind="repeat", ask=d.ask.strip())
         try:
             _ask(d.ask.strip(), ctx, asked, done or [])
         except PlanError as exc:
@@ -371,7 +391,7 @@ def decide(request: str, talk: List[Dict[str, str]], done: List[Dict[str, Any]],
         raw = _chat(JOB, system, ask, ctx.cfg, tokens)
         route += list(raw.get("_route") or [])
         try:
-            d = check(raw, ctx, catalogue, asked=asked, done=done, soft=i == 1, first=first)
+            d = check(raw, ctx, catalogue, asked=asked, done=done, soft=i == 1, first=first, talk=talk)
             d.route = route
             attempts.append({"answer": raw, "accepted": True})
             return d, attempts
