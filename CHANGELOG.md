@@ -146,6 +146,13 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The Studio menu follows the order of the work.** Groups are now Create (Ideas, Write, Video, Images), Publish
+  (Calendar), Audience (Comments, Insights, Guests) and Workspace (Projects, Library, Profile), with Home and Agents on
+  top and Logs and Settings pinned at the bottom. Pages that belong together are tabs of one entry, shown as a strip
+  under the top bar: Video holds Videos and Clips, Calendar holds Calendar and Approvals, Projects holds Projects and
+  Files (the former Project explorer). Brainstorm is now Ideas and Writer profile is Profile. Optional parts stay
+  hidden until they are on, tab by tab. The new DESIGN.md records the tokens, the menu and the rules for adding a page.
+
 - **YouTube uploads can set the video's language** (`platforms.youtube.api.language`, or `language` on the post's
   video), sent as `snippet.defaultLanguage` and `defaultAudioLanguage`, so Studio does not ask for it before captions.
   Empty by default: nothing is sent.

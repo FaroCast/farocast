@@ -75,7 +75,7 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Writer profile" lead="How you write, measured from your published posts, and the stories, themes, people and claims in them. The model proposes; nothing is used for drafting until you confirm it.">
+      <PageHeader title="Profile" lead="How you write, measured from your published posts, and the stories, themes, people and claims in them. The model proposes; nothing is used for drafting until you confirm it.">
         <Button variant="quiet" onClick={() => run("style")} disabled={!!busy}>{busy === "style" ? "Measuring" : "Measure again"}</Button>
         <Button onClick={() => run("analyse")} disabled={!!busy || !!state?.running}>{state?.running ? "Reading posts" : "Read posts"}</Button>
       </PageHeader>
