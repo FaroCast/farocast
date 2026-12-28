@@ -65,3 +65,18 @@ def test_ollama_sends_key_only_when_set(monkeypatch):
     assert get_provider("ollama")._client.api_key == "not-needed"
     monkeypatch.setenv("OLLAMA_API_KEY", "proxy-key-not-real")
     assert get_provider("ollama")._client.api_key == "proxy-key-not-real"
+
+
+
+
+def test_factory_import_leaves_vendor_sdks_unloaded():
+    """The SDKs are imported when a provider is built, so importing the factory (the Studio API does at start) stays light."""
+    import subprocess
+    import sys
+    code = ("import sys; import llm_providers, llm_providers.factory as f; "
+            "print(sorted(m for m in ('anthropic', 'openai', 'google.genai') if m in sys.modules)); "
+            "print(f.OpenAICompatibleProvider.__name__)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                         env={**__import__("os").environ, "PYTHONPATH": ":".join(sys.path)}).stdout.split("\n")
+    assert out[0] == "[]"
+    assert out[1] == "OpenAICompatibleProvider"

@@ -120,7 +120,7 @@ function Writer() {
                 ))}
               </div>
               {src && !Object.keys(src.links).length && (
-                <p className="mt-2 text-xs text-[#8a5d00]">This article has no live link in its file yet, so the posts will hold a placeholder for it.</p>
+                <p className="mt-2 text-xs text-signal-wait-ink">This article has no live link in its file yet, so the posts will hold a placeholder for it.</p>
               )}
             </fieldset>
           )}
@@ -159,7 +159,7 @@ function Writer() {
                 </span>
               </div>
               {r.status === "failed" && <div className="p-4"><Notice kind="error">{r.data?.error}</Notice></div>}
-              {r.data?.warning && <p className="px-4 pt-3 text-xs text-[#8a5d00]">{r.data.warning}</p>}
+              {r.data?.warning && <p className="px-4 pt-3 text-xs text-signal-wait-ink">{r.data.warning}</p>}
               {r.data?.image && (
                 <div className="mx-4 mt-3 rounded-md border border-line bg-paper px-3 py-2 text-xs leading-relaxed">
                   <p className="text-ink-muted">{r.data.image.needs}</p>
@@ -186,7 +186,7 @@ function Writer() {
                       <button onClick={() => drop(p, i)} className="text-signal-fail hover:underline">Remove</button>
                     </div>
                     {d.findings.length > 0 && (
-                      <ul className="space-y-0.5 text-xs text-[#8a5d00]">
+                      <ul className="space-y-0.5 text-xs text-signal-wait-ink">
                         {d.findings.map((f, k) => <li key={k}>{f.message}</li>)}
                       </ul>
                     )}

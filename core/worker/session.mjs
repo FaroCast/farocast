@@ -1,6 +1,10 @@
 // One long-lived connection to the user's Chrome through the Playwright Extension: one tab group for the whole
 // run of the worker. Reconnects when the connection drops (extension reloaded, Chrome restarted, group closed);
 // a closed tab needs nothing, the MCP server opens a fresh one on the next action.
+// The Playwright MCP child (about 380 MB) starts on the first task and stops after browser.idle_stop_minutes with
+// no task; the next task starts it again with the same token, session name and resume_session, so it rejoins the
+// same tab group. With no extension token it is never stopped, because a new connection would open the
+// extension's connect tab.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { patchRelay } from "./patch-relay.mjs";
@@ -14,6 +18,38 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export class BrowserSession {
   constructor(cfg, log = console.log) {
     this.cfg = cfg.browser; this.log = log; this.client = null; this.connecting = null; this.lastError = null;
+    this.active = 0; this.idleTimer = null; this.lastUse = 0; this.idleStops = 0; this.stoppedIdleAt = null;
+  }
+
+  // Minutes without a task before the MCP child is stopped; 0 (or no extension token) keeps it running.
+  idleMs() {
+    const mins = Number(this.cfg.idle_stop_minutes ?? 10);
+    if (!(mins > 0) || !this.cfg.extension_token) return 0;
+    return mins * 60000;
+  }
+
+  // Something is using the connection (a task, or one call): no idle stop until it is done.
+  hold() { this.active++; clearTimeout(this.idleTimer); this.idleTimer = null; }
+  release() { this.active = Math.max(0, this.active - 1); this.lastUse = Date.now(); this.armIdle(); }
+
+  // Run fn with the connection held (the worker wraps each task, so pauses between a task's steps never count).
+  async during(fn) { this.hold(); try { return await fn(); } finally { this.release(); } }
+
+  armIdle() {
+    clearTimeout(this.idleTimer); this.idleTimer = null;
+    const ms = this.idleMs();
+    if (!ms || this.active || !this.client) return;
+    this.idleTimer = setTimeout(() => this.idleStop(), ms);
+    this.idleTimer.unref?.();
+  }
+
+  async idleStop() {
+    this.idleTimer = null;
+    if (this.active || this.connecting || !this.client) return;
+    const mins = Math.round(this.idleMs() / 600) / 100;
+    this.log(`no task for ${mins} min: stopping the browser connection to free memory; the next task starts it again`);
+    this.idleStops++; this.stoppedIdleAt = new Date().toISOString();
+    await this.drop();
   }
 
   async connect() {
@@ -33,20 +69,29 @@ export class BrowserSession {
       const client = new Client({ name: "farocast-browser-worker", version: "1" });
       await client.connect(transport);
       transport.onclose = () => { this.log("browser connection closed"); this.client = null; };
-      this.client = client;
+      this.client = client; this.stoppedIdleAt = null;
       this.log("browser connected, tab group:", this.cfg.session_name);
+      this.armIdle();
       return client;
     })();
     try { return await this.connecting; } finally { this.connecting = null; }
   }
 
   async drop() {
+    clearTimeout(this.idleTimer); this.idleTimer = null;
     const c = this.client; this.client = null;
     try { await c?.close(); } catch { /* already gone */ }
   }
 
-  async call(name, args, timeoutMs) {
-    const client = await this.connect();
+  // { use: false } (the health check) neither connects nor counts as use, so polling never keeps the child alive.
+  async call(name, args, timeoutMs, { use = true } = {}) {
+    if (!use && !this.client) throw new Error("not connected");
+    if (use) this.hold();
+    try { return await this.callHeld(name, args, timeoutMs, use); } finally { if (use) this.release(); }
+  }
+
+  async callHeld(name, args, timeoutMs, use) {
+    const client = use ? await this.connect() : this.client;
     let r;
     try {
       r = await client.callTool({ name, arguments: args }, undefined, { timeout: timeoutMs || 120000 });
@@ -94,8 +139,16 @@ export class BrowserSession {
     throw last;
   }
 
+  idleInfo() {
+    const ms = this.idleMs();
+    return { idle_stop_minutes: ms / 60000, idle_stops: this.idleStops, stopped_idle_at: this.stoppedIdleAt,
+      idle_stop_due: this.idleTimer && this.lastUse ? new Date(this.lastUse + ms).toISOString() : null };
+  }
+
   async status() {
-    try { return { connected: !!this.client, tabs: this.client ? await this.call("browser_tabs", { action: "list" }) : null }; }
-    catch (e) { return { connected: false, error: e.message.slice(0, 200) }; }
+    try {
+      return { connected: !!this.client, ...this.idleInfo(),
+        tabs: this.client ? await this.call("browser_tabs", { action: "list" }, 30000, { use: false }) : null };
+    } catch (e) { return { connected: false, ...this.idleInfo(), error: e.message.slice(0, 200) }; }
   }
 }

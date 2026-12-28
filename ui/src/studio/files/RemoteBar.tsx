@@ -61,9 +61,9 @@ export default function RemoteBar({ path, dirty, saveLocal, status, say }:
                 : plan.new_file ? `This file is not in the remote yet; it will be added (${plan.bytes.toLocaleString()} bytes).`
                 : plan.diff !== null ? `${plan.added ?? 0} lines added, ${plan.removed ?? 0} removed.` : `The file will be replaced (${plan.bytes.toLocaleString()} bytes).`}
             </p>
-            {plan.remote_changed && <p className="mt-2 text-[13px] text-[#8a5d00]">The remote copy changed since your last pull. Updating it replaces that change; pull first if you want to keep it.</p>}
-            {plan.published && <p className="mt-2 rounded border border-signal-wait/50 bg-[#FFF8E8] px-2 py-1.5 text-[13px] text-[#8a5d00]">{plan.published_note}</p>}
-            {plan.diff && <pre className="mt-3 min-h-0 flex-1 overflow-auto rounded border border-line bg-[#FCFCFB] p-2 font-mono text-[12px] leading-snug">
+            {plan.remote_changed && <p className="mt-2 text-[13px] text-signal-wait-ink">The remote copy changed since your last pull. Updating it replaces that change; pull first if you want to keep it.</p>}
+            {plan.published && <p className="mt-2 rounded border border-signal-wait/50 bg-signal-wait-tint px-2 py-1.5 text-[13px] text-signal-wait-ink">{plan.published_note}</p>}
+            {plan.diff && <pre className="mt-3 min-h-0 flex-1 overflow-auto rounded border border-line bg-sheet p-2 font-mono text-[12px] leading-snug">
               {plan.diff.split("\n").map((l, i) => <span key={i} className={l.startsWith("+") && !l.startsWith("+++") ? "block text-signal-live" : l.startsWith("-") && !l.startsWith("---") ? "block text-signal-fail" : "block"}>{l || " "}</span>)}
             </pre>}
             <div className="mt-4 flex justify-end gap-2">

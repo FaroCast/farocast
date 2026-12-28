@@ -147,7 +147,7 @@ export default function Projects() {
                 <td className="px-2 py-2.5 text-right tabular-nums text-ink-soft">{p.counts.research || ""}</td>
                 <td className="px-2 py-2.5 text-right tabular-nums text-ink-soft">{p.counts.images || ""}</td>
                 <td className="whitespace-nowrap px-2 py-2.5 text-ink-soft">{p.last_date ? fmtDate(p.last_date) : ""}</td>
-                <td className="px-4 py-2.5 text-xs">{p.issues.length ? <span className="text-[#8a5d00]">{p.issues.length}</span> : ""}</td>
+                <td className="px-4 py-2.5 text-xs">{p.issues.length ? <span className="text-signal-wait-ink">{p.issues.length}</span> : ""}</td>
               </tr>
             ))}
           </tbody>

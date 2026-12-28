@@ -127,6 +127,9 @@ brainstorm:
   material_chars: 8000      # text of each link or file the model sees (the full text stays in the session folder)
 
 llm:
+  # false (light profile): a model server on this computer (localhost, or location: this_machine under its provider)
+  # is skipped and the job's fallback answers instead, so no local model takes this computer's memory.
+  this_machine: true
   # Providers: ollama, lmstudio, llamacpp, vllm (on your machine or network), openai, anthropic, gemini, openrouter,
   # groq (hosted). Any OpenAI-compatible server works: give it a name here with its base_url.
   providers:
@@ -203,6 +206,11 @@ browser:
   retries: 2
   retry_backoff_ms: 1500
   type_verify_attempts: 3
+  # The Playwright MCP child behind the connection uses about 380 MB. It starts with the first task and stops after
+  # this many minutes with no task; the next task starts it again (a few seconds) in the same tab group, with the
+  # same extension token, so no connect tab appears. 0 keeps it running all the time. Without an extension token it
+  # is never stopped, since a new connection would then open the extension's connect tab.
+  idle_stop_minutes: 10
 
 platforms:
   # enabled: shown in Studio and offered for posting. method: how a post goes out.
@@ -1123,3 +1131,23 @@ forms:
     name: ""
     public_email: ""
     website: ""
+
+# The computer Farocast runs on. standard: every default above as written. light: for a smaller computer (8 GB or
+# less); the values under machine_profiles.light replace those defaults, and anything set in config/local.yaml still
+# wins. Nothing is lost in light: the same pages, jobs and posts, only fewer processes and less held in memory.
+# (Named machine_profile because `profile:` is the writer profile.)
+machine_profile: "standard"
+machine_profiles:
+  light:
+    browser:
+      idle_stop_minutes: 3      # the Playwright MCP child (~380 MB) stops sooner between tasks
+    llm:
+      this_machine: false       # models only on other computers (your own network or hosted), never on this one
+    jobs:
+      one_at_a_time: true       # an agent job and a video render wait for each other instead of running together
+    files:
+      thumb_px: 320             # thumbnails and previews are made on demand and cached; smaller ones here
+
+# Heavy jobs on this computer. one_at_a_time: agent jobs and video renders run one after another (light profile).
+jobs:
+  one_at_a_time: false

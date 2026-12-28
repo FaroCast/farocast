@@ -211,7 +211,7 @@ function KeyRow({ s, onSaved }: { s: Secret; onSaved: (note: string) => void }) 
               <EyeIcon open={shown !== null} />
             </button>
           </span>
-        ) : <span className="text-sm text-[#8a5d00]">Not set</span>}
+        ) : <span className="text-sm text-signal-wait-ink">Not set</span>}
         <div className="flex gap-2">
           {!editing && <Button variant="quiet" onClick={() => setEditing(true)}>{s.set ? "Replace" : "Add"}</Button>}
           {s.set && !editing && !asking && <Button variant="danger" onClick={() => setAsking(true)}>Remove</Button>}
@@ -301,7 +301,7 @@ type PresetsData = { presets: Preset[]; where: Record<string, Where>; backup: Pi
 /** Where a model sends your text, read from its server address: this machine, your own network, or a provider. */
 function WhereLabel({ w }: { w?: Where }) {
   if (!w) return null;
-  const cls = w.kind === "hosted" ? "bg-signal-wait/15 text-[#8a5d00]" : "bg-signal-live/10 text-signal-live";
+  const cls = w.kind === "hosted" ? "bg-signal-wait/15 text-signal-wait-ink" : "bg-signal-live/10 text-signal-live";
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{w.label}</span>;
 }
 
@@ -316,8 +316,8 @@ function ModelPick({ id, spec, onChange, avail, providers, where }:
       </select>
       <input aria-label={`${id} model`} list={`models-${spec.provider}`} value={spec.model} onChange={(e) => onChange({ ...spec, model: e.target.value })}
         className="w-72 rounded-md border border-line bg-white px-2 py-1 font-mono text-[13px]" placeholder="model name" />
-      {avail[spec.provider]?.error && <span className="text-xs text-[#8a5d00]" title={avail[spec.provider].error || ""}>server not reachable</span>}
-      {!avail[spec.provider]?.error && list.length > 0 && !list.includes(spec.model) && <span className="text-xs text-[#8a5d00]">not on that server</span>}
+      {avail[spec.provider]?.error && <span className="text-xs text-signal-wait-ink" title={avail[spec.provider].error || ""}>server not reachable</span>}
+      {!avail[spec.provider]?.error && list.length > 0 && !list.includes(spec.model) && <span className="text-xs text-signal-wait-ink">not on that server</span>}
       <WhereLabel w={where?.[spec.provider]} />
     </span>
   );
@@ -419,7 +419,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
                   <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setJob(job, { ...s, ...x })} />
                 )}
-                {mode !== "custom" && !edit.slots[mode]?.model && <span className="text-xs text-[#8a5d00]">that model is not chosen yet</span>}
+                {mode !== "custom" && !edit.slots[mode]?.model && <span className="text-xs text-signal-wait-ink">that model is not chosen yet</span>}
                 {edit.backup && (
                   <label className="flex items-center gap-1 text-xs text-ink-muted">
                     <input type="checkbox" className="accent-sea" checked={!s.no_backup}
@@ -608,7 +608,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-paper">
         <PlatformLogo platform={p} size={22} />
         <span className="flex-1 text-sm font-medium text-ink">{platformName(p)}</span>
-        {changed > 0 && <span className="rounded bg-[#FFF8E8] px-1.5 py-0.5 text-xs text-[#8a5d00]">{changed} unsaved</span>}
+        {changed > 0 && <span className="rounded bg-signal-wait-tint px-1.5 py-0.5 text-xs text-signal-wait-ink">{changed} unsaved</span>}
         {keys && (
           <span className={`rounded px-1.5 py-0.5 text-xs ${nSet === keys.length ? "bg-sea-tint text-sea" : "bg-paper text-ink-muted"}`}>
             {nSet} of {keys.length} keys
@@ -853,8 +853,8 @@ export default function SettingsPage() {
         </nav>
         <section className="min-w-0 rounded-lg border border-line bg-white p-5">
           {leaving && (
-            <div role="alertdialog" aria-label="Unsaved changes" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-signal-wait/50 bg-[#FFF8E8] px-3 py-2 text-sm">
-              <span className="text-[#8a5d00]">{n} unsaved change{n > 1 ? "s" : ""} in {t.label}.</span>
+            <div role="alertdialog" aria-label="Unsaved changes" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-signal-wait/50 bg-signal-wait-tint px-3 py-2 text-sm">
+              <span className="text-signal-wait-ink">{n} unsaved change{n > 1 ? "s" : ""} in {t.label}.</span>
               <Button onClick={async () => { const to = leaving; setLeaving(null); if (await save()) setTab(to); }}>Save and go on</Button>
               <Button variant="quiet" onClick={() => { const to = leaving; setLeaving(null); setEdits({}); setTab(to); setMsg(null); }}>Discard them</Button>
               <Button variant="quiet" onClick={() => { setLeaving(null); setGoTo(null); }}>Stay here</Button>

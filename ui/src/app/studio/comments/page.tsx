@@ -147,7 +147,7 @@ function CommentRow({ c, me, onChange }: { c: Comment; me: string; onChange: (pa
               <textarea aria-label={`Reply to ${c.author_name || "this comment"}`} autoFocus={!draft} value={draft}
                 onChange={(e) => setDraft(e.target.value)} onBlur={saveDraft} rows={3} placeholder={`Reply to ${c.author_name || "this comment"}`}
                 className="block w-full resize-y rounded-xl bg-transparent px-3 py-2 text-[14px] focus:outline-none" />
-              {findings.length > 0 && <ul className="space-y-0.5 px-3 pb-1 text-xs text-[#8a5d00]">{findings.map((f, i) => <li key={i}>{f.message}</li>)}</ul>}
+              {findings.length > 0 && <ul className="space-y-0.5 px-3 pb-1 text-xs text-signal-wait-ink">{findings.map((f, i) => <li key={i}>{f.message}</li>)}</ul>}
               <div className="flex flex-wrap items-center gap-2 border-t border-line px-2 py-1.5">
                 <span className={`text-xs tabular-nums ${n > limit ? "text-signal-fail" : "text-ink-muted"}`}>{n} / {limit}</span>
                 <button onClick={() => { setDraft(null); setFindings([]); }} className="ml-auto text-[13px] text-ink-muted hover:text-ink">Cancel</button>

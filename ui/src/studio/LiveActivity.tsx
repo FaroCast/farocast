@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { everyWhileVisible } from "./poll";
 import { ActivityNow } from "./TopBar";
 import { fmtDate } from "./ui";
 
@@ -23,8 +24,8 @@ export default function LiveActivity() {
     const a = () => api<ActivityNow>("/api/activity/now").then((d) => { setNow(d); setErr(null); }).catch((e) => setErr((e as Error).message));
     const b = () => api<Event[]>(`/api/activity?limit=150&level=${verbose ? "debug" : "info"}`).then(setEvents).catch(() => {});
     a(); b();
-    const t1 = setInterval(a, 3000), t2 = setInterval(b, 5000);
-    return () => { clearInterval(t1); clearInterval(t2); };
+    const s1 = everyWhileVisible(a, 3000), s2 = everyWhileVisible(b, 5000);
+    return () => { s1(); s2(); };
   }, [verbose]);
 
   const w = now?.worker;
