@@ -710,6 +710,8 @@ secrets:
   GPTZERO_API_KEY: "GPTZero API key (only for the experimental AI-text check)"
   SAPLING_API_KEY: "Sapling API key (only for the experimental AI-text check)"
   BRAVE_SEARCH_API_KEY: "Brave Search API key (only for the experimental web check for copied text)"
+  PEXELS_API_KEY: "Pexels API key (free photos and B-roll for videos)"
+  PIXABAY_API_KEY: "Pixabay API key (free photos and B-roll for videos)"
 
 # Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
 api:
@@ -1197,3 +1199,53 @@ machine_profiles:
 # Heavy jobs on this computer. one_at_a_time: agent jobs and video renders run one after another (light profile).
 jobs:
   one_at_a_time: false
+
+# The video producer (core/videokit; docs/video-producer.md): pictures with a clear licence, covers, motion graphics,
+# a B-roll cut, and the audio and brand checks, each made on this computer into one job folder. Off until you turn it
+# on; it then offers its tools to the chief (video.*, audio.*, brand.*). Nothing is posted or uploaded.
+videokit:
+  enabled: false
+  jobs_dir: ""                             # empty means <data folder>/producer/jobs
+  chromium: ""                             # a headless Chromium for rendering; empty: the newest Playwright installed (never your own browser)
+  nice: 10                                 # renders and encodes run at this low priority (and idle disk priority)
+  fps: 30
+  # Where the asset finder looks, in this order. pexels and pixabay only work with PEXELS_API_KEY or PIXABAY_API_KEY in Settings > Keys.
+  sources: [library, own, openverse, wikimedia, pexels, pixabay]
+  # Licences a found picture or clip may carry (short codes). ND and NC are left out: covers crop, and channels may earn money.
+  licences_ok: [own, cc0, pdm, by, by-sa, pexels, pixabay]
+  min_width: 1280                          # found pictures narrower than this are left out (B-roll fills a 1920 frame)
+  photo_max_px: 2560                       # the job's working copy of a photo; the saved source copy stays whole
+  max_download_mb: 60
+  # Your own photos the finder may use: only the files named here, under alone (you alone in the picture) or nobody (no person).
+  # A folder is never taken at large. Example:
+  #   - {folder: "photos/picked", owner: "me", alone: {"studio-portrait.jpg": "portrait studio"}, nobody: {"harbour-night.jpg": "harbour night"}}
+  own_photos: []
+  contrast_rounds: 3                       # how often a cover darkens the picture behind its text before it reports the contrast
+  brand_min_share: 0.15                    # brand.check: the share of an image near the brand colours it needs to pass
+  # The look of covers, motion graphics and closing slides. Colours are CSS; files may be given from brand.dir on.
+  brand:
+    name: ""
+    dir: ""
+    ground: ["#13243A", "#17304A", "#0E1C2E"]   # background, top to bottom
+    line: "#9ED9D3"                        # thin lines, small headings, progress
+    accent: "#0E7470"
+    text: "#FFFFFF"
+    muted: "#D8DEE5"
+    ink: "#081E25"                         # text on a light tag
+    head_font: ""                          # a font file for titles (TTF or OTF); empty uses head_family as installed
+    head_family: "Public Sans"
+    body_family: "Public Sans"
+    urdu_family: "Noto Nastaliq Urdu"
+    logo: ""                               # a logo for dark ground (PNG with transparency)
+    portrait: ""                           # your portrait for covers (a cut-out PNG), used when a design asks for "portrait"
+    links: []                              # closing slide: [[platform, handle], ...]
+  music:
+    library: ""                            # a JSON list of cleared tracks: {folder, tracks: {id: {file, title, credit, moods, comic}}}
+    cache_dir: ""                          # tracks are copied here once before use; empty means <data folder>/producer/music
+  build:
+    words_per_minute: 150                  # timing of a cut when there is no recorded voice
+    closing_seconds: 3.5
+    room_after_last_word: 1.0              # seconds of quiet before the closing slide (whole thoughts, whole words)
+    loudness: -14                          # LUFS of the finished film
+  # Where the chief looks for a lesson or a video by its name or number (video.find), inside the content folder.
+  find_globs: ["**/videos/*/script.md", "**/youtube/posts/*.md"]

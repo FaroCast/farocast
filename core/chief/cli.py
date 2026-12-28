@@ -137,7 +137,9 @@ def show(r: Dict[str, Any]) -> None:
 # Where the code of a tool lives, by its name's start, so a review points at the file to fix.
 CODE = {"team.": "core/team/ (orchestrator.py, qa.py, specialists.py) and its card in team/cards/",
         "queue.": "core/workqueue/", "web.": "core/chief/tools.py (web_search)",
-        "library.": "core/chief/tools.py and core/materials/", "workspace.": "core/chief/tools.py (workspace_find)"}
+        "library.": "core/chief/tools.py and core/materials/", "workspace.": "core/chief/tools.py (workspace_find)",
+        "video.": "core/videokit/chief_tools.py and the videokit module it calls", "audio.": "core/videokit/finish.py",
+        "brand.": "core/videokit/finish.py"}
 
 
 def _code_of(tool: str) -> str:

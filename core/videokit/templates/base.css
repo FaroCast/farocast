@@ -1,0 +1,26 @@
+/* Shared look of every design. The values come from videokit.brand in the settings (see design.py). */
+${fontface}
+:root {
+  --g1: ${ground1}; --g2: ${ground2}; --g3: ${ground3};
+  --line: ${line}; --accent: ${accent}; --text: ${text}; --muted: ${muted}; --ink: ${ink};
+  --scrim: ${scrim};
+  --head: ${head_family}, "Antonio", "Oswald", "Bebas Neue", "Arial Narrow", sans-serif;
+  --body: ${body_family}, "Montserrat", "Public Sans", "DejaVu Sans", sans-serif;
+  --urdu: ${urdu_family}, "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: ${w}px; height: ${h}px; overflow: hidden; }
+body { background: linear-gradient(180deg, var(--g1) 0%, var(--g2) 55%, var(--g3) 100%); color: var(--text); font-family: var(--body);
+       position: relative; -webkit-font-smoothing: antialiased; }
+.grain { position: absolute; inset: 0; opacity: .07; pointer-events: none;
+         background-image: radial-gradient(rgba(255,255,255,.6) 1px, transparent 1px); background-size: 3px 3px; }
+.pic { position: absolute; background-size: cover; background-repeat: no-repeat; }
+.scrim { position: absolute; inset: 0; pointer-events: none; }
+.head { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.04; color: var(--text); }
+.kicker { font-family: var(--body); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--line); }
+.line { font-family: var(--body); font-weight: 500; color: var(--muted); line-height: 1.3; }
+.rule { position: absolute; background: var(--line); }
+.logo { position: absolute; object-fit: contain; }
+.fit { overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.fit > .t { display: block; }
+.urdu { font-family: var(--urdu); direction: rtl; text-align: right; line-height: 1.9; color: var(--text); }
