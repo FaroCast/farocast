@@ -108,6 +108,7 @@ folder holds no personal data, so `git pull` and `./install.sh` update it safely
 | **Images** | Openly licensed image search (Openverse), uploads, and a carousel maker. |
 | **Narrated videos** (optional) | A script becomes a screen recording of a real terminal, editor and browser, with a voice of your choice ([docs/video.md](docs/video.md)). |
 | **Agent team** (optional) | Research, outlines, articles, posts and video scripts by a team of agents with signed identities, each result checked by a separate QA agent and left as a draft for you ([docs/agents.md](docs/agents.md)). |
+| **Chief agent** (optional) | One agent you talk to on Studio Home or with `farocast ask`. It plans, runs Farocast's own tools step by step, asks when unsure and never publishes; a work queue lists the posting work that is left ([docs/chief.md](docs/chief.md)). |
 | **Material library** (optional) | Clips, songs, photos, sources and notes you found once, with their files, credit lines and terms of use, and a search that forgives spelling ([docs/library.md](docs/library.md)). |
 | **Clip log** (optional) | Which clips may be posted, where each went up, and its numbers at the same ages ([docs/clips.md](docs/clips.md)). |
 | **Logs** | Every run, step by step, with screenshots for browser runs. `farocast activity -f` follows it in a terminal. |
