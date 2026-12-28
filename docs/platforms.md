@@ -54,6 +54,14 @@ about 60 days; after that the post stops with a clear message and you press Conn
 the scope for reading numbers and comments (`r_member_social`) for approved partners, so those still come through
 the browser mode or not at all. Settings live under `platforms.linkedin.api` in `config/defaults.yaml`.
 
+## API first, then the browser
+
+A text post set to the official API goes through the browser worker instead when the API refuses it before anything
+is posted: keys not set, a sign-in that expired, a permission (scope) missing. This needs the worker to have a post
+task for that platform and your browser consent for it (Settings > Platforms); the run shows the refused API step as
+skipped and the browser post after it. Videos never switch, and nor do other API errors, since those could come after
+the post was made. `api.browser_fallback: false` keeps the API's stop.
+
 ## LinkedIn page
 
 A LinkedIn company or showcase page that you admin is a platform of its own, `linkedin_page`, apart from your feed

@@ -239,6 +239,27 @@ def _video_roots(cfg, root: pathlib.Path) -> list:
     return [root] + [pathlib.Path(str(r)).expanduser() for r in extra]
 
 
+AUTH_REFUSALS = ("token_expired", "scope_missing", "not_connected")   # the API said no before anything was posted
+
+
+def _browser_instead(cfg, platform: str, extra: Dict[str, Any], exc: Exception) -> bool:
+    """API first, then the browser: when the API refuses the sign-in or a permission, nothing was posted, so a text
+    post goes through the browser worker instead, where it has a post task (api.browser_fallback). Videos never do (no
+    browser task uploads them), nor any other error, which could come after the post was made. The browser route still
+    needs your browser consent for the platform."""
+    from chief import doctor
+    from platform_api._http import NotConnected
+    if extra.get("video") or not (cfg.get("api") or {}).get("browser_fallback", True):
+        return False
+    code = "not_connected" if isinstance(exc, NotConnected) else doctor.classify(str(exc))
+    if code not in AUTH_REFUSALS:
+        return False
+    try:
+        return f"{platform}.post" in worker_tasks(cfg)
+    except Exception:  # noqa: BLE001  (no worker: the API's own stop stands)
+        return False
+
+
 def execute(run_id) -> None:
     cfg = settings()
     Session = session_factory(cfg)
@@ -331,7 +352,9 @@ def execute(run_id) -> None:
                 s.commit()
             return
 
-        if method == "api":
+        def by_api() -> Optional[str]:
+            """method: api. Posts through the official API and records it. Returns "browser" when the API refused the
+            sign-in or a permission before anything was posted, so the browser route below takes the post instead."""
             from platform_api import get as api_adapter
             from platform_api._http import ApiError
             from platform_api._video import meta as video_meta, video_file
@@ -364,6 +387,9 @@ def execute(run_id) -> None:
                 rec.end("ok", "Posted: " + (r.get("url") or r.get("id") or "link not returned")
                         + (f" ({r['privacy']})" if r.get("privacy") else ""), r)
             except (ApiError, OSError) as exc:
+                if not rehearsal and _browser_instead(cfg, platform, extra, exc):
+                    rec.end("skipped", f"The API refused it before anything was posted ({str(exc)[:200]}). The browser route takes it instead.")
+                    return "browser"
                 return fail(str(exc))
             if video and platform == "youtube" and r.get("id"):
                 from agent import youtube_steps
@@ -379,6 +405,9 @@ def execute(run_id) -> None:
             if not r.get("url") and r.get("id"):
                 r = {**r, "url": f"{platform}:{r['id']}"}
             return record(r)
+
+        if method == "api" and by_api() != "browser":
+            return
 
         if not ((cfg.get("safety") or {}).get("browser_consent") or {}).get(platform):
             rec.begin("Browser")

@@ -7,6 +7,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **API first, then the browser** (`api.browser_fallback`, on). A text post whose API refuses the sign-in or a
+  permission before anything was posted goes through the browser worker, when it has that platform's post task and
+  you accepted browser automation for it. Videos and other API errors never switch. See docs/platforms.md.
+
 - **Video producer** (off unless `videokit.enabled`; docs/video-producer.md). Pictures and B-roll with a clear
   licence (the library, your listed photos, Openverse, Wikimedia Commons, Pexels and Pixabay with keys), each saved
   and credited; covers, thumbnails and post images from HTML templates with text fit and contrast checks; motion
