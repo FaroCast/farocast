@@ -716,6 +716,10 @@ secrets:
 # Video uploads through official APIs: folders besides the workspace that a post's video file may come from.
 api:
   video_roots: []
+  # A text post whose API refuses the sign-in or a permission (keys not set, token expired, scope missing) goes
+  # through the browser worker instead, when the worker has that platform's post task and you accepted browser
+  # automation for it. Nothing was posted by then. Videos and other errors never switch. false: the API's stop stands.
+  browser_fallback: true
 
 # The metrics agent: reads each live post's numbers from the page you see when logged in, and keeps a time series.
 metrics:
