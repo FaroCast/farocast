@@ -1068,9 +1068,6 @@ agents:
 # plans with the model of the job chief_plan in models.yaml and runs Farocast's own tools one step at a time. It never
 # publishes: a plan that names a draft or public tool ends with "needs you", and you approve in Studio. Its writing
 # tools are the agent team's, so they show only when agents.enabled is true too. Off until you turn it on.
-# The chief agent (Studio > Home, `farocast chief`, code in core/chief; docs/chief.md): one agent you talk to. It plans
-# with the strong model (job chief_plan in models.yaml), runs Farocast's own tools one step at a time, asks when it is
-# unsure and reports. It never publishes. Off until you turn it on.
 chief:
   enabled: false
   runs_dir: ""                             # where runs keep plan.json, steps/ and report.md; empty means <data folder>/chief/runs
