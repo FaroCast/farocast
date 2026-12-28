@@ -7,6 +7,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Comment labels, the typical post by month and a Publishing tab.** Insights > Audience labels each new comment
+  (positive, neutral or negative, whether it asks a question, what it is about) with the local model job
+  `comment_labels`, and lists the questions nobody has answered yet. Overview shows the median post of each platform
+  month by month. The Writer profile has a Publishing tab: where and how often you post, the topics with most posts,
+  and the posts readers answered most. Settings `insights.label_batch` and `insights.label_max`.
+
 - **API first, then the browser** (`api.browser_fallback`, on). A text post whose API refuses the sign-in or a
   permission before anything was posted goes through the browser worker, when it has that platform's post task and
   you accepted browser automation for it. Videos and other API errors never switch. See docs/platforms.md.
