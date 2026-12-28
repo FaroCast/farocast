@@ -756,6 +756,8 @@ metrics:
 
 insights:
   advice_posts: 60         # how many recent posts with numbers the model looks at
+  label_batch: 25          # comments labelled (sentiment, question, theme) in one model call
+  label_max: 200           # comments labelled at most per press of Label new comments
   # Statistics (core/studio_api/stats.py). A finding is shown as a finding only when the posts behind it reach these
   # counts and the test clears alpha; otherwise the page says the posts are too few or that nothing stands out.
   stats:

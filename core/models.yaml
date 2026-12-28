@@ -14,6 +14,7 @@ slots:
 jobs:
   longform_draft:   {slot: strong, fallback: [{slot: everyday}]}
   weekly_analysis:  {slot: strong, fallback: [{slot: everyday}]}
+  comment_labels:   {slot: everyday}
   profile_extract:  {slot: strong, fallback: [{slot: everyday}]}
   short_post:       {slot: everyday}
   lint_rewrite:     {slot: everyday}
