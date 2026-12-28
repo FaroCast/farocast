@@ -260,15 +260,24 @@ def insights_read(c: Ctx, a: InsightsArgs) -> ToolResult:
         return ToolResult(ok=True, result={"plan": got, "summary": "Latest posting plan: " + _cut(json.dumps(got, ensure_ascii=False), 500)})
     keep = ("platform", "title", "url", "published_at", "impressions", "reactions", "comments", "reposts", "read_at")
     rows = [{k: r.get(k) for k in keep} for r in I.posts_with_numbers() if not a.platform or r.get("platform") == a.platform][: a.limit]
-    lines = [f"{r['platform']} {str(r['published_at'] or '')[:10]} {_cut(r['title'], 60)}: {r['impressions'] or 0} impressions, {r['reactions'] or 0} reactions" for r in rows]
-    return ToolResult(ok=True, result={"posts": rows, "summary": f"{len(rows)} posts with numbers" + (": " + "; ".join(lines) if lines else ".")})
+    def num(v, unit):  # a platform that shows no number is not a zero
+        return f"{v} {unit}" if v is not None else f"no {unit} figure"
+    lines = [f"{r['platform']} {str(r['published_at'] or '')[:10]} {_cut(r['title'], 60)}: {num(r['impressions'], 'impressions')}, "
+             f"{num(r['reactions'], 'reactions')}" for r in rows]
+    per = {}
+    for r in rows:
+        per[r["platform"]] = per.get(r["platform"], 0) + 1
+    # the verdict comes from code, so a small model does not rank five posts across platforms
+    verdict = "; ".join(f"{pl} {n} posts, " + ("may be ranked within itself" if n >= 10 else "too early to rank") for pl, n in sorted(per.items()))
+    return ToolResult(ok=True, result={"posts": rows, "per_platform": per, "summary": f"{len(rows)} posts with numbers"
+                                       + (f". Per platform, never across platforms: {verdict}. Posts: " + "; ".join(lines) if lines else ".")})
 
 
 # ---------- read: clips ----------
 
 class ClipsArgs(_Args):
     q: str = ""
-    permission: str = ""
+    permission: Literal["", "yes", "open", "no", "held"] = ""  # a made-up value ("public") found nothing and read as "none may go out"
     not_on: str = ""
     limit: int = Field(20, ge=1, le=50)
 
@@ -611,7 +620,7 @@ def _tools() -> Dict[str, Tool]:
              WebArgs, web_search, label="Search the web", gives=("items", "files")),
         Tool("insights.read", "read the numbers of published posts, or the latest advice or posting plan", "read", InsightsArgs, insights_read,
              label="Read the numbers", gives=("posts",)),
-        Tool("clips.list", "list clips from the clip log, with permission and where they were posted", "read", ClipsArgs, clips_list,
+        Tool("clips.list", "list clips from the clip log, with permission (only yes may be posted; open: nobody decided yet) and where they were posted", "read", ClipsArgs, clips_list,
              label="List the clips", gives=("clips",)),
         Tool("workspace.find", "find a project (topic folder) and its main article, and post and outline files, by words in their path", "read",
              FindArgs, workspace_find, label="Find files", gives=("main_article", "paths", "projects")),
@@ -683,8 +692,9 @@ def _type(f) -> str:
     if "List" in s or "list" in s:
         inner = re.findall(r"'([^']+)'", s)
         return "list of " + ("|".join(inner) if inner else "text")
-    if "Literal" in s:
-        return "|".join(re.findall(r"'([^']+)'", s))
+    if "Literal" in s:  # from the values, not the text: an empty choice ('') made the quotes pair up wrongly
+        import typing
+        return "|".join(str(v) for v in typing.get_args(a) if v != "")
     return "text"
 
 

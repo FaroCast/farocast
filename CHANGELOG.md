@@ -7,6 +7,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Chief skills for clips and numbers.** `clip-posts` picks the clips that may go out this week (permission yes, one
+  per interview, nothing posted twice) and lists what you must check; `numbers-review` reviews each platform on its
+  own and says "too early to rank" below ten posts. `insights.read` now gives that verdict per platform itself and
+  shows a missing figure as missing, not 0. `clips.list` accepts only real permissions, tool choices are shown from
+  their values, and a question you already answered is refused.
+
 - **Comment labels, the typical post by month and a Publishing tab.** Insights > Audience labels each new comment
   (positive, neutral or negative, whether it asks a question, what it is about) with the local model job
   `comment_labels`, and lists the questions nobody has answered yet. Overview shows the median post of each platform

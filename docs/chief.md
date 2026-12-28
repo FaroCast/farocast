@@ -75,8 +75,9 @@ The CLI is made so that you, or a coding agent, can improve Farocast from real r
 ## Skills
 
 A skill is a short markdown procedure with front matter (`name`, `words`, `tools`). When a request uses a
-skill's words, the chief reads it before it plans (at most `chief.max_skills`). Farocast ships `social-posting` in
-core/chief/skills. Your own folder (`chief.skills_dir`) adds skills, and one of the same name replaces the shipped one.
+skill's words, the chief reads it before it plans (at most `chief.max_skills`). Farocast ships `social-posting`,
+`clip-posts` (which clips may go out this week) and `numbers-review` (a review per platform, never across platforms)
+and, for the video producer, `video-editing`, `audio-editing` and `branding`, all in core/chief/skills. Your own folder (`chief.skills_dir`) adds skills, and one of the same name replaces the shipped one.
 
 ## The work queue
 

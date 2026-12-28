@@ -353,6 +353,41 @@ def test_skills_load_by_the_words_of_the_request_and_the_writers_own_replace_shi
     P._skill_files.cache_clear()
 
 
+def test_every_shipped_skill_names_only_tools_the_chief_has_and_the_clip_and_numbers_skills_load():
+    from chief import tools as T
+    P._skill_files.cache_clear()
+    have = set(T._tools())
+    for k in P._skill_files(""):
+        assert set(k.get("tools") or []) <= have, k["name"]
+    assert P.skills_for("Which clips should go out this week?", {"chief": {}})[0]["name"] == "clip-posts"
+    assert P.skills_for("How did my posts perform this month?", {"chief": {}})[0]["name"] == "numbers-review"
+    with pytest.raises(Exception):   # a made-up permission found no clips and read as "none may go out"
+        T.ClipsArgs(permission="public")
+    assert "yes|open" in T.signature(T._tools()["clips.list"])
+
+
+def test_insights_read_judges_per_platform_and_keeps_empty_figures_empty(monkeypatch):
+    from chief import tools as T
+    from studio_api import insights as I
+    rows = [{"platform": "x", "title": f"p{i}", "url": "", "published_at": "2026-12-01", "impressions": 5, "reactions": None,
+             "comments": 0, "reposts": 0, "read_at": "x"} for i in range(10)] + [
+            {"platform": "substack", "title": "s", "url": "", "published_at": "2026-12-02", "impressions": None, "reactions": 1,
+             "comments": 0, "reposts": 0, "read_at": "x"}]
+    monkeypatch.setattr(I, "posts_with_numbers", lambda: rows)
+    got = T.insights_read(None, T.InsightsArgs(limit=30)).result["summary"]
+    assert "substack 1 posts, too early to rank" in got and "x 10 posts, may be ranked within itself" in got
+    assert "no impressions figure" in got and "no reactions figure" in got
+
+
+def test_a_question_already_answered_is_refused(ctx):
+    talk = [{"kind": "question", "text": "Which of the listed clips have their full videos already live?"},
+            {"kind": "answer", "text": "Not known, list it as a check"}]
+    with pytest.raises(P.PlanError, match="Not known, list it as a check") as e:
+        P.check({"ask": "Do you know which clips have their full videos already live?"}, ctx, talk=talk)
+    assert e.value.kind == "repeat"
+    assert P.check({"ask": "Should the posts be in Urdu as well?"}, ctx, talk=talk).kind == "ask"
+
+
 def test_one_bare_step_is_read_as_a_plan_of_one():
     from chief import tools as T
     ctx = T.Ctx(sf=None, cfg={"chief": {}}, root=None, folder=pathlib.Path("/tmp"), request="find my article on wind")
