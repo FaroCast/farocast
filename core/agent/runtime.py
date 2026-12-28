@@ -245,7 +245,8 @@ def chat_json(job: str, system: str, user: str, cfg=None, max_tokens: int = 1500
                 out = json.loads(m.group(0))
                 out["_model"] = name
                 return out
-            last = ValueError(f"{name} returned no JSON: {r.text[:200]!r}")
+            last = ValueError(f"{name} returned no JSON: {r.text[:200]!r}" if (r.text or "").strip() else
+                              f"{name} returned an empty answer (a thinking model may have used up the {max_tokens} answer tokens)")
         except Exception as exc:  # try the next model, then give up with the last error
             last = exc
     raise RuntimeError(f"model call failed for job {job}: {last or '; '.join(skipped) or 'no model configured'}")

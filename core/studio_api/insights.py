@@ -339,9 +339,11 @@ def audience_themes():
 
 
 LABELS_SYSTEM = """You label readers' comments under a writer's posts, one label per numbered comment. sentiment is
-positive, neutral or negative towards the post or the writer (a question or a correction asked politely is neutral);
-question is true when the comment asks something the writer could answer; theme is two to four plain words naming what
-the comment is about. Base each label on that comment only. JSON only:
+positive, neutral or negative towards the post or the writer, not towards the subject: agreeing, thanking or praising is
+positive even when the subject is grim, and a question or a correction asked politely is neutral; question is true when
+the comment asks something the writer could answer; theme is one to three plain words naming the general subject (praise,
+thanks, ai and jobs), the same words for comments on the same subject, and one of the themes already in use when it fits.
+Base each label on that comment only. JSON only:
 {"labels": [{"n": 1, "sentiment": "neutral", "question": false, "theme": "..."}]}"""
 SENTIMENTS = ("positive", "neutral", "negative")
 
@@ -388,8 +390,11 @@ def audience_labels():
     for i in range(0, len(todo), size):
         part = todo[i:i + size]
         try:
-            raw = chat_json("comment_labels", LABELS_SYSTEM, "\n".join(f"{k + 1}. {t[:600]}" for k, (_, t) in enumerate(part)), c,
-                            max_tokens=2000)
+            used = sorted({v.get("theme") for v in have.values() if v.get("theme")})[:40]
+            user = "\n".join(f"{k + 1}. {t[:600]}" for k, (_, t) in enumerate(part))
+            if used:  # so one subject keeps one theme across batches, and the counts on the Audience tab mean something
+                user += "\n\nThemes already in use: " + "; ".join(used)
+            raw = chat_json("comment_labels", LABELS_SYSTEM, user, c, max_tokens=4000)  # thinking models need room
         except RuntimeError as exc:
             failed.append(str(exc)[:200])
             break
@@ -423,11 +428,21 @@ def label_summary(cms: List[Any], labels: Dict[str, Dict[str, Any]], limit: int 
     return {"labelled": n, "sentiment": sen, "themes": [{"theme": t, "comments": k} for t, k in top], "open_questions": open_q[:limit]}
 
 
+def _last_months(per_month: Dict[str, int], n: int = 12) -> Dict[str, int]:
+    """Posts per month over the last n months up to the latest, a month without posts as 0, so the line keeps time."""
+    if not per_month:
+        return {}
+    y, m = map(int, max(per_month).split("-"))
+    keys = [f"{y + (m - 1 - k) // 12}-{(m - 1 - k) % 12 + 1:02d}" for k in range(n)][::-1]
+    return {k: per_month.get(k, 0) for k in keys if k >= min(per_month)}
+
+
 def writer_profile(rows: List[Dict[str, Any]], top: int = 5) -> Dict[str, Any]:
     """What the writer publishes, from the posts on record: where, how often, on which topics, and the best posts."""
     from studio_api import stats
     dates = sorted(dt.datetime.fromisoformat(r["published_at"]) for r in rows if r.get("published_at"))
-    gaps = [(b - a).total_seconds() / 86400 for a, b in zip(dates, dates[1:])]
+    days = sorted({d.date() for d in dates})  # one article on five platforms in a day is one publishing day, not four zero gaps
+    gaps = [(b - a).days for a, b in zip(days, days[1:])]
     per_platform: Dict[str, int] = {}
     per_month: Dict[str, int] = {}
     topics: Dict[str, Dict[str, Any]] = {}
@@ -457,7 +472,7 @@ def writer_profile(rows: List[Dict[str, Any]], top: int = 5) -> Dict[str, Any]:
             "last": dates[-1].date().isoformat() if dates else None,
             "median_days_between": round(stats.median(gaps), 1) if gaps else None,
             "per_platform": dict(sorted(per_platform.items(), key=lambda kv: -kv[1])),
-            "per_month": dict(sorted(per_month.items())[-12:]),
+            "per_month": _last_months(per_month),
             "topics": sorted(topics.values(), key=lambda t: -t["posts"])[:8],
             "months": [m for m in months if m["month"] in keep],
             "best": [{"title": r["title"], "platform": r["platform"], "url": r["url"], "published_at": r["published_at"],

@@ -69,8 +69,11 @@ def test_label_comments_once_with_the_local_job(monkeypatch):
         s.commit()
     calls = []
 
+    users = []
+
     def model(job, system, user, cfg, **k):
         calls.append(job)
+        users.append(user)
         n = user.count("\n") + 1
         return {"labels": [{"n": i + 1, "sentiment": "neutral", "question": "?" in line, "theme": "data"}
                            for i, line in enumerate(user.split("\n")[:n])]}
@@ -79,6 +82,12 @@ def test_label_comments_once_with_the_local_job(monkeypatch):
     r = c.post("/api/insights/audience/labels").json()
     assert r["labelled"] >= 2 and r["left"] == 0 and calls and set(calls) == {"comment_labels"}
     assert c.post("/api/insights/audience/labels").json()["labelled"] == 0   # labelled once
+    with A.db() as s:
+        s.add(L.Comment(publication_id=p.id, platform="linkedin", external_id=uuid.uuid4().hex, author_name="R", text="Late one",
+                        status="new", first_seen_at=dt.datetime.now(dt.timezone.utc)))
+        s.commit()
+    assert c.post("/api/insights/audience/labels").json()["labelled"] == 1
+    assert users[-1].endswith("Themes already in use: data") and "Themes already" not in users[0]   # one subject, one theme
     lab = c.get("/api/insights/audience").json()["labels"]
     assert lab["labelled"] >= 2 and any(q["text"] == "Where is the data from?" for q in lab["open_questions"])
 
@@ -96,3 +105,7 @@ def test_writer_profile_from_the_posts_on_record():
     assert [b["title"] for b in w["best"]] == ["B", "A"]           # a post with no numbers is not ranked
     assert w["months"] == [{"month": "2026-11", "platform": "linkedin", "posts": 2, "engaged": 29.0, "impressions": 600.0}]
     assert I.writer_profile([])["posts"] == 0
+    assert I._last_months({"2025-11": 2, "2026-02": 1}) == {"2025-11": 2, "2025-12": 0, "2026-01": 0, "2026-02": 1}
+    assert len(I._last_months({"2020-01": 1, "2026-12": 3})) == 12
+    same_day = [dict(r, published_at="2026-11-01T18:00:00+00:00") for r in rows[:1]]
+    assert I.writer_profile(rows + same_day)["median_days_between"] == 17.0   # same-day posts are one publishing day

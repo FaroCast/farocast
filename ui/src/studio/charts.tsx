@@ -125,7 +125,7 @@ export function WeeklyLine({ weeks, label, height = 150, xLabel = fmtWeek }:
       <div className="mb-2 flex justify-end"><TableToggle show={table} set={setTable} /></div>
       {table ? (
         <table className="w-full text-xs tabular-nums">
-          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">Week of</th><th className="font-medium">{label}</th></tr></thead>
+          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">{xLabel === fmtWeek ? "Week of" : "Period"}</th><th className="font-medium">{label}</th></tr></thead>
           <tbody>{weeks.map((w) => <tr key={w.week} className="border-t border-line"><td className="py-1">{xLabel(w.week)}</td><td>{w.value.toLocaleString()}</td></tr>)}</tbody>
         </table>
       ) : (
@@ -145,8 +145,10 @@ export function WeeklyLine({ weeks, label, height = 150, xLabel = fmtWeek }:
             ))}
             <path d={`${d} L${x(weeks.length - 1)},${8 + plotH} L${x(0)},${8 + plotH} Z`} fill="#0E7470" opacity={0.08} />
             <path d={d} fill="none" stroke="#0E7470" strokeWidth={2} strokeLinejoin="round" />
-            {weeks.map((w, i) => (i % Math.ceil(weeks.length / 6) === 0 || i === weeks.length - 1) &&
-              <text key={w.week} x={x(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#5B6B7F">{xLabel(w.week)}</text>)}
+            {weeks.map((w, i) => { // the last label ends at the edge instead of being cut off, and a tick just before it gives way
+              const every = Math.ceil(weeks.length / 6), last = i === weeks.length - 1;
+              return (last || (i % every === 0 && weeks.length - 1 - i >= every)) &&
+                <text key={w.week} x={x(i)} y={H - 6} textAnchor={last && i ? "end" : "middle"} fontSize="10" fill="#5B6B7F">{xLabel(w.week)}</text>; })}
             {hover !== null && <>
               <line x1={x(hover)} x2={x(hover)} y1={8} y2={8 + plotH} stroke="#5B6B7F" strokeWidth={1} strokeDasharray="3 3" />
               <circle cx={x(hover)} cy={y(weeks[hover].value)} r={4.5} fill="#0E7470" stroke="#fff" strokeWidth={2} />

@@ -15,12 +15,12 @@ export default function WriteTabs() {
   return (
     <div className="mb-6">
       <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-ink">Write</h1>
-      <div role="tablist" aria-label="How to write" className="mt-3 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="How to write" className="mt-3 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible">
         {TABS.map((t) => {
           const on = path?.startsWith(t.href);
           return (
             <Link key={t.href} role="tab" aria-selected={on} href={topic ? `${t.href}?topic=${topic}` : t.href}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm ${on ? "border-sea font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${on ? "border-sea font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
               {t.label}
             </Link>
           );

@@ -254,6 +254,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Comment labels on a real model.** One subject keeps one theme across batches (the themes already in use go to the
+  model), sentiment is towards the post rather than its subject, and the job has 4000 answer tokens, since a thinking
+  model used up 2000 on 17 comments and answered nothing. An empty model answer now says so instead of "no JSON: ''".
+- **Writer profile.** How often you publish counts publishing days, so one article on five platforms in a day is not
+  four zero gaps; posts per month show months without posts as 0.
+- **Studio on a phone.** Page tab strips scroll sideways instead of widening the page, the chief's header wraps, and
+  the last label of a line chart is no longer cut off.
+
 - **Agent team: research keeps to the topic, and outline jobs leave files.** A search result in which too few of the
   idea's words stand (`agents.research_min_share`) is left out before a model reads it, and an outline job now writes
   `research.md` and `outline.md` in its folder. A repair job (`revise`, used by the chief agent) has QA check a text
