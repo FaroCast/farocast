@@ -6,3 +6,5 @@
 a8a65ae70e48edaf804c705cebb6df47c2e8d03c:shared/agent_card/did_key.py:generic-api-key:73
 # The first version of this file quoted that annotation in a comment.
 5e454ac08b7c6ad905ec0e1c933bfc34a3d8a87d:.gitleaksignore:generic-api-key:4
+# forms_task.test.mjs line 131 is a made-up GitHub token pattern the form filler must refuse to type, not a real token.
+4b298de98b407f24bea02b4155fda3753d5a4dab:core/worker/tests/forms_task.test.mjs:github-pat:131
