@@ -8,31 +8,56 @@ import { Icon, IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { NotificationBell, LiveBadge, UpdateButton } from "./TopBar";
 
-// Named for what you do there. Approvals live in the bell and on Home; writing rules live in Settings.
-// Items with a `feature` show only when that optional part is on (settings `<section>.enabled`, read from /api/health).
-const NAV: { group: string | null; items: { href: string; label: string; icon: IconName; also?: string[]; feature?: string }[] }[] = [
-  { group: null, items: [{ href: "/studio", label: "Home", icon: "home" }] },
+// The sidebar follows the order of the work (DESIGN.md, "Information architecture"): every entry is a place, never a
+// platform. Pages that belong together are tabs of one entry, shown as a strip under the top bar. Approvals also live in
+// the bell and on Home; platform sign-ins and writing rules live in Settings.
+// An entry or tab with a `feature` shows only when that optional part is on (settings `<section>.enabled`, read from
+// /api/health). An entry whose tabs are all off is hidden, and it opens on its first tab that is on.
+type Tab = { href: string; label: string; feature?: string };
+type Entry = { href: string; label: string; icon: IconName; also?: string[]; tabs?: Tab[]; feature?: string };
+const NAV: { group: string | null; items: Entry[] }[] = [
+  { group: null, items: [
+    { href: "/studio", label: "Home", icon: "home" },
+    { href: "/studio/agents", label: "Agents", icon: "agents", feature: "agents" }] },
   { group: "Create", items: [
-    { href: "/studio/brainstorm", label: "Brainstorm", icon: "brainstorm" },
-    { href: "/studio/agents", label: "Agents", icon: "agents", feature: "agents" },
-    { href: "/studio/projects", label: "Projects", icon: "projects" },
-    { href: "/studio/explorer", label: "Project explorer", icon: "explorer" },
+    { href: "/studio/brainstorm", label: "Ideas", icon: "brainstorm" },
     { href: "/studio/write", label: "Write", icon: "write", also: ["/studio/compose"] },
-    { href: "/studio/library", label: "Library", icon: "library", feature: "library" },
-    { href: "/studio/images", label: "Images", icon: "images", also: ["/studio/media"] },
-    { href: "/studio/videos", label: "Videos", icon: "video", feature: "videos" },
-    { href: "/studio/profile", label: "Writer profile", icon: "profile" }] },
+    { href: "/studio/videos", label: "Video", icon: "video",
+      tabs: [{ href: "/studio/videos", label: "Videos", feature: "videos" }, { href: "/studio/clips", label: "Clips", feature: "clips" }] },
+    { href: "/studio/images", label: "Images", icon: "images", also: ["/studio/media"] }] },
   { group: "Publish", items: [
-    { href: "/studio/calendar", label: "Calendar", icon: "calendar", also: ["/studio/approvals"] },
-    { href: "/studio/clips", label: "Clips", icon: "clips", feature: "clips" }] },
+    { href: "/studio/calendar", label: "Calendar", icon: "calendar",
+      tabs: [{ href: "/studio/calendar", label: "Calendar" }, { href: "/studio/approvals", label: "Approvals" }] }] },
   { group: "Audience", items: [
     { href: "/studio/comments", label: "Comments", icon: "comments" },
     { href: "/studio/insights", label: "Insights", icon: "insights" },
     { href: "/studio/guests", label: "Guests", icon: "guests" }] },
-  { group: "Studio", items: [
-    { href: "/studio/logs", label: "Logs", icon: "logs", also: ["/studio/runs"] },
-    { href: "/studio/settings", label: "Settings", icon: "settings" }] },
+  { group: "Workspace", items: [
+    { href: "/studio/projects", label: "Projects", icon: "projects",
+      tabs: [{ href: "/studio/projects", label: "Projects" }, { href: "/studio/explorer", label: "Files" }] },
+    { href: "/studio/library", label: "Library", icon: "library", feature: "library" },
+    { href: "/studio/profile", label: "Profile", icon: "profile" }] },
 ];
+// Pinned at the bottom of the sidebar.
+const SYSTEM: Entry[] = [
+  { href: "/studio/logs", label: "Logs", icon: "logs", also: ["/studio/runs"] },
+  { href: "/studio/settings", label: "Settings", icon: "settings" },
+];
+
+// The entry as it shows with the optional parts that are on, or null when it is off.
+function shown(n: Entry, features: Record<string, boolean> | undefined): Entry | null {
+  const on = (f?: string) => !f || !!features?.[f];
+  if (!on(n.feature)) return null;
+  if (!n.tabs) return n;
+  const tabs = n.tabs.filter((t) => on(t.feature));
+  return tabs.length ? { ...n, href: tabs[0].href, tabs } : null;
+}
+
+function isActive(n: Entry, path: string | null): boolean {
+  if (n.href === "/studio") return path === "/studio";
+  const places = [n.href, ...(n.also || []), ...(n.tabs || []).map((t) => t.href)];
+  return places.some((a) => !!path?.startsWith(a));
+}
 
 function SystemStatus({ h, down }: { h: Health | null; down: string | null }) {
   const [open, setOpen] = useState(false);
@@ -95,30 +120,46 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   // The project explorer is an editor: it fills the window and scrolls inside its own panes.
   const full = !!path?.startsWith("/studio/explorer");
 
+  const row = (n: Entry) => {
+    const active = isActive(n, path);
+    return (
+      <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
+        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea ${
+          active ? "bg-sea-tint font-semibold text-sea-dark" : "text-ink-soft hover:bg-ink/[0.05] hover:text-ink"}`}>
+        <Icon name={n.icon} size={18} className={active ? "text-sea" : "text-ink-muted"} />
+        <span className="flex-1">{n.label}</span>
+        {n.label === "Comments" && newComments > 0 && (
+          <span className="rounded-full bg-sea px-1.5 text-[11px] font-semibold tabular-nums text-white" aria-label={`${newComments} new comments`}>{newComments}</span>
+        )}
+      </Link>
+    );
+  };
+  const visible = (items: Entry[]) => items.map((n) => shown(n, h?.features)).filter((n): n is Entry => !!n);
+  const groups = NAV.map((g) => ({ group: g.group, items: visible(g.items) })).filter((g) => g.items.length);
+  const system = visible(SYSTEM);
   const nav = (
-    <nav className="mt-5 flex flex-col gap-5" aria-label="Studio">
-      {NAV.map((g) => (
-        <div key={g.group || "home"}>
+    <nav className="mt-5 flex flex-1 flex-col gap-5" aria-label="Studio">
+      {groups.map((g) => (
+        <div key={g.group || "top"}>
           {g.group && <p className="mb-1.5 px-2.5 text-xs font-medium text-ink-muted">{g.group}</p>}
-          <div className="flex flex-col gap-0.5">
-            {g.items.filter((n) => !n.feature || h?.features?.[n.feature]).map((n) => {
-              const active = n.href === "/studio" ? path === "/studio"
-                : path?.startsWith(n.href) || (n.also || []).some((a) => path?.startsWith(a));
-              return (
-                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea ${
-                    active ? "bg-sea-tint font-semibold text-sea-dark" : "text-ink-soft hover:bg-ink/[0.05] hover:text-ink"}`}>
-                  <Icon name={n.icon} size={18} className={active ? "text-sea" : "text-ink-muted"} />
-                  <span className="flex-1">{n.label}</span>
-                  {n.label === "Comments" && newComments > 0 && (
-                    <span className="rounded-full bg-[#0A66C2] px-1.5 text-[11px] font-semibold tabular-nums text-white" aria-label={`${newComments} new comments`}>{newComments}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+          <div className="flex flex-col gap-0.5">{g.items.map(row)}</div>
         </div>
       ))}
+      <div className="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">{system.map(row)}</div>
+    </nav>
+  );
+  // A strip of tabs under the top bar when the open entry holds more than one page.
+  const section = [...groups.flatMap((g) => g.items), ...system].find((n) => n.tabs && isActive(n, path));
+  const tabs = section?.tabs && section.tabs.length > 1 && (
+    <nav aria-label={section.label} className="flex shrink-0 gap-5 overflow-x-auto border-b border-line bg-white px-4 md:px-8 xl:px-10">
+      {section.tabs.map((t) => {
+        const on = !!path?.startsWith(t.href);
+        return (
+          <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
+            className={`-mb-px whitespace-nowrap border-b-2 py-2.5 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea ${
+              on ? "border-sea font-semibold text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>{t.label}</Link>
+        );
+      })}
     </nav>
   );
   const brand = (
@@ -162,6 +203,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <SystemStatus h={h} down={down} />
           </div>
         </header>
+        {tabs}
         {down && <div role="alert" className="border-b border-signal-fail/30 bg-signal-fail/5 px-6 py-2 text-sm text-signal-fail">{down}</div>}
         <main id="studio-main" className={full ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[1360px] flex-1 px-4 py-7 md:px-8 xl:px-10"}>{children}</main>
       </div>

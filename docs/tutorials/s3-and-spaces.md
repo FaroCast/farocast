@@ -29,7 +29,7 @@ Keep the keys limited to this one bucket.
 3. Press **Check connection**. It lists a few of the bucket's files. Nothing is written.
 4. Press **Pull content and images**. Files go to the local copy (`cache_dir`); files you changed locally are kept.
 5. Press **Work on the pulled copy** to make that copy the workspace.
-6. In the Project explorer each file then has **Save locally** and **Update live**. Update live shows the change and
+6. In Projects > Files each file then has **Save locally** and **Update live**. Update live shows the change and
    asks before it writes.
 
 ## Common errors

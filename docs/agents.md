@@ -32,7 +32,7 @@ job stops and says why. You can stop a job and go on with it later. Job files ar
 it is read.
 
 **Research** asks the material library first (docs/library.md), then the free scholarly and reference services of
-Brainstorm (OpenAlex, arXiv, Wikipedia, Hacker News). Each finding must point to a numbered source, and only a paper,
+Ideas (OpenAlex, arXiv, Wikipedia, Hacker News). Each finding must point to a numbered source, and only a paper,
 a preprint or a library item a person has checked may carry a finding; Wikipedia and Hacker News show context, never
 proof. With `library.enough_sources` set, the web is left out when the library holds that many checked sources.
 

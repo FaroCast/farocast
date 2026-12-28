@@ -185,7 +185,7 @@ function SavedNotice({ result, dests, onClose }: {
           <li key={s.path} className="flex flex-wrap items-baseline gap-x-3">
             <code className="break-all font-mono text-[12px]">{s.path}</code>
             {s.where === "workspace"
-              ? <Link href={filesLink(s.path)} className="text-[13px] text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Open in Project explorer</Link>
+              ? <Link href={filesLink(s.path)} className="text-[13px] text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Open in Files</Link>
               : <span className="text-[12px] text-ink-muted">in the unfiled collection</span>}
           </li>
         ))}

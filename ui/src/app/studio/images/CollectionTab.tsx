@@ -220,7 +220,7 @@ function Viewer({ item, pos, count, go, close, onFile }: {
               <h3 className="font-semibold text-ink">Saved at</h3>
               <code className="mt-1 block break-all rounded bg-paper px-2 py-1 font-mono text-[12px] text-ink">{item.path}</code>
               {item.where === "workspace" ? (
-                <Link href={filesLink(item.path)} className="mt-2 inline-block text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Open in Project explorer</Link>
+                <Link href={filesLink(item.path)} className="mt-2 inline-block text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Open in Files</Link>
               ) : (
                 <div className="mt-2 grid gap-2">
                   <p className="text-ink-muted">In the unfiled collection, outside your projects.</p>

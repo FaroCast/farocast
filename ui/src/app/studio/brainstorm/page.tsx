@@ -115,7 +115,7 @@ export default function Brainstorm() {
 
   return (
     <>
-      <PageHeader title="Brainstorm" lead="Start from an idea. Studio searches papers, preprints, background and what people discuss, saves every source, and proposes an outline. When you agree, it creates the project and starts the draft.">
+      <PageHeader title="Ideas" lead="Start from an idea. Studio searches papers, preprints, background and what people discuss, saves every source, and proposes an outline. When you agree, it creates the project and starts the draft.">
         <div className="flex rounded-full border border-line bg-white p-0.5" role="tablist">
           {([["research", "Research an idea"], ["talk", "Talk it through"]] as const).map(([v, l]) => (
             <button key={v} role="tab" aria-selected={mode === v} onClick={() => setMode(v)}
