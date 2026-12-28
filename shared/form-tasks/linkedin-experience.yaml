@@ -1,0 +1,12 @@
+# Template: one experience entry on a LinkedIn profile. Placeholders only; Studio asks for each. The address is
+# LinkedIn's "add position" form; check it once, LinkedIn moves it now and then. Write the entry in the voice of the
+# entries around it. The final "Save" stays for you.
+name: LinkedIn experience entry
+task: forms.fill
+note: Opens the add-position form of the profile named in linkedin_handle. Dates are left for you to pick.
+url: "https://www.linkedin.com/in/{{linkedin_handle}}/edit/forms/position/new/"
+fields:
+  - {label: "Title", value: "{{job_title}}"}
+  - {label: "Company or organization", value: "{{company}}"}
+  - {label: "Location", value: "{{location}}"}
+  - {label: "Description", value: "{{description}}"}

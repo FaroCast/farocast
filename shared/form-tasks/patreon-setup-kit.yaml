@@ -1,0 +1,11 @@
+# Template only: the page of Patreon's setup kit. It never runs as it is (template_only), and nothing opens
+# patreon.com until you copy it into your own form-tasks folder, check the labels and remove template_only.
+name: Patreon setup kit page
+task: forms.fill
+template_only: true
+note: Template only. Copy it to your form-tasks folder and remove template_only when you want to use it.
+url: "https://www.patreon.com/{{patreon_setup_path}}"
+fields:
+  - {label: "Page name", value: "{{page_name}}"}
+  - {label: "What are you creating?", value: "{{creating}}"}
+  - {label: "About", value: "{{about}}"}

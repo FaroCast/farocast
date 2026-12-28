@@ -41,7 +41,8 @@ const NAV: { group: string | null; items: Entry[] }[] = [
 // Pinned at the bottom of the sidebar.
 const SYSTEM: Entry[] = [
   { href: "/studio/logs", label: "Logs", icon: "logs", also: ["/studio/runs"] },
-  { href: "/studio/settings", label: "Settings", icon: "settings" },
+  { href: "/studio/settings", label: "Settings", icon: "settings",
+    tabs: [{ href: "/studio/settings", label: "General" }, { href: "/studio/forms", label: "Forms", feature: "forms" }] },
 ];
 
 // The entry as it shows with the optional parts that are on, or null when it is off.

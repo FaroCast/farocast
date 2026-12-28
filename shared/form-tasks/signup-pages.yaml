@@ -1,0 +1,11 @@
+# Template: open sign-up or key pages and fill only what is public (name, the public inbox, the website). Passwords,
+# codes and keys are never typed; each page stays open and the report says which ones wait on you.
+name: Sign-up pages
+task: forms.open_pages
+note: One page per line in pages. Values for name, public_email and website come from Settings (forms.values) or this form.
+pages:
+  - url: "{{signup_url}}"
+    fields:
+      - {label: "Name", value: "{{name}}"}
+      - {label: "Email", value: "{{public_email}}"}
+      - {label: "Website", value: "{{website}}"}
