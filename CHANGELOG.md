@@ -29,6 +29,16 @@ the project uses [Semantic Versioning](https://semver.org/).
   and open lines of your to-do files (`work_queue.todo_files`). Each item says who can do it. Claims hold for a while,
   so two agents never take the same item, and the chief can read, claim and finish items inside a run.
 
+- **Machine profile light** (`machine_profile: light`, for a computer with 8 GB or less). The values under
+  `machine_profiles.light` replace the defaults they name and a value of your own still wins: the browser
+  connection stops after 3 idle minutes, model servers on this computer are skipped (`llm.this_machine: false`, the
+  job's fallback answers), agent jobs and video renders run one at a time (`jobs.one_at_a_time`), thumbnails are
+  smaller.
+
+- **Browser connection rests when idle.** The worker stops its Playwright MCP child after
+  `browser.idle_stop_minutes` (default 10) with no task and starts it again on the next one, in the same tab group
+  and with the same extension token, so no connect tab appears. Health checks never keep it alive.
+
 - **Form tasks** (off unless `forms.enabled`). Settings > Forms lists form tasks (templates in shared/form-tasks, your
   own in `forms.tasks_dir`) and runs one in the browser worker (`forms.fill`, `forms.open_pages`). Each form opens in
   a tab of its own in the Farocast tab group, is filled field by field and stays open with a screenshot as proof; the
@@ -175,6 +185,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   manual platform now carries its `manual_note`. See docs/platforms.md, "LinkedIn page".
 
 ### Changed
+
+- Settings files are parsed once (with libyaml when installed) and again only when they change, and the model
+  vendor SDKs are imported when a provider is first built, so the Studio API starts faster and most requests answer
+  in tens of milliseconds.
+- The live-activity pill, the Logs page and the notification bell stop polling while the Studio tab is hidden.
+- Every Studio colour is a named token (DESIGN.md, "Colors"); the Home button reads "New idea".
 
 - **The Studio menu follows the order of the work.** Groups are now Create (Ideas, Write, Video, Images), Publish
   (Calendar), Audience (Comments, Insights, Guests) and Workspace (Projects, Library, Profile), with Home and Agents on

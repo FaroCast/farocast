@@ -21,7 +21,7 @@ const HOW: Record<string, string> = { spelling: "Spelt differently", part: "Insi
 const FILES: Record<string, string> = { here: "File is here", away: "Drive not plugged in", gone: "File is missing", none: "No file" };
 const STATE: Record<string, string> = { seen: "here", missing: "missing", not_reachable: "drive not plugged in" };
 const TONE: Record<string, string> = { own: "bg-signal-live/10 text-signal-live", free: "bg-signal-live/10 text-signal-live", credit: "bg-signal-live/10 text-signal-live", granted: "bg-signal-live/10 text-signal-live",
-  excerpt: "bg-signal-wait/15 text-[#8a5d00]", held: "bg-signal-wait/15 text-[#8a5d00]", no: "bg-signal-fail/10 text-signal-fail", unknown: "bg-line/60 text-ink-soft" };
+  excerpt: "bg-signal-wait/15 text-signal-wait-ink", held: "bg-signal-wait/15 text-signal-wait-ink", no: "bg-signal-fail/10 text-signal-fail", unknown: "bg-line/60 text-ink-soft" };
 const list = (t: string) => t.split("|").map((x) => x.trim()).filter(Boolean);
 
 function Permission({ p, names }: { p: string; names: Record<string, string> }) {

@@ -230,8 +230,8 @@ export default function Brainstorm() {
                     ))}
                   </ol>
                   {s.error && <div className="mt-3"><Notice kind="error">{s.error}</Notice></div>}
-                  {!!s.material_errors?.length && <p className="mt-2 text-xs text-[#8a5d00]">Could not read: {s.material_errors.join("; ")}</p>}
-                  {!!s.search_errors?.length && <p className="mt-2 text-xs text-[#8a5d00]">Some searches failed: {s.search_errors.join("; ")}</p>}
+                  {!!s.material_errors?.length && <p className="mt-2 text-xs text-signal-wait-ink">Could not read: {s.material_errors.join("; ")}</p>}
+                  {!!s.search_errors?.length && <p className="mt-2 text-xs text-signal-wait-ink">Some searches failed: {s.search_errors.join("; ")}</p>}
                 </section>
                 {s.summary && (
                   <section className="rounded-xl border border-line bg-white p-5">

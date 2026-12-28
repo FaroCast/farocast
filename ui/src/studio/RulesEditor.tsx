@@ -94,8 +94,8 @@ export default function RulesEditor() {
     <>
       {error && <Notice kind="error">{error}</Notice>}
       {leaving && (
-        <div role="alertdialog" aria-label="Unsaved changes" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-signal-wait/50 bg-[#FFF8E8] px-3 py-2 text-sm">
-          <span className="text-[#8a5d00]">{sel} has unsaved changes.</span>
+        <div role="alertdialog" aria-label="Unsaved changes" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-signal-wait/50 bg-signal-wait-tint px-3 py-2 text-sm">
+          <span className="text-signal-wait-ink">{sel} has unsaved changes.</span>
           <Button onClick={async () => { const to = leaving; setLeaving(null); if (await save()) setSel(to); }}>Save and open {leaving}</Button>
           <Button variant="quiet" onClick={() => { const to = leaving; setLeaving(null); setSel(to); }}>Discard them</Button>
           <Button variant="quiet" onClick={() => setLeaving(null)}>Stay here</Button>

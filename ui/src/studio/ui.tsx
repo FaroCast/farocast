@@ -15,7 +15,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   published: { label: "Live", cls: "bg-signal-live/10 text-signal-live" },
   posted: { label: "Live", cls: "bg-signal-live/10 text-signal-live" },
   shared: { label: "Shared", cls: "bg-signal-live/10 text-signal-live" },
-  planned: { label: "Needs approval", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  planned: { label: "Needs approval", cls: "bg-signal-wait/15 text-signal-wait-ink" },
   queued: { label: "Approved", cls: "bg-sea-tint text-sea-dark" },
   working: { label: "Working", cls: "bg-sea text-white" },
   scheduled: { label: "Scheduled", cls: "bg-sea-tint text-sea-dark" },
@@ -24,20 +24,20 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "Cancelled", cls: "bg-line/60 text-ink-muted" },
   draft: { label: "Draft", cls: "bg-line/60 text-ink-soft" },
   idea: { label: "Idea", cls: "bg-line/60 text-ink-soft" },
-  research: { label: "Research", cls: "bg-[#efe9fb] text-[#5b3fa0]" },
+  research: { label: "Research", cls: "bg-signal-research-tint text-signal-research-ink" },
   outline: { label: "Outline", cls: "bg-line/60 text-ink-soft" },
   waiting: { label: "Waiting", cls: "bg-line/60 text-ink-soft" },
   running: { label: "Working", cls: "bg-sea text-white" },
   ok: { label: "Done", cls: "bg-signal-live/10 text-signal-live" },
-  needs_you: { label: "Ready for you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
-  paused: { label: "Waits for you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  needs_you: { label: "Ready for you", cls: "bg-signal-wait/15 text-signal-wait-ink" },
+  paused: { label: "Waits for you", cls: "bg-signal-wait/15 text-signal-wait-ink" },
   stopped: { label: "Stopped", cls: "bg-line/60 text-ink-muted" },
   planning: { label: "Planning", cls: "bg-sea-tint text-sea-dark" },
-  asking: { label: "Asks you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  asking: { label: "Asks you", cls: "bg-signal-wait/15 text-signal-wait-ink" },
   done: { label: "Done", cls: "bg-signal-live/10 text-signal-live" },
   skipped: { label: "Skipped", cls: "bg-line/60 text-ink-muted" },
   clean: { label: "Nothing found", cls: "bg-signal-live/10 text-signal-live" },
-  look: { label: "Have a look", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  look: { label: "Have a look", cls: "bg-signal-wait/15 text-signal-wait-ink" },
   stop: { label: "Serious faults", cls: "bg-signal-fail/10 text-signal-fail" },
 };
 
@@ -129,7 +129,7 @@ export function WhereBadge({ where }: { where: "local" | "remote" | string | nul
   const local = where === "local";
   return (
     <span title={local ? "The text stays on this computer or your own network." : "The text is sent to the provider's servers."}
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${local ? "bg-signal-live/10 text-signal-live" : "bg-signal-wait/15 text-[#8a5d00]"}`}>
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${local ? "bg-signal-live/10 text-signal-live" : "bg-signal-wait/15 text-signal-wait-ink"}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${local ? "bg-signal-live" : "bg-signal-wait"}`} aria-hidden />
       {local ? "Stays local" : "Sent to provider"}
     </span>

@@ -12,8 +12,19 @@ colors:
   sea-tint: "#E3F1F0"
   signal-live: "#2F7D4F"
   signal-wait: "#C98A0B"
+  signal-wait-ink: "#8A5D00"
+  signal-wait-tint: "#FFF8E8"
+  signal-wait-line: "#F3C969"
+  signal-wait-mark: "#FBE7B5"
   signal-fail: "#B5342B"
+  signal-fail-dark: "#962A22"
   signal-draft: "#64748B"
+  signal-research: "#7C5CC4"
+  signal-research-ink: "#5B3FA0"
+  signal-research-tint: "#EFE9FB"
+  sheet: "#FCFCFB"
+  filetype-data: "#9A5B00"
+  filetype-code: "#2D5B8A"
 typography:
   ui: "Public Sans"
   code: "IBM Plex Mono"
@@ -75,7 +86,11 @@ Rules:
 - Surface ladder: paper (page), white (cards, sidebar, top bar), sea-tint (active row). Lines are 1px `line`.
 - One accent: sea. It marks the active place, the primary button, badges and focus rings, nothing else. No platform
   brand colours in the interface chrome.
-- Signal colours only for state (live, waiting, failed, draft), always with a word beside them.
+- Signal colours only for state (live, waiting, failed, draft, research), always with a word beside them. Text in a
+  state colour uses its `-ink` shade (signal-wait is 2.9 to 1 on white, so it is for dots, fills and borders only).
+- Every colour in a page is a token of tailwind.config.ts; no hex values in class names, no Tailwind palette colours
+  (amber-100 and the like), no platform colours outside platform logos.
+- The editor's page is `sheet`; the Files tree colours data and code files with `filetype-data` and `filetype-code`.
 
 ## Typography
 

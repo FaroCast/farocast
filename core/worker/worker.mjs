@@ -104,6 +104,7 @@ async function runTask(name, args) {
     if (PUBLIC_WRITE.test(name)) popup(`Writing in public: ${name}`, (args?.text || "").slice(0, 200), "critical");
     const t0 = Date.now();
     const lines = current.lines;
+    session.hold();  // the whole task counts as use: no idle stop between its steps
     try {
       cfg = loadConfig(); session.cfg = cfg.browser;
       const result = await fn(session, cfg, args || {}, log);
@@ -121,7 +122,7 @@ async function runTask(name, args) {
         } catch (err) { log("could not take a screenshot:", err.message.split("\n")[0]); }
       }
       throw e;
-    } finally { busy = null; log("task end", name); current = null; }
+    } finally { session.release(); busy = null; log("task end", name); current = null; }
   });
   queue = job.catch(() => {});
   return job;

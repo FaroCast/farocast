@@ -103,7 +103,7 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
             </select>
           </div>
         </div>
-        {prov && !prov.ready && <p className="mt-3 text-[13px] text-[#8a5d00]">{prov.why}.</p>}
+        {prov && !prov.ready && <p className="mt-3 text-[13px] text-signal-wait-ink">{prov.why}.</p>}
         {prov?.shell_key && !prov.ready && (
           <Button variant="quiet" className="mt-2" onClick={async () => {
             setErr(null);

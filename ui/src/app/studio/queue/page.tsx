@@ -44,7 +44,7 @@ const KINDS: Record<string, string> = {
   "todo.open": "Open requests", manual: "Added by hand",
 };
 const OWNER: Record<Item["owner"], { label: string; cls: string }> = {
-  you: { label: "Only you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  you: { label: "Only you", cls: "bg-signal-wait/15 text-signal-wait-ink" },
   agent_then_you: { label: "Agent, then you", cls: "bg-sea-tint text-sea-dark" },
   agent: { label: "An agent", cls: "bg-line/60 text-ink-soft" },
 };

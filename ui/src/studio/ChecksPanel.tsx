@@ -57,7 +57,7 @@ export default function ChecksPanel({ text, path }: { text: string; path?: strin
   return (
     <div className="border-t border-line px-4 py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded bg-[#FFF8E8] px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-[#8a5d00]">Experimental</span>
+        <span className="rounded bg-signal-wait-tint px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-signal-wait-ink">Experimental</span>
         <button onClick={runLocal} disabled={busy} className="rounded border border-line px-2 py-0.5 hover:border-ink-muted disabled:opacity-50">
           {busy && !ask ? "Checking" : "Check AI-text signals and my archive"}</button>
         <span className="text-xs text-ink-muted">Runs on this computer; nothing is sent.</span>
@@ -69,8 +69,8 @@ export default function ChecksPanel({ text, path }: { text: string; path?: strin
           className="rounded border border-line px-2 py-0.5 text-xs hover:border-ink-muted disabled:opacity-50">Search the web for copies ({cs.web.label})</button>}
       </div>
       {ask && (
-        <div role="alertdialog" aria-label="Send text away?" className="mt-2 rounded-md border border-signal-wait/50 bg-[#FFF8E8] px-3 py-2 text-[13px]">
-          <p className="text-[#8a5d00]">{ask.sent_to}</p>
+        <div role="alertdialog" aria-label="Send text away?" className="mt-2 rounded-md border border-signal-wait/50 bg-signal-wait-tint px-3 py-2 text-[13px]">
+          <p className="text-signal-wait-ink">{ask.sent_to}</p>
           {ask.kind === "web" && <ul className="mt-1 list-disc pl-5 text-ink-soft">{ask.phrases.map((p) => <li key={p}>&quot;{p}&quot;</li>)}</ul>}
           <div className="mt-2 flex gap-2">
             <button onClick={confirm} disabled={busy} className="rounded bg-sea px-2 py-0.5 font-medium text-white hover:bg-sea-dark disabled:opacity-50">{busy ? "Sending" : "Send"}</button>

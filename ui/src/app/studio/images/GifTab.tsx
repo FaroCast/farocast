@@ -52,7 +52,7 @@ export default function GifTab({ onMake }: { onMake: (r: GifRequest, what: strin
               <input type="number" min={0} step={0.1} value={clip.start} onChange={(e) => setClip({ ...clip, start: Number(e.target.value) })} className={field} /></label>
             <label className="text-[13px] font-medium text-ink-soft">Length (at most {L?.max_seconds ?? 15} s)
               <input type="number" min={0.5} max={L?.max_seconds ?? 15} step={0.5} value={clip.seconds} onChange={(e) => setClip({ ...clip, seconds: Number(e.target.value) })} className={field} /></label>
-            {L && !L.ffmpeg && <p className="col-span-2 text-[13px] text-[#8a5d00]">A clip needs ffmpeg, which is not installed on this computer. Images work without it.</p>}
+            {L && !L.ffmpeg && <p className="col-span-2 text-[13px] text-signal-wait-ink">A clip needs ffmpeg, which is not installed on this computer. Images work without it.</p>}
           </div>
         )}
         <div className="mt-3 grid grid-cols-2 gap-3">

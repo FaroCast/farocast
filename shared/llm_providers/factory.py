@@ -10,10 +10,24 @@ from __future__ import annotations
 
 import os
 
-from .anthropic_provider import AnthropicProvider
 from .base import LLMProvider
-from .gemini_provider import GeminiProvider
-from .openai_compatible import OpenAICompatibleProvider
+
+# The vendor SDKs (anthropic, openai, google-genai) take about a second and tens of MB to import, so each provider
+# module is imported the first time that provider is built, not when the factory is imported.
+
+
+def __getattr__(name):
+    """`factory.AnthropicProvider` and the like still work (old imports, tests), imported on first use."""
+    if name == "AnthropicProvider":
+        from .anthropic_provider import AnthropicProvider
+        return AnthropicProvider
+    if name == "GeminiProvider":
+        from .gemini_provider import GeminiProvider
+        return GeminiProvider
+    if name == "OpenAICompatibleProvider":
+        from .openai_compatible import OpenAICompatibleProvider
+        return OpenAICompatibleProvider
+    raise AttributeError(name)
 
 _OPENAI_COMPATIBLE_BASE_URLS = {
     "openai": None,  # SDK default (api.openai.com)
@@ -77,6 +91,7 @@ def get_provider(provider_name: str, *, model_override: str = None, base_url: st
         api_key = api_key or None
         if key_env and not api_key:
             raise UnknownProviderError(f"{key_env} is not set; required for provider '{provider_name}'")
+        from .openai_compatible import OpenAICompatibleProvider
         return OpenAICompatibleProvider(
             base_url=_v1(provider_name, base_url) or _OPENAI_COMPATIBLE_BASE_URLS.get(provider_name),
             api_key=api_key,
@@ -88,12 +103,14 @@ def get_provider(provider_name: str, *, model_override: str = None, base_url: st
         api_key = os.environ.get("ANTHROPIC_API_KEY")
         if not api_key:
             raise UnknownProviderError("ANTHROPIC_API_KEY is not set")
+        from .anthropic_provider import AnthropicProvider
         return AnthropicProvider(api_key=api_key, default_model=model_override)
 
     if provider_name == "gemini":
         api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not api_key:
             raise UnknownProviderError("GEMINI_API_KEY (or GOOGLE_API_KEY) is not set")
+        from .gemini_provider import GeminiProvider
         return GeminiProvider(api_key=api_key, default_model=model_override)
 
     raise UnknownProviderError(

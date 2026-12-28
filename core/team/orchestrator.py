@@ -15,6 +15,7 @@ import traceback
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
+from agent import heavy
 from agent_card import credentials as cred
 from db.agents import TeamJob, TeamStep
 
@@ -325,7 +326,7 @@ def _style(d: Draft, cfg) -> List[qa.Problem]:
 
 def run(sf, cfg, job_id: str, root: pathlib.Path) -> str:
     """Run a job from the first step without a result. Returns its status."""
-    with _RUN:
+    with _RUN, heavy.gate(cfg, f"agent job {job_id[:8]}"):
         with sf() as s:
             j = s.get(TeamJob, uuid.UUID(job_id))
             if j is None or j.status not in ("waiting", "stopped", "failed", "paused"):

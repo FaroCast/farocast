@@ -188,13 +188,37 @@ def local_path() -> pathlib.Path:
     return legacy if legacy.exists() else cf_home() / "config.yaml"
 
 
+# Settings are read on almost every API request. The pure-Python YAML parser needs about 90 ms for the three files,
+# so each file is parsed once (with libyaml when it is installed) and parsed again only when it changes on disk
+# (modification time, size or inode). Callers get a fresh copy, so changing the result never touches the cache.
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_YAML_CACHE: Dict[str, Any] = {}
+
+
+def read_yaml(path: pathlib.Path) -> Any:
+    """yaml.safe_load of a settings file, cached until the file changes; a copy each time."""
+    st = path.stat()
+    key = (st.st_mtime_ns, st.st_size, st.st_ino)
+    hit = _YAML_CACHE.get(str(path))
+    if not hit or hit[0] != key:
+        hit = (key, yaml.load(path.read_text(), Loader=_YAML_LOADER))
+        _YAML_CACHE[str(path)] = hit
+    return copy.deepcopy(hit[1])
+
+
 def load_raw() -> Dict[str, Any]:
-    """Merged settings with ${VARS} left unexpanded (what Settings shows and edits)."""
-    cfg = yaml.safe_load((REPO / "config" / "defaults.yaml").read_text()) or {}
+    """Merged settings with ${VARS} left unexpanded (what Settings shows and edits).
+
+    machine_profile (defaults.yaml): the values under machine_profiles.<name> sit between the defaults and
+    config/local.yaml, so a profile changes every default it names and a value set in local.yaml still wins."""
+    cfg = read_yaml(REPO / "config" / "defaults.yaml") or {}
     lp = local_path()
-    if lp.exists():
-        cfg = deep_merge(cfg, yaml.safe_load(lp.read_text()) or {})
-    return cfg
+    local = (read_yaml(lp) or {}) if lp.exists() else {}
+    name = local.get("machine_profile", cfg.get("machine_profile")) or "standard"
+    over = (cfg.get("machine_profiles") or {}).get(name)
+    if isinstance(over, dict):
+        cfg = deep_merge(cfg, over)
+    return deep_merge(cfg, local) if local else cfg
 
 
 def load(expand: bool = True) -> Dict[str, Any]:
@@ -205,7 +229,7 @@ def load(expand: bool = True) -> Dict[str, Any]:
     if root:
         ws = pathlib.Path(os.path.expanduser(root)) / cfg["workspace"].get("config_dir", ".farocast") / "workspace.yaml"
         if ws.exists():
-            cfg["workspace_settings"] = yaml.safe_load(ws.read_text()) or {}
+            cfg["workspace_settings"] = read_yaml(ws) or {}
     return _expand(cfg) if expand else cfg
 
 
