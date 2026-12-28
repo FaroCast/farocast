@@ -7,6 +7,22 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Chief agent** (off unless `chief.enabled`). One agent you talk to with `farocast chief ask` (short `farocast ask`)
+  or the Studio API (`/api/chief/...`). Each decision is one model call (job `chief_plan`) that must answer in JSON:
+  ask, plan or done. Steps run Farocast's own tools one at a time, a step may use an earlier step's result, and draft
+  and public tools never run: the run stops and says what waits for you. A QA stop ends the run as "fix first", and
+  the team's new revise job repairs the text. A doctor turns error codes into plain advice. `farocast chief review`
+  and `farocast chief again` let you or a coding agent find what failed, fix it and run the same request again. Short
+  skills (core/chief/skills, your own in `chief.skills_dir`) are read when a request uses their words. Tools of an
+  optional part that is off are not offered. Docs in docs/chief.md.
+
+- **Work queue** (off unless `work_queue.enabled`). `farocast queue list|summary|show|claim|release|done|skip|snooze|add`
+  and `/api/queue/items` list the posting work that is left, found from what Farocast already keeps: outlines and
+  articles not written, articles not live, platform versions missing or not sent, posts waiting or late, failed posts,
+  comments, stale numbers, team jobs and chief runs that wait on you, sign-ins that end soon (`work_queue.expiries`)
+  and open lines of your to-do files (`work_queue.todo_files`). Each item says who can do it. Claims hold for a while,
+  so two agents never take the same item, and the chief can read, claim and finish items inside a run.
+
 - **Form tasks** (off unless `forms.enabled`). Settings > Forms lists form tasks (templates in shared/form-tasks, your
   own in `forms.tasks_dir`) and runs one in the browser worker (`forms.fill`, `forms.open_pages`). Each form opens in
   a tab of its own in the Farocast tab group, is filled field by field and stays open with a screenshot as proof; the

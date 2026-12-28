@@ -1,0 +1,83 @@
+# The chief's doctor (core/chief/doctor.py): what an error code means, what comes next, and what to tell you.
+#
+# Every tool returns {ok, result, error_code, detail}. When a step fails, or a model server does not answer, the chief
+# looks the code up here. `match` lists words that turn a plain error text into this code (lower case, any one is
+# enough), so that "HTTP 401: invalid_grant" from any platform reads as token_expired. `next` is the route the chief
+# takes or suggests: a tool name, "browser" (the browser route in Approvals), "wait", "ask" or "report". `say` is the
+# guidance in plain words; {platform}, {detail}, {model} and {fallback} are filled in where known.
+#
+# Order matters: the first code whose words match wins, so the narrow ones come first.
+
+codes:
+  quota_hit:
+    match: ["quota", "http 429", "answered 429", "status 429", "throttled", "rate limit", "ratelimit", "too many requests"]
+    next: wait
+    say: "{platform} is refusing more requests for now (a quota or rate limit). Try again later ({reset}); nothing was lost."
+  token_expired:
+    match: ["expired", "invalid_grant", "http 401", "unauthorized", "invalid_token", "token has been revoked"]
+    next: browser
+    say: "The sign-in for {platform} has expired. Sign in again in Settings > Platforms. Until then Approvals can take the browser route for it."
+  scope_missing:
+    match: ["insufficient authentication scopes", "insufficient", "scope", "http 403", "permission denied", "not permitted"]
+    next: browser
+    say: "The sign-in for {platform} lacks a permission this needs ({detail}). Sign in again with it in Settings > Platforms, or let Approvals take the browser route."
+  not_connected:
+    match: ["not authorized yet", "not connected", "is not set", "keys missing", "no token", "has no refresh token"]
+    next: browser
+    say: "Farocast is not connected to {platform}. Connect it in Settings > Platforms, or post through the browser route."
+  browser_not_connected:
+    match: ["browser worker", "8766", "extension is not connected", "no browser"]
+    next: report
+    say: "The browser worker does not answer. Start it with farocast start --browser; the browser extension in Chrome connects when a browser task needs it."
+  browser_busy:
+    next: wait
+    say: "The browser worker is busy with another task. Farocast waits for it rather than interrupt it."
+  model_server_down:
+    match: ["server not reachable", "connection refused", "timed out", "name or service not known"]
+    next: report
+    say: "{model} did not answer ({detail}), so {fallback} answered instead. Answers may come slower until that server is back."
+  model_plain_text:
+    next: report
+    say: "{model} answered in plain text and was asked once more for JSON ({detail})."
+  no_model:
+    next: report
+    say: "No model answered, so nothing was planned ({detail}). Check that the model servers are on; Settings > Models lists them."
+  search_failed:
+    next: library.search
+    say: "The web search services did not answer ({detail}). The library may hold sources on it; try again later for the web."
+  team_paused:
+    next: team.revise
+    say: "QA paused the job at the article because of serious faults ({detail}). Repair the article first; the posts would carry the faults on."
+  team_failed:
+    next: report
+    say: "A team job failed ({detail}). Open it in Studio > Agents; Try again from here goes on from the failed step."
+  team_stopped:
+    next: report
+    say: "The team job was stopped before it ended ({detail})."
+  qa_stop:
+    next: team.revise
+    say: "QA found serious faults in the text for {platform} ({detail}). They come before any approval: repair the text, or correct it yourself in Studio > Agents."
+  no_workspace:
+    next: report
+    say: "No content folder is linked. Choose it in Settings > Workspace."
+  nothing_yet:
+    next: report
+    say: "There is nothing to read there yet ({detail})."
+  bad_reference:
+    next: report
+    say: "A step named a result that an earlier step did not give ({detail}). The plan needs another look."
+  bad_input:
+    next: report
+    say: "A step was given something its tool does not take ({detail}). Nothing ran; the plan needs another way."
+  needs_approval:
+    next: report
+    say: "This waits for your approval in Studio; the chief never publishes, schedules or uploads."
+  tool_error:
+    next: report
+    say: "Farocast itself failed in this step ({detail}). That is a fault in Farocast to fix; the run folder holds the details."
+  queue_taken:
+    next: queue.list
+    say: "Another agent holds that queue item for now ({detail}). Take another item, or wait until its claim runs out."
+  account_error:
+    next: report
+    say: "The check of {platform} was refused ({detail})."
