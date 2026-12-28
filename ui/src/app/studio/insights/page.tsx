@@ -334,10 +334,10 @@ export default function Insights() {
       </PageHeader>
       {err && <div className="mb-4"><Notice kind="error">{err}</Notice></div>}
 
-      <div role="tablist" aria-label="Insights" className="mb-5 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="Insights" className="mb-5 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{t}</button>
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{t}</button>
         ))}
         {status && (status.running || status.ended) && (
           <span className="ml-auto self-center text-xs text-ink-muted" aria-live="polite">{status.running ? "Reading in your Chrome now" : `Numbers read ${ago(status.ended)}`}</span>

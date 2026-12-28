@@ -97,12 +97,12 @@ function Chat() {
 
   return (
     <section aria-labelledby="chief" className="rounded-xl border border-line bg-white">
-      <div className="flex items-center justify-between border-b border-line px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
         <h2 id="chief" className="text-[16px] font-semibold">Chief</h2>
         {runs.length > 1 && (
-          <label className="flex items-center gap-2 text-[13px] text-ink-muted">
+          <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
             Earlier requests
-            <select value={runId || ""} onChange={(e) => setRunId(e.target.value)} className="max-w-[16rem] rounded-md border border-line bg-white px-2 py-1 text-[13px] text-ink">
+            <select value={runId || ""} onChange={(e) => setRunId(e.target.value)} className="min-w-0 max-w-[16rem] rounded-md border border-line bg-white px-2 py-1 text-[13px] text-ink">
               {runs.map((r) => <option key={r.id} value={r.id}>{r.request.slice(0, 60)}</option>)}
             </select>
           </label>

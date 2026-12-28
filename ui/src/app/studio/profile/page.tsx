@@ -93,10 +93,10 @@ export default function ProfilePage() {
         </Notice></div>
       )}
 
-      <div role="tablist" aria-label="Writer profile" className="mb-5 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="Writer profile" className="mb-5 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
             {t}{t === "Review" && data ? ` ${["story", "theme", "entity", "claim"].reduce((a, k) => a + proposed(k), 0) || ""}` : ""}
           </button>
         ))}
@@ -481,7 +481,7 @@ function Publishing() {
       <section className="rounded-xl border border-line bg-white px-5 py-4 text-sm">
         <h2 className="text-[16px] font-semibold">Where and how often</h2>
         <p className="mt-1 text-ink-soft">{data.posts} posts from {data.first ? fmtDate(data.first) : "?"} to {data.last ? fmtDate(data.last) : "?"}
-          {data.median_days_between != null ? `, usually ${data.median_days_between} days apart` : ""}.</p>
+          {data.median_days_between != null ? `, with a publishing day usually every ${data.median_days_between} days` : ""}.</p>
         <ul className="mt-3 space-y-1">{Object.entries(data.per_platform).map(([pl, n]) => (
           <li key={pl} className="flex justify-between"><span>{platformName(pl)}</span><span className="tabular-nums">{n}</span></li>))}</ul>
         {months.length > 1 && <div className="mt-4"><WeeklyLine weeks={months.map(([m, n]) => ({ week: `${m}-01`, value: n }))} label="Posts per month" xLabel={(w) => w.slice(0, 7)} /></div>}

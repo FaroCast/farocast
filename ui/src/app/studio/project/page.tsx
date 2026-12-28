@@ -225,10 +225,10 @@ export default function ProjectPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Project" className="mb-4 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="Project" className="mb-4 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setView(null); }}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t ? "border-sea font-medium" : "border-transparent text-ink-soft hover:text-ink"}`}>
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t ? "border-sea font-medium" : "border-transparent text-ink-soft hover:text-ink"}`}>
             {t}{t === "Research" && data ? ` ${data.counts.research}` : t === "Images and videos" && data ? ` ${data.counts.images + data.counts.videos}` : ""}
           </button>
         ))}

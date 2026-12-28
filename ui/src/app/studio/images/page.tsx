@@ -130,7 +130,7 @@ function Images() {
       {dests.error && <div className="mb-4"><Notice kind="error">{dests.error}</Notice></div>}
       {result && <SavedNotice result={result} dests={dests.data} onClose={() => setResult(null)} />}
 
-      <div role="tablist" aria-label="Images" className="mt-2 flex gap-1 border-b border-line"
+      <div role="tablist" aria-label="Images" className="mt-2 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible"
         onKeyDown={(e) => {
           const i = TABS.findIndex((t) => t.id === tab);
           const next = e.key === "ArrowRight" ? TABS[(i + 1) % TABS.length] : e.key === "ArrowLeft" ? TABS[(i + TABS.length - 1) % TABS.length] : null;
@@ -139,7 +139,7 @@ function Images() {
         {TABS.map((t) => (
           <button key={t.id} ref={(el) => { tabRefs.current[t.id] = el; }} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-sea font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t.id ? "border-sea font-medium text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
             {t.label}
           </button>
         ))}
