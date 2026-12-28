@@ -26,6 +26,19 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   idea: { label: "Idea", cls: "bg-line/60 text-ink-soft" },
   research: { label: "Research", cls: "bg-[#efe9fb] text-[#5b3fa0]" },
   outline: { label: "Outline", cls: "bg-line/60 text-ink-soft" },
+  waiting: { label: "Waiting", cls: "bg-line/60 text-ink-soft" },
+  running: { label: "Working", cls: "bg-sea text-white" },
+  ok: { label: "Done", cls: "bg-signal-live/10 text-signal-live" },
+  needs_you: { label: "Ready for you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  paused: { label: "Waits for you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  stopped: { label: "Stopped", cls: "bg-line/60 text-ink-muted" },
+  planning: { label: "Planning", cls: "bg-sea-tint text-sea-dark" },
+  asking: { label: "Asks you", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  done: { label: "Done", cls: "bg-signal-live/10 text-signal-live" },
+  skipped: { label: "Skipped", cls: "bg-line/60 text-ink-muted" },
+  clean: { label: "Nothing found", cls: "bg-signal-live/10 text-signal-live" },
+  look: { label: "Have a look", cls: "bg-signal-wait/15 text-[#8a5d00]" },
+  stop: { label: "Serious faults", cls: "bg-signal-fail/10 text-signal-fail" },
 };
 
 export function StatusPill({ status }: { status: string }) {

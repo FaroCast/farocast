@@ -48,6 +48,9 @@ export default function AgentsPage() {
 function Jobs({ team }: { team: Team }) {
   const { data: jobs, reload } = useApi<Job[]>("/api/agents/jobs");
   const [open, setOpen] = useState<string | null>(null);
+  // /studio/agents?job=<id> opens that job (the chief's chat links each step to its job). Read once the page has
+  // loaded, so the static export works too.
+  useEffect(() => { const j = new URLSearchParams(window.location.search).get("job"); if (j) setOpen(j); }, []);
   const busy = jobs?.some((j) => ["running", "waiting"].includes(j.status));
   useEffect(() => {
     if (!busy) return;

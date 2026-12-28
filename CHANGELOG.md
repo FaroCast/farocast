@@ -7,6 +7,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Studio: the chief on Home and Home > Queue.** When `chief.enabled`, Home has a Chief box: a request, the plan
+  with each step's state, the chief's question with an answer box, what went wrong on the way, Stop, and per text a
+  Send to Approvals button (it still waits for your approval there). Each step links its team job (Agents opens
+  `?job=<id>`) and its files. When `work_queue.enabled`, Home gets a Queue tab: the work that is left, grouped by kind
+  or project, who can do it, and an Open link to where it is done.
+
 - **Chief agent** (off unless `chief.enabled`). One agent you talk to with `farocast chief ask` (short `farocast ask`)
   or the Studio API (`/api/chief/...`). Each decision is one model call (job `chief_plan`) that must answer in JSON:
   ask, plan or done. Steps run Farocast's own tools one at a time, a step may use an earlier step's result, and draft

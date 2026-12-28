@@ -17,7 +17,8 @@ type Tab = { href: string; label: string; feature?: string };
 type Entry = { href: string; label: string; icon: IconName; also?: string[]; tabs?: Tab[]; feature?: string };
 const NAV: { group: string | null; items: Entry[] }[] = [
   { group: null, items: [
-    { href: "/studio", label: "Home", icon: "home" },
+    { href: "/studio", label: "Home", icon: "home",
+      tabs: [{ href: "/studio", label: "Home" }, { href: "/studio/queue", label: "Queue", feature: "queue" }] },
     { href: "/studio/agents", label: "Agents", icon: "agents", feature: "agents" }] },
   { group: "Create", items: [
     { href: "/studio/brainstorm", label: "Ideas", icon: "brainstorm" },
@@ -55,7 +56,7 @@ function shown(n: Entry, features: Record<string, boolean> | undefined): Entry |
 }
 
 function isActive(n: Entry, path: string | null): boolean {
-  if (n.href === "/studio") return path === "/studio";
+  if (n.href === "/studio") return path === "/studio" || (n.tabs || []).some((x) => x.href !== "/studio" && !!path?.startsWith(x.href));
   const places = [n.href, ...(n.also || []), ...(n.tabs || []).map((t) => t.href)];
   return places.some((a) => !!path?.startsWith(a));
 }
@@ -154,7 +155,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const tabs = section?.tabs && section.tabs.length > 1 && (
     <nav aria-label={section.label} className="flex shrink-0 gap-5 overflow-x-auto border-b border-line bg-white px-4 md:px-8 xl:px-10">
       {section.tabs.map((t) => {
-        const on = !!path?.startsWith(t.href);
+        const on = t.href === "/studio" ? path === "/studio" : !!path?.startsWith(t.href);
         return (
           <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 py-2.5 text-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea ${

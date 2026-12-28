@@ -18,7 +18,7 @@ type Step = { n: number; agent: string; task: string; status: string; model: str
 type JobOne = { id: string; label: string; title: string; status: string; error: string | null; recipe: string; request: { project: string | null }; steps_done: Step[]; files: string[]; folder: string | null };
 
 const TASK: Record<string, string> = { research: "Look for sources", outline: "Plan the piece", article: "Write the article", "check article": "Check the article", linkedin: "Write the LinkedIn post",
-  newsletter: "Write the newsletter", xthread: "Write the X thread", captions: "Write the caption", "long video": "Write the long script", shorts: "Write the short scripts", "check video": "Check the scripts", "check text": "Check the text" };
+  newsletter: "Write the newsletter", xthread: "Write the X thread", captions: "Write the caption", "long video": "Write the long script", shorts: "Write the short scripts", "check video": "Check the scripts", "check text": "Check the text", "revise text": "Repair the text" };
 const taskName = (t: string) => TASK[t] || (t.startsWith("check ") ? `Check: ${(TASK[t.slice(6)] || t.slice(6)).replace(/^Write /, "")}` : t);
 const LONG = ["substack", "medium", "linkedin_newsletter"];
 
