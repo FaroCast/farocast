@@ -72,7 +72,7 @@ def team():
                         "last_seen": last.get(did.get(r["agent_id"])), "earlier_keys": sum(x["agent_id"] == r["agent_id"] for x in rows) - 1})
     targets = [{"id": p, "platform": O.S.PLATFORM[p], "label": cards[p]["display_name"]} for p in O.POSTS]
     c = A.cfg()
-    return {"agents": out, "problems": registry.problems(sf), "recipes": [{"id": k, **v} for k, v in O.RECIPES.items()], "targets": targets,
+    return {"agents": out, "problems": registry.problems(sf), "recipes": [{"id": k, **v} for k, v in O.RECIPES.items() if not v.get("chief")], "targets": targets,
             "languages": P.languages(c), "producer": {k: (c.get("producer") or {}).get(k) for k in ("long_minutes", "shorts")}}
 
 

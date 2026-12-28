@@ -7,6 +7,28 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Studio: the chief on Home and Home > Queue.** When `chief.enabled`, Home has a Chief box: a request, the plan
+  with each step's state, the chief's question with an answer box, what went wrong on the way, Stop, and per text a
+  Send to Approvals button (it still waits for your approval there). Each step links its team job (Agents opens
+  `?job=<id>`) and its files. When `work_queue.enabled`, Home gets a Queue tab: the work that is left, grouped by kind
+  or project, who can do it, and an Open link to where it is done.
+
+- **Chief agent** (off unless `chief.enabled`). One agent you talk to with `farocast chief ask` (short `farocast ask`)
+  or the Studio API (`/api/chief/...`). Each decision is one model call (job `chief_plan`) that must answer in JSON:
+  ask, plan or done. Steps run Farocast's own tools one at a time, a step may use an earlier step's result, and draft
+  and public tools never run: the run stops and says what waits for you. A QA stop ends the run as "fix first", and
+  the team's new revise job repairs the text. A doctor turns error codes into plain advice. `farocast chief review`
+  and `farocast chief again` let you or a coding agent find what failed, fix it and run the same request again. Short
+  skills (core/chief/skills, your own in `chief.skills_dir`) are read when a request uses their words. Tools of an
+  optional part that is off are not offered. Docs in docs/chief.md.
+
+- **Work queue** (off unless `work_queue.enabled`). `farocast queue list|summary|show|claim|release|done|skip|snooze|add`
+  and `/api/queue/items` list the posting work that is left, found from what Farocast already keeps: outlines and
+  articles not written, articles not live, platform versions missing or not sent, posts waiting or late, failed posts,
+  comments, stale numbers, team jobs and chief runs that wait on you, sign-ins that end soon (`work_queue.expiries`)
+  and open lines of your to-do files (`work_queue.todo_files`). Each item says who can do it. Claims hold for a while,
+  so two agents never take the same item, and the chief can read, claim and finish items inside a run.
+
 - **Machine profile light** (`machine_profile: light`, for a computer with 8 GB or less). The values under
   `machine_profiles.light` replace the defaults they name and a value of your own still wins: the browser
   connection stops after 3 idle minutes, model servers on this computer are skipped (`llm.this_machine: false`, the
@@ -211,6 +233,12 @@ the project uses [Semantic Versioning](https://semver.org/).
   quit from the tray menu. `desktop.keep_server_running: false` brings back the old behaviour.
 
 ### Fixed
+
+- **Agent team: research keeps to the topic, and outline jobs leave files.** A search result in which too few of the
+  idea's words stand (`agents.research_min_share`) is left out before a model reads it, and an outline job now writes
+  `research.md` and `outline.md` in its folder. A repair job (`revise`, used by the chief agent) has QA check a text
+  and lets the agent who writes that kind of text repair what QA found. QA reads a non-breaking hyphen or a narrow
+  space as the plain one, and a claim in the very words of the source is a look, not a stop.
 
 - **Posts in a nested platform folder** (`linkedin/newsletter/posts/`) now get that folder's platform when Write
   lists them or you send them for approval, instead of the inner folder's name.

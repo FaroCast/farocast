@@ -121,7 +121,8 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
-FEATURES = {"clips": "clips", "library": "library", "agents": "agents", "videos": "video", "forms": "forms"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+FEATURES = {"clips": "clips", "library": "library", "agents": "agents", "videos": "video", "forms": "forms", "chief": "chief",
+            "queue": "work_queue"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
 
 
 def features(c=None) -> Dict[str, bool]:
@@ -753,6 +754,10 @@ app.include_router(guests.router)
 app.include_router(graphs.router)
 from studio_api import forms as forms_api  # noqa: E402  (Settings > Forms: fill a form, leave the final press)
 app.include_router(forms_api.router)
+from studio_api import chief as chief_api  # noqa: E402  (the chief agent: Home chat, farocast chief; off unless chief.enabled)
+from studio_api import workqueue as work_api  # noqa: E402  (Home > Queue: what work is left, claims; off unless work_queue.enabled)
+app.include_router(chief_api.router)
+app.include_router(work_api.router)
 
 
 @app.get("/api/capabilities")

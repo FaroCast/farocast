@@ -1059,9 +1059,55 @@ agents:
   profile_chars: 6000                      # facts about the writer in one agent's instructions
   max_tokens: {research: 2000, outline: 2000, section: 2200, post: 4000, qa: 2000, producer: 4000}
   research_queries: 3                      # searches per job, each on every service under brainstorm.sources
+  research_min_share: 0.34                 # a search result is kept for research when this share of the idea's words stands in its title or snippet
   qa_fix_rounds: 1                         # how often the writer of a text may repair what QA found
   maintenance_posts: 40                    # drafts the maintenance check reads in one run
   strip_emojis: false                      # true: QA's safe repairs also take emojis out
+
+# The chief agent (Studio > Home, `farocast chief ask`; code in core/chief; docs/chief.md). You talk to one agent: it
+# plans with the model of the job chief_plan in models.yaml and runs Farocast's own tools one step at a time. It never
+# publishes: a plan that names a draft or public tool ends with "needs you", and you approve in Studio. Its writing
+# tools are the agent team's, so they show only when agents.enabled is true too. Off until you turn it on.
+chief:
+  enabled: false
+  runs_dir: ""                             # where runs keep plan.json, steps/ and report.md; empty means <data folder>/chief/runs
+  max_rounds: 6                            # model decisions in one run before it stops
+  max_steps: 12                            # tool steps in one run
+  plan_steps: 4                            # steps one decision may plan
+  follow_on_hours: 12                      # a new message that refers to the last run (ended this many hours ago at most) follows on from it
+  max_questions: 2                         # questions the chief may ask in one run; after that it decides with what it has
+  # Short procedures (core/chief/skills/*.md) the chief reads when a request uses their words; your own folder adds
+  # skills and replaces a shipped one of the same name. Example: skills_dir: "~/my-workspace/.farocast/skills"
+  skills_dir: ""
+  max_skills: 2                            # skills read for one request at most
+  max_tokens: 2000                         # answer limit of one decision (a reasoning model counts its thinking in it)
+  summary_chars: 700                       # how much of each step's result the model reads before the next decision
+  result_chars: 200000                     # longest result kept in steps/NN.json; longer ones are cut
+  allowed_risks: [read, local]             # tools that run without you; draft and public never do in this version
+  web_min_share: 0.5                       # web.search keeps a result only when this share of the query's words stands in it
+  searxng_url: ""                          # your own SearXNG for web.search; empty means checks.plagiarism.web.providers.searxng.url
+
+# The work queue (Studio > Home > Queue, `farocast queue`, code in core/workqueue): what posting work is left and who
+# may do it. Detectors read what Farocast already keeps; only claims, ends and items added by hand are stored. A
+# workspace may set its own work_queue block in workspace.yaml (it wins over this one). Off until you turn it on.
+work_queue:
+  enabled: false
+  cache_seconds: 60                        # detectors run on demand; their result is reused this long (the project scan takes seconds)
+  claim_minutes: 30                        # how long a claim holds unless the agent asks for another length (at most a day)
+  done_grace_hours: 24                     # a detected item marked done stays hidden this long while files and caches catch up
+  overdue_minutes: 30                      # an approved post this late is listed as not gone out
+  stuck_minutes: 30                        # a publish run running this long is listed as stuck
+  stuck_hours: 3                           # a team job running or waiting this long is listed as stuck
+  numbers_stale_days: 3                    # live posts (younger than metrics.max_age_days) whose newest numbers are older
+  checks_stale_hours: 24                   # the live, comments and numbers checks older than this are listed
+  advice_stale_days: 7                     # Insights advice older than this is listed
+  expiry_warn_days: 21                     # sign-ins that end within this many days are listed
+  activity_rows: 3000                       # newest activity rows read for video steps that stopped
+  film_sample: 20                          # clip films checked for being reachable (a sample, to keep a slow drive quiet)
+  derivatives_from: ""                     # YYYY-MM-DD: list missing platform versions only for articles live from this day on
+  ignore_projects: []                      # project folders that are not posting work
+  todo_files: []                           # to-do files in the workspace, e.g. [TODO.md]: - [ ] open, - [~] started, - [!] waits on you
+  expiries: []                             # [{name, platform, ends: YYYY-MM-DD, how}]: sign-ins you know end on a date
 
 # The video producer (a job on Studio > Agents; core/team/producer.py). It writes scripts and checks them. Rendering
 # is done by your own tools from the hand-off file; nothing is rendered from here.

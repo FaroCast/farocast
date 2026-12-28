@@ -16,6 +16,9 @@
 #   farocast library ...    the material library from a terminal: search, show, add, import, scan (docs/library.md)
 #   farocast video ...      narrated demo videos from a script: new, plan, check, approve, build, studio (docs/video.md)
 #   farocast youtube-studio check [VIDEO_ID]   read-only check of YouTube Studio by browser (experimental)
+#   farocast chief ...      the chief agent: ask, answer, runs, run, review, again, stop, tools (docs/chief.md)
+#   farocast ask "<request>"  short for farocast chief ask
+#   farocast queue ...      the work queue: list, summary, show, claim, release, done, skip, snooze, add (docs/chief.md)
 #   farocast version
 set -euo pipefail
 repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -138,7 +141,9 @@ PY
     done
     cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m video ${args[@]+"${args[@]}"} ;;
   youtube-studio) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m agent.youtube_steps "$@" ;;
+  chief) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m chief.cli "$@" ;;
+  ask|queue) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m chief.cli "$cmd" "$@" ;;
   version|--version|-v) echo "farocast $version" ;;
-  help|-h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
 esac

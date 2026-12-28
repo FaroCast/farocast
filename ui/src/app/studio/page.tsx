@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/studio/api";
 import { PlatformBars, PostsPerWeek, StatTile, WeekRow, WeeklyLine } from "@/studio/charts";
+import ChiefChat from "@/studio/ChiefChat";
 import { Icon } from "@/studio/icons";
 import PlatformLogo from "@/studio/PlatformLogo";
 import { ago, NoteRow, useNotes } from "@/studio/TopBar";
@@ -86,6 +87,7 @@ export default function Home() {
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
+          <ChiefChat />
           <section aria-labelledby="needs" className={card}>
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
               <h2 id="needs" className="text-[16px] font-semibold">Needs you</h2>

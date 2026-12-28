@@ -89,3 +89,17 @@ def test_verdicts():
     assert qa.report(d, [], [], model_read=False).verdict == "look"
     r = qa.report(d.model_copy(update={"written_by": "qa"}), [], [], model_read=True)
     assert r.verdict == "look" and "cannot pass it" in r.note
+
+
+def test_a_claim_in_the_sources_own_words_is_a_look_not_a_stop():
+    # a non-breaking hyphen read as a changed name, and a range the article states read as unsupported
+    d = Draft(platform="x", parts=["GPT\u2011OSS 120B went from 4.4\u202f% to 50.4\u202f% in one run."])
+    source = "With GPT-OSS 120B the score went from 4.4 % to 50.4 % after the loop."
+    raw = [{"quote": "GPT\u2011OSS 120B", "what": "the model name is changed", "kind": "unsupported", "serious": True},
+           {"quote": "from 4.4 % to 50.4 %", "what": "not in the source", "kind": "unsupported", "serious": True},
+           {"quote": "in one run", "what": "the article never says one run", "kind": "unsupported", "serious": True}]
+    got, dropped = qa.keep_real(raw, d, source)
+    assert dropped == 0 and [p.serious for p in got] == [False, False, True]
+    assert "source has these same words" in got[0].what
+    new, _ = qa.repair(d)
+    assert new.parts == ["GPT-OSS 120B went from 4.4 % to 50.4 % in one run."]

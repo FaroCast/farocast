@@ -20,14 +20,17 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 import cf_config  # noqa: E402
 from db import ledger  # noqa: E402
 from db.agents import AGENT_TABLES  # noqa: E402
+from db.chief import CHIEF_TABLES  # noqa: E402
 from db.clips import CLIP_TABLES  # noqa: E402
 from db.materials import MATERIAL_TABLES  # noqa: E402
+from db.workqueue import QUEUE_TABLES  # noqa: E402
 from db.writer import WRITER_TABLES  # noqa: E402
 from llm_providers import get_provider  # noqa: E402
 
 LEDGER_TABLES = [ledger.ContentStore, ledger.Topic, ledger.ContentItem, ledger.ScheduleEntry, ledger.Publication,
                  ledger.MetricSnapshot, ledger.AuditEvent, ledger.PublishingSettings, ledger.PublishRun, ledger.Comment,
-                 ledger.KgNode, ledger.KgEdge, *AGENT_TABLES, *WRITER_TABLES, *CLIP_TABLES, *MATERIAL_TABLES]
+                 ledger.KgNode, ledger.KgEdge, *AGENT_TABLES, *WRITER_TABLES, *CLIP_TABLES, *MATERIAL_TABLES,
+                 *CHIEF_TABLES, *QUEUE_TABLES]
 
 
 def settings() -> Dict[str, Any]:

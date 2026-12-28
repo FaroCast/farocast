@@ -157,7 +157,9 @@ def test_without_a_model_for_qa_a_text_is_never_called_clean(world):
 
 def test_the_same_model_for_writing_and_checking_is_said(world):
     f = _whole(agent_post=[{"parts": [f"Two crews and 7,000 turbines. {LINK}"]}, {"parts": [f"Two crews. {LINK}"]}])
-    same = lambda *a: {**f(*a), "_model": "one"}
+
+    def same(*a):
+        return {**f(*a), "_model": "one"}
     job, _ = world.go(same, recipe="posts", source_path="a.md", options={"platforms": ["linkedin"]})
     assert "same model wrote and checked" in world.steps(job)["check linkedin"].output["report"]["note"]
 
@@ -214,3 +216,36 @@ def test_maintenance_reads_and_changes_nothing(world):
     before = f.read_bytes()
     out = O.maintain(world.sf, world.cfg, world.ws, [(f, "linkedin"), (world.ws / "a.md", "medium")])
     assert [x["path"] for x in out] == ["b.md"] and out[0]["problems"][0]["kind"] == "private" and f.read_bytes() == before
+
+
+def test_a_revise_job_lets_the_writer_repair_what_qa_found(world):
+    """The chief asks for this when QA said stop on a text."""
+    bad, good = f"Nine crews look after 5,000 turbines.\n\n{LINK}", f"Two crews look after 1,200 turbines.\n\n{LINK}"
+    fake = _whole(agent_post={"parts": [good]})
+    job, status = world.go(fake, recipe="revise", source_text=bad, options={"writer": "linkedin", "against": f"{BODY} {LINK}"})
+    out = world.steps(job)["revise text"].output
+    assert status == "needs_you" and out["draft"]["parts"] == [good] and out["draft"]["written_by"] == "linkedin" and out["report"]["verdict"] == "clean"
+    assert (world.home / "agents" / "jobs" / job / "revise-text.md").read_text().startswith("Two crews")
+    assert "the number 5000 is not in the source" in next(u for j, _, u in fake.asked if j == "agent_post")
+    with pytest.raises(ValueError, match="who writes"):
+        O.plan(JobRequest(recipe="revise", source_text=bad, options={"writer": "qa"}))
+
+
+def test_an_outline_job_leaves_files_and_research_keeps_to_the_topic(world, monkeypatch):
+    """An outline job left only raw search answers, and sources on other subjects (telecom law,
+    voice privacy) reached the model."""
+    from studio_api import brainstorm as B
+    monkeypatch.setattr(B, "TOOLS", {"openalex": lambda *a: [
+        {"kind": "paper", "title": "Crews on wind farms", "year": 2021, "authors": ["A. Example"], "venue": "J", "url": "https://doi.org/10.1/x", "snippet": "two crews"},
+        {"kind": "paper", "title": "Voice privacy challenge", "year": 2024, "authors": [], "venue": "X", "url": "https://doi.org/10.1/v", "snippet": "speaker anonymisation"}]})
+    cited = _sections()
+    cited[0]["point"] = "what the crews do there [1]."
+    job, status = world.go(_whole(agent_outline={"title": "Two crews are enough", "angle": "Small crews that talk beat large ones.", "sections": cited}),
+                           recipe="outline", topic="crews on wind farms")
+    st = world.steps(job)
+    assert status == "needs_you" and [s["title"] for s in st["research"].output["sources"]] == ["Crews on wind farms"]
+    assert any("off the topic" in g for g in st["research"].output["gaps"])
+    folder = world.home / "agents" / "jobs" / job
+    assert (folder / "outline.md").read_text().startswith("# Two crews are enough\n\nAngle: Small crews")
+    assert "[1]. [1]" not in (folder / "outline.md").read_text()
+    assert "1. Crews on wind farms (2021, paper) https://doi.org/10.1/x" in (folder / "research.md").read_text()

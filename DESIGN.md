@@ -57,7 +57,7 @@ in `ui/src/studio/Shell.tsx`.
 
 | Group | Entries | Tabs inside the entry |
 |---|---|---|
-| (top) | Home, Agents | |
+| (top) | Home, Agents | Home: Home, Queue (when the work queue is on) |
 | Create | Ideas, Write, Video, Images | Video: Videos, Clips |
 | Publish | Calendar | Calendar, Approvals |
 | Audience | Comments, Insights, Guests | |
@@ -65,7 +65,8 @@ in `ui/src/studio/Shell.tsx`.
 | (pinned at the bottom) | Logs, Settings | Settings: General, Forms (when form tasks are on) |
 
 Agents, Library, Videos and Clips are optional parts: each shows only when its settings section is enabled
-(`agents.enabled`, `library.enabled`, `video.enabled`, `clips.enabled`). An entry whose tabs are all off is hidden, and an
+(`agents.enabled`, `library.enabled`, `video.enabled`, `clips.enabled`). The Chief box on Home shows only when
+`chief.enabled`, and the Queue tab only when `work_queue.enabled`. An entry whose tabs are all off is hidden, and an
 entry opens on its first tab that is on.
 
 Rules:
