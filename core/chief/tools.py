@@ -643,6 +643,8 @@ def _tools() -> Dict[str, Tool]:
         Tool("platform.draft", "put a draft on a platform or upload a private video; the writer approves it in Studio", "draft", PublishArgs,
              label="Draft on a platform"),
     ]
+    from videokit.chief_tools import tools as video_tools  # the video producer (core/videokit), offered when videokit is on
+    t += video_tools()
     out = {x.name: x for x in t}
     for name, recipe in (("team.outline", "outline"), ("team.article", "article"), ("team.article_and_posts", "article_and_posts"),
                          ("team.posts", "posts"), ("team.video", "video"), ("team.check", "check"), ("team.revise", "revise")):
@@ -653,7 +655,8 @@ def _tools() -> Dict[str, Tool]:
 CATALOGUE: Dict[str, Tool] = _tools()
 
 # Tools that need an optional part: the settings section whose `enabled` must be true for the chief to see them.
-NEEDS = {"library.": "library", "clips.": "clips", "team.": "agents", "queue.": "work_queue"}
+NEEDS = {"library.": "library", "clips.": "clips", "team.": "agents", "queue.": "work_queue",
+         "video.": "videokit", "audio.": "videokit", "brand.": "videokit"}
 
 
 def catalogue(cfg: Dict[str, Any]) -> Dict[str, Tool]:

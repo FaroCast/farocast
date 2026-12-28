@@ -81,3 +81,21 @@ codes:
   account_error:
     next: report
     say: "The check of {platform} was refused ({detail})."
+  off_target:
+    next: report
+    say: "The cleaned sound did not land on its loudness target ({detail}). The new file is kept; listen to it before it is used."
+  nothing_found:
+    next: video.assets
+    say: "No picture with a clear licence was found for that ({detail}). Search again in other words of what to show, or add your own picture to the library."
+  package_partial:
+    next: report
+    say: "The video was prepared only in part ({detail}). What was made is in the job folder; run it again later for the rest, or make the missing part on its own."
+  design_problems:
+    next: report
+    say: "The image was made but its check found faults ({detail}): text that does not fit or reads too faintly. Shorten the words or choose another picture."
+  motion_problems:
+    next: report
+    say: "The motion graphic was made but its check found faults ({detail}). Look at it before it goes into a cut."
+  cut_problems:
+    next: report
+    say: "The cut was made but its check found faults ({detail}). Look at the film and its report in the job folder before it is approved."

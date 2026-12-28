@@ -256,7 +256,6 @@ def test_tools_of_parts_that_are_off_are_left_out():
     from chief import tools as T
     names = set(T.catalogue({"chief": {"enabled": True}}))
     assert "workspace.find" in names and "publish" in names
-    assert not {n for n in names if n.startswith(("team.", "queue.", "library.", "clips."))}
-    on = set(T.catalogue({"agents": {"enabled": True}, "work_queue": {"enabled": True}}))
-    assert {"team.posts", "team.revise", "queue.list", "queue.claim"} <= on
-    assert not {n for n in T.CATALOGUE if n.split(".")[0] in ("video", "audio", "brand")}
+    assert not {n for n in names if n.startswith(("team.", "queue.", "library.", "clips.", "video.", "audio.", "brand."))}
+    on = set(T.catalogue({"agents": {"enabled": True}, "work_queue": {"enabled": True}, "videokit": {"enabled": True}}))
+    assert {"team.posts", "team.revise", "queue.list", "queue.claim", "video.package", "audio.clean", "brand.check"} <= on
