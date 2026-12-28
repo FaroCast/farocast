@@ -1,0 +1,13 @@
+# Template: the details of a TikTok developer app (developers.tiktok.com). Placeholders only; Studio asks for each.
+# The labels follow TikTok's form as it was described, not read off the live page: run it once and fix any label the
+# report lists under "not found". The final "Save" or "Submit for review" stays for you.
+name: TikTok developer app
+task: forms.fill
+note: Open your app's page on developers.tiktok.com and copy its address into tiktok_app_url.
+url: "{{tiktok_app_url}}"
+fields:
+  - {label: "App name", value: "{{app_name}}"}
+  - {label: "Description", value: "{{app_description}}"}
+  - {label: "Terms of Service URL", value: "{{terms_url}}"}
+  - {label: "Privacy Policy URL", value: "{{privacy_url}}"}
+  - {label: "Web/Desktop URL", value: "{{website}}"}

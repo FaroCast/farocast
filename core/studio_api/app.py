@@ -121,7 +121,7 @@ def mask(node: Any, name: str = "") -> Any:
 
 # ---------- health ----------
 
-FEATURES = {"clips": "clips", "library": "library", "agents": "agents", "videos": "video"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
+FEATURES = {"clips": "clips", "library": "library", "agents": "agents", "videos": "video", "forms": "forms"}  # optional pages: name in the menu -> settings section whose `enabled` turns it on
 
 
 def features(c=None) -> Dict[str, bool]:
@@ -751,6 +751,8 @@ from studio_api import guests  # noqa: E402  (Guests: the people in the shows an
 from studio_api import graphs  # noqa: E402  (Shared graphs: export, import, search across)
 app.include_router(guests.router)
 app.include_router(graphs.router)
+from studio_api import forms as forms_api  # noqa: E402  (Settings > Forms: fill a form, leave the final press)
+app.include_router(forms_api.router)
 
 
 @app.get("/api/capabilities")

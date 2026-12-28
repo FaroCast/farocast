@@ -15,6 +15,7 @@ import fs from "node:fs";
 const TASK_FILES = { x: "./tasks/x.mjs", linkedin: "./tasks/linkedin.mjs", substack: "./tasks/substack.mjs", sync: "./tasks/sync.mjs",
   medium: "./tasks/medium.mjs", youtube_studio: "./tasks/youtube_studio.mjs" };
 Object.assign(TASK_FILES, { chatgpt: "./tasks/chatgpt_image.mjs", google: "./tasks/google_images.mjs", gemini: "./tasks/gemini_image.mjs" });  // Studio > Images
+TASK_FILES.forms = "./tasks/forms.mjs";  // Settings > Forms: fill a web form in a tab of its own, leave the final press to you
 let loaded = { v: null, mods: null };
 async function modules() {
   const v = Object.values(TASK_FILES).map((f) => fs.statSync(new URL(f, import.meta.url)).mtimeMs).join("-");
@@ -43,6 +44,9 @@ const taskTable = async () => { const { x, linkedin, substack, sync, medium } = 
   "chatgpt.image": async (...a) => (await modules()).chatgpt.generate(...a),
   "gemini.image": async (...a) => (await modules()).gemini.generate(...a),  // experimental, off unless turned on in Settings
   "google.images": async (...a) => (await modules()).google.search(...a),
+  // Settings > Forms: fill one form, or open sign-up pages, and leave the final button to you (tasks/forms.mjs).
+  "forms.fill": async (...a) => (await modules()).forms.fill(...a),
+  "forms.open_pages": async (...a) => (await modules()).forms.open_pages(...a),
   // Maintenance: close the controlled tab (used by the robustness test; a fresh tab opens on the next task).
   "browser.close_tab": async (session) => ({ closed: !!(await session.call("browser_tabs", { action: "close" })) }),
   // Debugging: what the controlled tab shows right now (Studio's "Show the browser" button).

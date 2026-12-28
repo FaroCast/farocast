@@ -7,6 +7,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Form tasks** (off unless `forms.enabled`). Settings > Forms lists form tasks (templates in shared/form-tasks, your
+  own in `forms.tasks_dir`) and runs one in the browser worker (`forms.fill`, `forms.open_pages`). Each form opens in
+  a tab of its own in the Farocast tab group, is filled field by field and stays open with a screenshot as proof; the
+  final button (send, save, publish, pay, accept) is always left to you. Passwords, codes, card and bank numbers and
+  keys are never typed, a terms box is never ticked, and a value that looks like a card number, IBAN or key stops the
+  task before any page opens. `{{name}}` placeholders come from what you type, then from `forms.values`. A template
+  marked `template_only` never runs.
+
 - **YouTube Studio by browser** (experimental, off unless `experimental.youtube_studio`). A thumbnail or captions
   step that the YouTube API refused with HTTP 403 is done in YouTube Studio in your own Chrome instead, through new
   browser-worker tasks (`youtube_studio.thumbnail`, `youtube_studio.captions`, `youtube_studio.check`). Each task

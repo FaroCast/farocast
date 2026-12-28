@@ -51,7 +51,7 @@ in `ui/src/studio/Shell.tsx`.
 | Publish | Calendar | Calendar, Approvals |
 | Audience | Comments, Insights, Guests | |
 | Workspace | Projects, Library, Profile | Projects: Projects, Files |
-| (pinned at the bottom) | Logs, Settings | |
+| (pinned at the bottom) | Logs, Settings | Settings: General, Forms (when form tasks are on) |
 
 Agents, Library, Videos and Clips are optional parts: each shows only when its settings section is enabled
 (`agents.enabled`, `library.enabled`, `video.enabled`, `clips.enabled`). An entry whose tabs are all off is hidden, and an

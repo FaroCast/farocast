@@ -1109,3 +1109,17 @@ experimental:
   gemini_images: false     # generate images through your Gemini account in Chrome
   google_images: false     # search Google Images in Chrome for reference pictures
   youtube_studio: false    # do a refused YouTube thumbnail or captions step in YouTube Studio in Chrome
+
+# Form tasks (Studio > Settings > Forms; browser tasks forms.fill and forms.open_pages). A form task opens a page in a tab
+# of its own, fills it and leaves the final button to you; it never types passwords, codes, card or bank numbers or keys.
+# values fill the {{name}} placeholders of every form task unless the form gives its own; put only public details
+# here (the name you go by, the inbox you give out, your website), in config/local.yaml. Templates live in
+# shared/form-tasks; your own tasks go in tasks_dir (default: form-tasks in the Farocast data folder). Off until you
+# turn it on (enabled: true); it then shows as Settings > Forms.
+forms:
+  enabled: false
+  tasks_dir: ""
+  values:
+    name: ""
+    public_email: ""
+    website: ""
