@@ -94,7 +94,8 @@ def test_from_text_to_checked_files(film):
     out = film.steps(job)["check video"].output
     assert status == "needs_you" and out["blocked"] == [] and out["report"]["verdict"] == "look" or out["report"]["verdict"] == "clean", out["report"]
     assert sorted(x.name for x in d.iterdir()) == sorted(["handoff.json", "plan.json", "long-script.md", "short-01-script.md", "short-02-script.md",
-                                                          "narration-long.md", "narration-short-01.md", "narration-short-02.md"])
+                                                          "narration-long.md", "narration-short-01.md", "narration-short-02.md", "qa.md"])
+    assert (d / "qa.md").read_text().startswith("# QA on the video scripts: ")
     n = (d / "narration-long.md").read_text()
     assert n.count("## SLIDE") == 2 and all(ln.startswith(("> ", "#", "<!--")) or not ln for ln in n.splitlines())
     h = json.loads((d / "handoff.json").read_text())
@@ -106,8 +107,13 @@ def test_a_cloned_voice_is_blocked_until_consent_is_recorded_and_again_when_with
     job, status, d = film.film(voice={"engine": "clone", "person": "Ada Example", "sample": "ada.wav"}, look="podcast", people=["Ada Example"])
     out = film.steps(job)["check video"].output
     assert status == "needs_you" and out["report"]["verdict"] == "stop" and not (d / "handoff.json").exists()
+    from chief import tools as T  # the chief sees this stop
+    q = T.verdicts([film.steps(job)["check video"]], str(d.parent))
+    assert q[0]["verdict"] == "stop" and q[0]["file"].endswith("video/long-script.md") and q[0]["qa_file"].endswith("video/qa.md")
+    assert "no recorded consent for the voice" in q[0]["serious"][0]
     assert out["blocked"] == ["there is no recorded consent for the voice of Ada Example", "there is no recorded consent for the face of Ada Example"]
-    again = lambda: O.finish_video(O._Job(film.sf, film.cfg, job, film.ws))[2]
+    def again():
+        return O.finish_video(O._Job(film.sf, film.cfg, job, film.ws))[2]
     with film.sf() as s:
         s.add_all([TeamConsent(person="Ada Example", use=u, given_by="Ada Example", given_on="2026-01-01", proof="letter") for u in ("voice", "face")])
         s.commit()

@@ -40,7 +40,7 @@ def stocked(film):  # noqa: F811
 def test_the_library_is_asked_first_and_the_output_says_what_was_used(stocked):
     job, status = stocked.go(_whole(), recipe="outline", topic="crews on wind farms")
     r = stocked.steps(job)["research"].output
-    assert status == "needs_you" and [s["material"] for s in r["sources"]] == ["crew-notes", "crew-rumour", None, None]
+    assert status == "needs_you" and [s["material"] for s in r["sources"]] == ["crew-notes", "crew-rumour", None]  # the forum thread with no word of the topic is left out
     assert r["sources"][0]["kind"] == "yours" and r["sources"][1]["kind"] == "library" and r["library_used"] == ["crew-notes"] and r["web_searched"]
     assert "secret" not in json.dumps(r)
     with stocked.sf() as s:

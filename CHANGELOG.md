@@ -196,6 +196,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Agent team: research keeps to the topic, and outline jobs leave files.** A search result in which too few of the
+  idea's words stand (`agents.research_min_share`) is left out before a model reads it, and an outline job now writes
+  `research.md` and `outline.md` in its folder. A repair job (`revise`, used by the chief agent) has QA check a text
+  and lets the agent who writes that kind of text repair what QA found. QA reads a non-breaking hyphen or a narrow
+  space as the plain one, and a claim in the very words of the source is a look, not a stop.
+
 - **Posts in a nested platform folder** (`linkedin/newsletter/posts/`) now get that folder's platform when Write
   lists them or you send them for approval, instead of the inner folder's name.
 

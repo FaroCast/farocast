@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from content_lint import lint_text
@@ -98,7 +99,7 @@ _EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U000
 _NO_EMOJI = ("removed emojis", lambda t: re.sub(r"[ \t]{2,}", " ", _EMOJI.sub("", t)))  # only with agents.strip_emojis
 _REPAIRS: List[Tuple[str, Callable[[str], str]]] = [
     ("removed spaces at line ends and extra empty lines", lambda t: re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+$", "", t, flags=re.M)).strip()),
-    ("took out invisible characters", lambda t: re.sub("[\u200b\u2060\ufeff]", "", t).replace("\u00a0", " ")),
+    ("took out invisible characters", lambda t: re.sub("[\u200b\u2060\ufeff]", "", t).replace("\u00a0", " ").replace("\u202f", " ").replace("\u2011", "-")),
     ("wrote number ranges with a hyphen", lambda t: re.sub(r"(?<=\d)\s?[\u2013\u2014]\s?(?=\d)", "-", t)),
     ("took a set of quotation marks off the whole text", lambda t: t[1:-1].strip() if len(t) > 2 and t[0] == '"' == t[-1] and '"' not in t[1:-1] else t),
 ]
@@ -127,10 +128,21 @@ def _first_change(a: str, b: str) -> Tuple[str, str]:
 
 # ---------- the model's reading ----------
 
-def keep_real(raw: Any, d: Draft) -> Tuple[List[Problem], int]:
-    """The model's problems whose quote really stands in the text. Returns them and how many were thrown away."""
-    norm = lambda t: re.sub(r"\W+", " ", t).strip().lower()
+def _fold(t: str) -> str:
+    """Characters that look alike read alike: a non-breaking hyphen or a minus is a hyphen, a narrow or fixed space a space,
+    so "GPT\u2011OSS" with a non-breaking hyphen is not read as a name changed from "GPT-OSS"."""
+    t = unicodedata.normalize("NFKC", t or "")
+    return re.sub("[\u00a0\u2009\u202f]", " ", re.sub("[\u2010-\u2015\u2212]", "-", t))
+
+
+def keep_real(raw: Any, d: Draft, source: str = "") -> Tuple[List[Problem], int]:
+    """The model's problems whose quote really stands in the text. Returns them and how many were thrown away. A claim
+    called unsupported whose very words stand in the source is kept for a look, not as a stop: a figure the
+    article states in the same words is no reason to stop a post."""
+    def norm(t: str) -> str:
+        return re.sub(r"\W+", " ", _fold(t)).strip().lower()
     texts, out, dropped = [norm(p) for p in d.parts], [], 0
+    src = f" {norm(source)} " if source else ""
     for x in raw if isinstance(raw, list) else []:
         q = norm(str((x or {}).get("quote") or "")) if isinstance(x, dict) else ""
         at = next((i for i, t in enumerate(texts) if len(q) >= 8 and q in t), None)
@@ -138,8 +150,10 @@ def keep_real(raw: Any, d: Draft) -> Tuple[List[Problem], int]:
             dropped += 1
             continue
         kind = x.get("kind") if x.get("kind") in ("unsupported", "voice", "private", "address", "unclear") else "unclear"
-        out.append(Problem(kind=kind, what=str(x["what"])[:300], quote=str(x["quote"])[:200], part=at, found_by="model",
-                           serious=bool(x.get("serious")) and kind in ("unsupported", "private", "address")))
+        what, serious = str(x["what"])[:300], bool(x.get("serious")) and kind in ("unsupported", "private", "address")
+        if kind == "unsupported" and src and f" {q} " in src:
+            what, serious = what[:240] + " (the source has these same words; worth a look, not a stop)", False
+        out.append(Problem(kind=kind, what=what, quote=str(x["quote"])[:200], part=at, found_by="model", serious=serious))
     return out, dropped
 
 

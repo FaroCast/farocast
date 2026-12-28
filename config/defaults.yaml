@@ -1051,6 +1051,7 @@ agents:
   profile_chars: 6000                      # facts about the writer in one agent's instructions
   max_tokens: {research: 2000, outline: 2000, section: 2200, post: 4000, qa: 2000, producer: 4000}
   research_queries: 3                      # searches per job, each on every service under brainstorm.sources
+  research_min_share: 0.34                 # a search result is kept for research when this share of the idea's words stands in its title or snippet
   qa_fix_rounds: 1                         # how often the writer of a text may repair what QA found
   maintenance_posts: 40                    # drafts the maintenance check reads in one run
   strip_emojis: false                      # true: QA's safe repairs also take emojis out

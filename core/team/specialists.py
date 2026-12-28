@@ -151,6 +151,11 @@ def research(ctx: Ctx, topic: str, notes: str = "") -> ResearchNotes:
                 found += B.TOOLS[name](q, int((bc.get("per_query") or {}).get(name, 3)), ctx.folder, f"q{i + 1}")
             except Exception as exc:  # one service down must not stop the rest
                 failed.append(f"{name}: {str(exc)[:100]}")
+    from team.relevance import rank
+    kept, dropped = rank(found[len(mine):], topic, notes, float(ctx.settings.get("research_min_share", 0.34)))
+    if dropped and (kept or mine):  # results on another subject go before the model reads any
+        found = found[: len(mine)] + kept
+        failed.append(f"{dropped} results left out as off the topic")
     sources, seen = [], set()
     for x in found:
         k = (x.get("url") or x["title"]).lower()
@@ -172,7 +177,7 @@ def research(ctx: Ctx, topic: str, notes: str = "") -> ResearchNotes:
             left.append(f.text + (" (only background sources)" if real else " (no such source)"))
     if not keep:
         raise ContractError("no finding rests on a paper; give sources of your own or another topic")
-    gaps = got.gaps + [f"search failed: {x}" for x in failed]
+    gaps = got.gaps + [x if x.endswith("off the topic") else f"search failed: {x}" for x in failed]
     cited = {x for f in keep for x in f.sources}
     return ResearchNotes(findings=keep, gaps=gaps, sources=sources, left_out=left, web_searched=web, library_used=[s.material for s in sources if s.material and s.n in cited])
 

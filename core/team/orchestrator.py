@@ -33,7 +33,10 @@ RECIPES: Dict[str, Dict[str, Any]] = {
     "video": {"label": "Video scripts from a text", "from": "text",
               "help": "A long script with chapters and several short ones, with the narration and a file for the renderer. Nothing is rendered."},
     "check": {"label": "Check a text", "from": "text", "help": "Only QA: rules first, then a reading against the writer profile."},
+    "revise": {"label": "Repair a text", "from": "text", "chief": True,
+               "help": "QA checks a text, the agent who writes that kind of text repairs what QA found, and QA checks it again."},
 }
+WRITERS = ("linkedin", "newsletter", "xthread", "captions", "article")  # who may repair a text in a revise job
 _RUN = threading.Lock()  # one job at a time: the model server is slow and shared
 _STOP: set = set()
 
@@ -70,6 +73,10 @@ def plan(r: JobRequest, cfg: Optional[Dict[str, Any]] = None) -> List[Dict[str, 
             steps += [(p, p), ("qa", f"check {p}")]
     if r.recipe == "check":
         steps += [("qa", "check text")]
+    if r.recipe == "revise":
+        if (r.options.get("writer") or "linkedin") not in WRITERS:
+            raise ValueError("choose who writes this kind of text: " + ", ".join(WRITERS))
+        steps += [("qa", "revise text")]
     if r.recipe == "video":
         steps += [("producer", "long video"), ("producer", "shorts"), ("qa", "check video")]
     return [{"n": i + 1, "agent": a, "task": t} for i, (a, t) in enumerate(steps)]
@@ -171,6 +178,8 @@ class _Job:
             return self.video(c, task)
         if task == "check video":
             return self.check_video(c)
+        if task == "revise text":
+            return self.revise(c)
         if task.startswith("check "):
             return self.check(c, task[6:])
         raise ValueError(f"no agent knows the task {task}")
@@ -200,6 +209,14 @@ class _Job:
         rep.problems = [qa.Problem(kind="rule", what=x, serious=True, part=i) for i, v in enumerate(plan.videos) for x in problems[v.id]] + rep.problems
         rep.verdict = "stop" if blocked or any(p.serious for p in rep.problems) else rep.verdict
         return {"draft": r["draft"], "report": rep.model_dump(), "plan": plan.model_dump(), "blocked": blocked, "files": files, "library_used": _used(plan)}
+
+    def revise(self, c: S.Ctx) -> Dict[str, Any]:
+        """QA on a text you name, with its kind of writer to repair what QA finds (the chief asks for this when QA said stop)."""
+        title, text, link, _ = self.source()
+        writer = self.request.options.get("writer") or "linkedin"
+        parts = [p for p in re.split(r"\n\s*\n", text) if p.strip()] if writer == "xthread" else [text]
+        d = Draft(platform=S.PLATFORM[writer], parts=parts, link=link, title=title, written_by=writer)
+        return review(c, d, str(self.request.options.get("against") or text), self.ctx(writer))
 
     def check(self, c: S.Ctx, what: str) -> Dict[str, Any]:
         if what == "text":
@@ -245,7 +262,7 @@ def review(c: S.Ctx, d: Draft, source: str, author: Optional[S.Ctx], sources: in
 
     def reading(x: Draft):
         try:
-            got, dropped = qa.keep_real(S.read_as_qa(c, x, source), x)
+            got, dropped = qa.keep_real(S.read_as_qa(c, x, source), x, source)
             return got, True, f"{dropped} remarks of the model were left out because their quote is not in the text." if dropped else ""
         except S.ContractError as exc:
             return [], False, f"No model could read this text, so only the rules were checked ({str(exc)[:160]})."
@@ -263,7 +280,8 @@ def review(c: S.Ctx, d: Draft, source: str, author: Optional[S.Ctx], sources: in
                 notes.append(f"The {author.box.card['display_name']} could not repair it ({str(exc)[:120]}).")
                 break
             nf, (ns, nread, nnote) = rules(new), reading(new)
-            weigh = lambda ps: (sum(p.serious for p in ps), len(ps))
+            def weigh(ps):
+                return sum(p.serious for p in ps), len(ps)
             if not nread and read or weigh(nf + ns) >= weigh(found + seen):
                 notes.append("A repair was tried and did not make the text better, so the first version stays.")
                 break
@@ -399,6 +417,12 @@ def _step(job: _Job, st: Dict[str, Any]) -> Optional[str]:
 def _write(job: _Job, task: str, out: Dict[str, Any]) -> None:
     """The result as a file beside its sources, so that a job can be read without the app."""
     name = re.sub(r"[^a-z0-9]+", "-", task.removeprefix("check "))
+    if task == "check video" and out.get("report"):  # the scripts are written by finish_video; QA's findings beside them
+        r = QaReport.model_validate(out["report"])
+        lines = [f"# QA on the video scripts: {r.verdict}", "", r.note, ""] + [f"- {'SERIOUS ' if p.serious else ''}{p.kind}: {p.what}" + (f' ("{p.quote}")' if p.quote else "") for p in r.problems]
+        (job.folder / "video").mkdir(parents=True, exist_ok=True)
+        (job.folder / "video" / "qa.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return
     if task in ("long video", "shorts", "check video"):
         return  # written by finish_video
     if "draft" in out and "report" in out:
@@ -408,6 +432,20 @@ def _write(job: _Job, task: str, out: Dict[str, Any]) -> None:
         (job.folder / f"{name}-qa.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     elif "parts" in out:
         (job.folder / f"{name}.md").write_text(Draft.model_validate(out).text + "\n", encoding="utf-8")
+    elif task == "research":  # an outline job keeps its notes as a file, not only the raw search answers
+        n = ResearchNotes.model_validate(out)
+        lines = ["# Research notes", ""] + [f"- {f.text} [{', '.join(map(str, f.sources))}]" for f in n.findings]
+        lines += (["", "## Gaps", ""] + [f"- {g}" for g in n.gaps]) if n.gaps else []
+        lines += ["", "## Sources", ""] + [f"{s.n}. {s.title} ({s.year or 'n.d.'}, {s.kind})" + (f" {s.url}" if s.url else "") for s in n.sources]
+        (job.folder / "research.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    elif task == "outline":
+        o = Outline.model_validate(out)
+        lines = [f"# {o.title}", "", f"Angle: {o.angle}"] + ([f"Audience: {o.audience}"] if o.audience else []) + [""]
+        for x in o.sections:
+            cite = f"[{', '.join(map(str, x.sources))}]" if x.sources else ""
+            lines += [f"## {x.heading}", "", x.point + (f" {cite}" if cite and cite not in x.point else ""), ""]  # the writer may have cited already
+        lines += (["## To check", ""] + [f"- {c}" for c in o.to_check]) if o.to_check else []
+        (job.folder / "outline.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
 
 
 def maintain(sf, cfg, root: pathlib.Path, files: List[Tuple[pathlib.Path, str]]) -> List[Dict[str, Any]]:
