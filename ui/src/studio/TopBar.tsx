@@ -33,10 +33,10 @@ export const ago = (iso: string | null | undefined) => {
 };
 
 const KIND: Record<Note["kind"], { icon: IconName; tone: string }> = {
-  approval: { icon: "check", tone: "bg-signal-wait/15 text-[#8a5d00]" },
+  approval: { icon: "check", tone: "bg-signal-wait/15 text-signal-wait-ink" },
   failed: { icon: "alert", tone: "bg-signal-fail/10 text-signal-fail" },
   upcoming: { icon: "clock", tone: "bg-sea-tint text-sea-dark" },
-  comment: { icon: "comments", tone: "bg-[#e8f0fb] text-[#0A66C2]" },
+  comment: { icon: "comments", tone: "bg-sea-tint text-sea-dark" },
   sync: { icon: "link", tone: "bg-sea-tint text-sea-dark" },
   info: { icon: "dot", tone: "bg-line/60 text-ink-soft" },
   reminder: { icon: "projects", tone: "bg-line/60 text-ink-soft" },

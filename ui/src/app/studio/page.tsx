@@ -65,7 +65,7 @@ export default function Home() {
           </p>
         </div>
         <Link href="/studio/brainstorm" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium hover:border-ink-muted">
-          <Icon name="brainstorm" size={16} />Brainstorm a new idea
+          <Icon name="brainstorm" size={16} />New idea
         </Link>
       </header>
       {home.error && <div className="mb-4"><Notice kind="error">{home.error}</Notice></div>}

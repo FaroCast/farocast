@@ -7,7 +7,7 @@ import { api, FileEntry, FileProject } from "@/studio/api";
 import { STAGES } from "@/studio/Stage";
 
 const STAGE_DOT: Record<string, string> = {
-  idea: "bg-ink-muted/40", research: "bg-[#7c5cc4]", drafting: "bg-signal-wait", "partly live": "bg-sea",
+  idea: "bg-ink-muted/40", research: "bg-signal-research", drafting: "bg-signal-wait", "partly live": "bg-sea",
   live: "bg-signal-live/60", complete: "bg-signal-live",
 };
 
@@ -15,8 +15,8 @@ const KIND: [RegExp, string][] = [
   [/\.(md|markdown|txt)$/i, "text-ink-soft"],
   [/\.(png|jpe?g|gif|webp|svg)$/i, "text-sea"],
   [/\.pdf$/i, "text-signal-fail"],
-  [/\.(ya?ml|json|toml|ini|cfg|csv|tsv)$/i, "text-[#9A5B00]"],
-  [/\.(py|m?js|ts|tsx|jsx|sh|css|html)$/i, "text-[#2D5B8A]"],
+  [/\.(ya?ml|json|toml|ini|cfg|csv|tsv)$/i, "text-filetype-data"],
+  [/\.(py|m?js|ts|tsx|jsx|sh|css|html)$/i, "text-filetype-code"],
 ];
 const kindCls = (name: string) => (KIND.find(([re]) => re.test(name)) || [null, "text-ink-muted"])[1];
 
@@ -215,10 +215,10 @@ export default function Tree({ t, projects, active, focus, setFocus, onOpen, onC
               {e.dir && <svg viewBox="0 0 10 10" className={`h-2.5 w-2.5 transition-transform ${open ? "rotate-90" : ""}`}><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>}
             </span>
             <Glyph dir={e.dir} open={open} project={!!proj} name={e.name} />
-            <span className={`min-w-0 flex-1 truncate ${isActive ? "font-medium" : ""} ${e.git ? "text-[#8a5d00]" : ""}`}>{e.name}</span>
+            <span className={`min-w-0 flex-1 truncate ${isActive ? "font-medium" : ""} ${e.git ? "text-signal-wait-ink" : ""}`}>{e.name}</span>
             {proj?.stage && <span title={STAGES[proj.stage]?.label} className={`h-2 w-2 shrink-0 rounded-full ${STAGE_DOT[proj.stage] || "bg-line"}`} />}
-            {e.dir && !!e.changed && <span className="shrink-0 text-[10.5px] tabular-nums text-[#8a5d00]" title={`${e.changed} changed files`}>{e.changed}</span>}
-            {e.git && <span className="w-3 shrink-0 text-center text-[11px] font-semibold text-[#8a5d00]" title={e.git === "A" ? "New, not yet committed" : "Changed since the last commit"}>{e.git}</span>}
+            {e.dir && !!e.changed && <span className="shrink-0 text-[10.5px] tabular-nums text-signal-wait-ink" title={`${e.changed} changed files`}>{e.changed}</span>}
+            {e.git && <span className="w-3 shrink-0 text-center text-[11px] font-semibold text-signal-wait-ink" title={e.git === "A" ? "New, not yet committed" : "Changed since the last commit"}>{e.git}</span>}
           </div>
         );
       })}

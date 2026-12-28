@@ -49,7 +49,7 @@ function PostRow({ p, slug, picked, onPick, onView, viewing }:
           <p className="truncate text-xs text-ink-muted">Points to {Object.values(p.links).map((u, i) => (
             <a key={i} href={u} target="_blank" rel="noreferrer" className="mr-2 text-sea hover:underline">{u.replace(/^https?:\/\//, "").slice(0, 48)}</a>))}</p>
         )}
-        {p.issues.map((i) => <p key={i} className="text-xs text-[#8a5d00]">{i}</p>)}
+        {p.issues.map((i) => <p key={i} className="text-xs text-signal-wait-ink">{i}</p>)}
         {p.notes.map((i) => <p key={i} className="text-xs text-ink-muted">{i}</p>)}
       </div>
       <div className="flex flex-col items-end gap-1.5">
@@ -107,7 +107,7 @@ function Overview({ data, slug, entries, base, onView, onSend }:
                 <PlatformLogo platform={pl} size={28} />
                 <div>
                   <p className="text-[14.5px] font-semibold leading-tight">{platformName(pl)}</p>
-                  <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${state === "live" ? "text-signal-live" : state === "written" ? "text-[#8a5d00]" : "text-ink-muted"}`}>
+                  <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${state === "live" ? "text-signal-live" : state === "written" ? "text-signal-wait-ink" : "text-ink-muted"}`}>
                     <Icon name={state === "live" ? "check" : state === "written" ? "write" : "dot"} size={13} />
                     {state === "live" ? "Live" : state === "written" ? "Written, not live" : optional ? "Not planned" : "Not started"}
                   </p>
@@ -137,7 +137,7 @@ function Overview({ data, slug, entries, base, onView, onSend }:
                 {!posts.length && !urls.length && <p className="text-xs text-ink-muted">Nothing written for {platformName(pl)} yet.</p>}
                 {(waiting > 0 || failed > 0 || next) && (
                   <p className="text-xs">
-                    {waiting > 0 && <Link href="/studio/approvals" className="mr-3 font-medium text-[#8a5d00] hover:underline">{waiting} waiting for your approval</Link>}
+                    {waiting > 0 && <Link href="/studio/approvals" className="mr-3 font-medium text-signal-wait-ink hover:underline">{waiting} waiting for your approval</Link>}
                     {failed > 0 && <Link href="/studio/approvals" className="mr-3 font-medium text-signal-fail hover:underline">{failed} failed to go out</Link>}
                     {next && <span className="text-ink-soft">Approved, goes out {fmtDate(next.scheduled_for, true)}</span>}
                   </p>
@@ -217,7 +217,7 @@ export default function ProjectPage() {
       {error && <Notice kind="error">{error}</Notice>}
       {data && data.issues.length > 0 && (
         <div className="mb-4 rounded-md border border-signal-wait/40 bg-signal-wait/5 px-4 py-2.5 text-sm">
-          <p className="font-medium text-[#8a5d00]">Gaps in the record</p>
+          <p className="font-medium text-signal-wait-ink">Gaps in the record</p>
           <ul className="mt-1 list-disc pl-5 text-ink-soft">{data.issues.map((i) => {
             const m = /^([a-z_]+): (.*)$/.exec(i);
             return <li key={i}>{m ? <><span className="font-medium text-ink">{platformName(m[1])}</span>, {m[2]}</> : i}</li>;

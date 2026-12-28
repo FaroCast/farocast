@@ -84,7 +84,7 @@ export default function SearchTab({ providers, onSave }: { providers: ProvidersR
                   {f.author && <>, by {f.author_url ? <a href={f.author_url} target="_blank" rel="noreferrer" className="underline decoration-line underline-offset-2 hover:decoration-current">{f.author}</a> : f.author}</>}
                 </p>
               ) : (
-                <p className="w-fit rounded bg-signal-wait/15 px-1.5 py-0.5 text-[12px] font-medium text-[#8a5d00]">{f.note || "Licence unknown, check before use"}</p>
+                <p className="w-fit rounded bg-signal-wait/15 px-1.5 py-0.5 text-[12px] font-medium text-signal-wait-ink">{f.note || "Licence unknown, check before use"}</p>
               )}
               <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                 {f.page_url ? <a href={f.page_url} target="_blank" rel="noreferrer" className="text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Source page</a> : <span />}

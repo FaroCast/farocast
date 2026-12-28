@@ -22,7 +22,7 @@ type Hit = { graph: string; kind: string; type: string; label: string; text: str
 
 const KINDS: [string, string][] = [["topic", "Speaks on"], ["quote", "Quotes"], ["appearance", "Appears in"], ["link", "Their own links"]];
 const STATUS: Record<string, string> = { proposed: "To check", confirmed: "Confirmed", rejected: "Rejected" };
-const pill = (s: string) => `rounded px-1.5 py-0.5 text-[11px] font-medium ${s === "confirmed" ? "bg-signal-live/10 text-signal-live" : s === "rejected" ? "bg-line/60 text-ink-muted" : "bg-amber-100 text-amber-800"}`;
+const pill = (s: string) => `rounded px-1.5 py-0.5 text-[11px] font-medium ${s === "confirmed" ? "bg-signal-live/10 text-signal-live" : s === "rejected" ? "bg-line/60 text-ink-muted" : "bg-signal-wait-tint text-signal-wait-ink"}`;
 
 function GuestDetail({ k, onChange }: { k: string; onChange: () => void }) {
   const d = useApi<Detail>(`/api/guests/${k}`, [k]);
@@ -195,7 +195,7 @@ function SharedGraphs() {
         </form>
         {hits && (hits.length ? <ul className="mt-3 divide-y divide-line">{hits.map((h, i) => (
           <li key={i} className="grid gap-2 py-2 text-sm md:grid-cols-[11rem_1fr]">
-            <span className={`h-fit w-fit rounded px-1.5 py-0.5 font-mono text-[11px] ${h.graph.startsWith("imported:") ? "bg-amber-100 text-amber-800" : "bg-sea-tint text-sea-dark"}`}>{h.graph}</span>
+            <span className={`h-fit w-fit rounded px-1.5 py-0.5 font-mono text-[11px] ${h.graph.startsWith("imported:") ? "bg-signal-wait-tint text-signal-wait-ink" : "bg-sea-tint text-sea-dark"}`}>{h.graph}</span>
             <span className="min-w-0">{h.label}<span className="block text-xs text-ink-muted">{h.type}{h.text ? `, ${h.text.slice(0, 140)}` : ""}{h.source ? `. From ${h.source}` : ""}{h.private ? ". Private, never exported" : ""}</span></span>
           </li>))}</ul> : <p className="mt-2 text-sm text-ink-muted">Nothing in any graph holds all of those words.</p>)}
       </div>

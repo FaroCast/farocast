@@ -18,7 +18,15 @@ const config: Config = {
         paper: "#F3F5F7",
         line: "#D8DEE5",
         sea: { DEFAULT: "#0E7470", dark: "#0A5956", tint: "#E3F1F0" },
-        signal: { live: "#2F7D4F", wait: "#C98A0B", fail: "#B5342B", draft: "#64748B" },
+        // State colours (DESIGN.md, "Colors"). wait.ink is the waiting colour for text (5.8 to 1 on white; wait itself is
+        // 2.9 to 1, so it is for dots, fills and borders only); research marks the research stage of a project.
+        signal: { live: "#2F7D4F", draft: "#64748B",
+          wait: { DEFAULT: "#C98A0B", ink: "#8A5D00", tint: "#FFF8E8", line: "#F3C969", mark: "#FBE7B5" },
+          fail: { DEFAULT: "#B5342B", dark: "#962A22" },
+          research: { DEFAULT: "#7C5CC4", ink: "#5B3FA0", tint: "#EFE9FB" } },
+        // The editor's page and the file colours of the Files tree (data files, code files).
+        sheet: "#FCFCFB",
+        filetype: { data: "#9A5B00", code: "#2D5B8A" },
       },
     },
   },

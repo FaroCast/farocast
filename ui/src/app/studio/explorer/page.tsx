@@ -451,7 +451,7 @@ function Workbench() {
             </div>
             {cur && (showPreview || panel === "details") && (
               <aside aria-label={showPreview ? "Preview" : "Details"}
-                className={`min-h-0 overflow-y-auto overflow-x-hidden bg-[#FCFCFB] ${wide ? "w-[44%] min-w-[340px] max-w-[760px] border-l border-line" : "absolute inset-0 z-10"}`}>
+                className={`min-h-0 overflow-y-auto overflow-x-hidden bg-sheet ${wide ? "w-[44%] min-w-[340px] max-w-[760px] border-l border-line" : "absolute inset-0 z-10"}`}>
                 {showPreview ? <Preview path={cur.path} text={cur.text} />
                   : <Details tab={cur} project={project} fields={stats?.fields || []} wordCount={stats?.words} />}
               </aside>
@@ -463,8 +463,8 @@ function Workbench() {
       {/* ---------- status bar ---------- */}
       <footer className="flex h-7 shrink-0 items-center gap-4 bg-ink px-3 text-[12px] text-white/75">
         <span className="min-w-0 truncate">{cur ? (wide ? cur.path : cur.name) : "No file open"}</span>
-        {cur && dirty(cur) && (wide ? <span className="shrink-0 text-[#F3C969]">Unsaved, Ctrl S to save</span>
-          : <button onClick={() => save()} className="shrink-0 rounded bg-[#F3C969] px-2 font-medium text-ink">Save</button>)}
+        {cur && dirty(cur) && (wide ? <span className="shrink-0 text-signal-wait-line">Unsaved, Ctrl S to save</span>
+          : <button onClick={() => save()} className="shrink-0 rounded bg-signal-wait-line px-2 font-medium text-ink">Save</button>)}
         {cur && cur.kind === "text" && !dirty(cur) && <span className="text-white/50">Saved</span>}
         <span className="ml-auto flex shrink-0 items-center gap-3 sm:gap-4">
           {cur?.kind === "text" && cursor && wide && <span className="tabular-nums">Ln {cursor.line}, Col {cursor.col}{cursor.selected ? ` (${cursor.selected} selected)` : ""}</span>}
@@ -522,7 +522,7 @@ function Welcome({ recent, onOpen, onQuick }: { recent: string[]; onOpen: (p: st
   const keys: [string, string][] = [["Ctrl P", "Find a file by name"], ["Ctrl S", "Save"], ["Ctrl F", "Find and replace in the file"],
     ["Ctrl Shift F", "Search every file"], ["F2", "Rename in the tree"], ["Delete", "Move to the trash, from the tree"]];
   return (
-    <div className="flex h-full items-start justify-center overflow-auto bg-[#FCFCFB] px-8 pt-[12vh]">
+    <div className="flex h-full items-start justify-center overflow-auto bg-sheet px-8 pt-[12vh]">
       <div className="w-full max-w-xl">
         <h1 className="text-[22px] font-semibold tracking-tight text-ink">Your workspace, as files</h1>
         <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">
@@ -641,7 +641,7 @@ function SearchPanel({ onOpen }: { onOpen: (path: string, line?: number) => void
   const mark = (text: string) => {
     const i = text.toLowerCase().indexOf(q.toLowerCase());
     if (i < 0 || !q) return text;
-    return <>{text.slice(0, i)}<mark className="rounded-sm bg-[#FBE7B5] text-ink">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+    return <>{text.slice(0, i)}<mark className="rounded-sm bg-signal-wait-mark text-ink">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -772,7 +772,7 @@ function DialogBox({ d, close, onError }: { d: Dialog; close: () => void; onErro
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={close} className="rounded-md border border-line px-3 py-1.5 text-[14px] text-ink hover:border-ink-muted">Cancel</button>
           <button type="submit" autoFocus={d.kind === "confirm"} disabled={busy || (d.kind === "prompt" && !v.trim())}
-            className={`rounded-md px-3 py-1.5 text-[14px] font-medium text-white disabled:opacity-50 ${/trash|without saving/i.test(d.action) ? "bg-signal-fail hover:bg-[#962a22]" : "bg-sea hover:bg-sea-dark"}`}>
+            className={`rounded-md px-3 py-1.5 text-[14px] font-medium text-white disabled:opacity-50 ${/trash|without saving/i.test(d.action) ? "bg-signal-fail hover:bg-signal-fail-dark" : "bg-sea hover:bg-sea-dark"}`}>
             {busy ? "Working" : d.action}
           </button>
         </div>
