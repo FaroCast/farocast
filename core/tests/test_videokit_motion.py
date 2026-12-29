@@ -1,4 +1,5 @@
 """The video producer's tools (core/videokit): motion graphics and the play check."""
+import importlib.util
 import pathlib
 import shutil
 import subprocess
@@ -26,7 +27,7 @@ def _photo(path: pathlib.Path, size=(1600, 900), colour=(40, 90, 120), exif=Fals
     return path
 
 
-can_render = J.chromium({}) is not None and shutil.which("ffmpeg") is not None
+can_render = importlib.util.find_spec("playwright") is not None and J.chromium({}) is not None and shutil.which("ffmpeg") is not None
 needs_browser = pytest.mark.skipif(not can_render, reason="no headless Chromium or ffmpeg here")
 
 

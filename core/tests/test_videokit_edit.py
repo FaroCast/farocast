@@ -1,4 +1,5 @@
 """The video producer's tools (core/videokit): finding a lesson, the screenplay, subtitles, the cut and the work queue."""
+import importlib.util
 import pathlib
 import shutil
 
@@ -87,7 +88,7 @@ def test_place_picks_matching_pictures_and_never_the_same_twice_in_a_row(tmp_pat
     assert got == ["assets/b.jpg", "assets/c.jpg", "assets/a.jpg"]   # the filler row leaves the turbine for the row that names it
 
 
-can_render = J.chromium({}) is not None and shutil.which("ffmpeg") is not None
+can_render = importlib.util.find_spec("playwright") is not None and J.chromium({}) is not None and shutil.which("ffmpeg") is not None
 
 
 @pytest.mark.skipif(not can_render, reason="no headless Chromium or ffmpeg here")

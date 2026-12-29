@@ -109,3 +109,8 @@ def test_no_link_yet_is_a_look_not_a_stop():
     # the writer is told "not published yet; write no link", so a post without one must not be stopped
     got = qa.check(Draft(platform="linkedin", parts=["The farm has two crews."]), SRC, L)
     assert [(p.kind, p.serious) for p in got] == [("link", False)]
+
+
+def test_a_link_placeholder_is_caught_but_a_markdown_link_is_not():
+    from team.qa import _PLACE
+    assert _PLACE.search("Read it here: [SUBSTACK LINK]") and not _PLACE.search("the [link](https://example.org)")

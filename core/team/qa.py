@@ -21,7 +21,7 @@ _URL = re.compile(r"https?://[^\s)\]>\"']+")
 _NUM = re.compile(r"(?<![\w.,/-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w/-]|[.,]\d)")
 _WORDNUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 _CITE = re.compile(r"\[(\d{1,3})\]")
-_PLACE = re.compile(r"\[CHECK[:\]]|\{article link\}|\bTODO\b|\bTBD\b|\bXX+\b|lorem ipsum", re.I)
+_PLACE = re.compile(r"\[CHECK[:\]]|(?-i:\[[A-Z][A-Z ]*LINK\])|\{article link\}|\bTODO\b|\bTBD\b|\bXX+\b|lorem ipsum", re.I)
 
 
 def sha(parts: List[str]) -> str:

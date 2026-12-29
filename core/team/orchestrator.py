@@ -83,16 +83,25 @@ def plan(r: JobRequest, cfg: Optional[Dict[str, Any]] = None) -> List[Dict[str, 
     return [{"n": i + 1, "agent": a, "task": t} for i, (a, t) in enumerate(steps)]
 
 
+def _real_link(*urls: Any) -> Optional[str]:
+    """The first web address among these; a placeholder such as "[SUBSTACK LINK]" in an unpublished article is no link."""
+    return next((str(u).strip() for u in urls if u and str(u).strip().startswith(("https://", "http://"))), None)
+
+
 def _title(name: str, root: Optional[pathlib.Path]) -> str:
-    """A file named as a topic or source reads as its first heading, else its name without date and hyphens; any other topic stays."""
+    """A file named as a topic or source reads as its front-matter title or first heading, else its name without date and
+    hyphens; any other topic stays."""
     if not re.search(r"\.(md|txt)$", name.strip()):
         return name
     f = pathlib.Path(name).expanduser()
     f = f if f.is_absolute() or root is None else root / f
     try:
-        head = next((x.lstrip("# ").strip() for x in f.read_text(encoding="utf-8", errors="replace").splitlines()[:40] if x.startswith("# ")), "")
+        lines = f.read_text(encoding="utf-8", errors="replace").splitlines()[:80]
     except OSError:
-        head = ""
+        lines = []
+    front = lines[1:lines.index("---", 1)] if lines[:1] == ["---"] and "---" in lines[1:] else []
+    head = next((x[6:].strip().strip("\"'") for x in front if x.startswith("title:")), "") \
+        or next((x.lstrip("# ").strip() for x in lines if x.startswith("# ")), "")
     return head or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", f.stem).replace("-", " ").strip().capitalize()
 
 
@@ -102,6 +111,9 @@ def create(sf, r: JobRequest, root: Optional[pathlib.Path] = None, cfg: Optional
         _source_file(root, r.source_path)
     title = _title(r.topic, root) if r.topic else _title(r.source_path, root) if r.source_path else " ".join((r.source_text or "").split()[:9])
     with sf() as s:
+        made = next((m for x in (r.topic, r.source_path, (r.options or {}).get("made_from"), (r.source_text or "")[:300].strip()) if x and (m := re.search(r"/jobs/([0-9a-f-]{36})/([^/]+)\.md$", x))), None)
+        if made and (parent := s.get(TeamJob, uuid.UUID(made.group(1)))):  # a draft of another job reads as that job and the draft's name
+            title = f"{parent.title}, {made.group(2)}"
         j = TeamJob(recipe=r.recipe, title=title[:255], request=r.model_dump(), plan=steps, status="waiting")
         s.add(j)
         s.commit()
@@ -162,7 +174,7 @@ class _Job:
         if self.request.source_path:
             from studio_api.writing import front_matter
             head, body = front_matter(_source_file(self.root, self.request.source_path).read_text(encoding="utf-8"))
-            link = self.request.link or head.get("substack_url") or head.get("medium_url")
+            link = _real_link(self.request.link, head.get("substack_url"), head.get("medium_url"))
             return str(head.get("title") or pathlib.Path(self.request.source_path).stem), body, link, 0
         text = self.request.source_text or ""
         return self.request.topic or " ".join(text.split()[:9]), text, self.request.link, 0
@@ -471,7 +483,7 @@ def maintain(sf, cfg, root: pathlib.Path, files: List[Tuple[pathlib.Path, str]])
     words, lint_cfg, out = (cfg.get("writer") or {}).get("private_words") or {}, _lint_cfg(cfg), []
     for f, platform in files[: int((cfg.get("agents") or {}).get("maintenance_posts", 40))]:
         head, body = front_matter(f.read_text(encoding="utf-8"))
-        link = head.get("substack_url") or head.get("medium_url")
+        link = _real_link(head.get("substack_url"), head.get("medium_url"))
         # its own text is the source: numbers and links cannot be judged here, everything else can
         found = [p for p in qa.check(Draft(platform=platform, parts=[body or " -"], written_by="you"), body, lint_cfg, private_words=words)
                  if not (p.kind == "link" and not link)]

@@ -522,7 +522,7 @@ def _request(recipe: str, a: BaseModel, c: Optional["Ctx"] = None):
     f = own_file(c, d.get("source_path")) if c else None
     if f is not None:
         d["source_path"], d["source_text"] = None, f.read_text(encoding="utf-8")
-    opts: Dict[str, Any] = {}
+    opts: Dict[str, Any] = {"made_from": str(f)} if f is not None else {}  # the job's title names the draft it came from
     if d.get("platforms"):
         opts["platforms"] = d.pop("platforms")
     d.pop("platforms", None)

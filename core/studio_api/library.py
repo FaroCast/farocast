@@ -293,7 +293,7 @@ def _reldir(d: pathlib.Path, c: Dict[str, Any]) -> str:
 
 def scan_topic(d: pathlib.Path, c, full: bool = False, parent: Optional[str] = None) -> Dict[str, Any]:
     kids = _child_projects(d, c)
-    own = lambda p: not any(k in p.parents for k in kids)  # noqa: E731  (a sub-project's files are its own)
+    own = lambda p: not any(p.is_relative_to(k) for k in kids)  # noqa: E731  (a sub-project's files are its own)
     posts = [read_post(f, d, c) for f in sorted(d.glob("**/posts/*.md")) if own(f)]
     partners = {p["platform"] for p in posts}
     for p in posts:  # a paid post's partner copy may be its own file in this project (a Patreon post)

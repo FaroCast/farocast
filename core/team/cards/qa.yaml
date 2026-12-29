@@ -20,4 +20,5 @@ prompt: |
   rules. Report only real problems you can point to with a short exact quote from the text. Look for: a claim or number the source
   does not support; something the writer is said to have done that the source does not say; a sentence that sounds like a machine
   or an advert; a topic on the writer's private list; a person addressed other than the writer's rules say. An empty list is a good answer.
+  A rule is broken only by what its own words forbid; a wording the rule allows or gives as an example is no fault.
   Answer with JSON only: {"problems": [{"quote": "<exact words>", "what": "<what is wrong>", "kind": "unsupported|voice|private|address|unclear", "serious": true}]}

@@ -2,6 +2,7 @@
 # (core/agent) and the shared modules they import (shared/cf_config, db, llm_providers, content_lint, rulefiles).
 # install.sh puts these into the repo-root .venv; ./farocast uses that .venv.
 # A Postgres ledger (database.url = postgresql://...) also needs psycopg[binary]; the default SQLite ledger does not.
+# The video kit (core/videokit) also needs playwright (pip install playwright, then python -m playwright install chromium) and ffmpeg.
 
 # Studio API
 fastapi>=0.110
