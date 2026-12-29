@@ -103,3 +103,9 @@ def test_a_claim_in_the_sources_own_words_is_a_look_not_a_stop():
     assert "source has these same words" in got[0].what
     new, _ = qa.repair(d)
     assert new.parts == ["GPT-OSS 120B went from 4.4 % to 50.4 % in one run."]
+
+
+def test_no_link_yet_is_a_look_not_a_stop():
+    # the writer is told "not published yet; write no link", so a post without one must not be stopped
+    got = qa.check(Draft(platform="linkedin", parts=["The farm has two crews."]), SRC, L)
+    assert [(p.kind, p.serious) for p in got] == [("link", False)]

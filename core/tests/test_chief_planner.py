@@ -112,6 +112,9 @@ def test_prompt_carries_answers_and_step_results(ctx):
 def test_workspace_find(ctx):
     got = T.workspace_find(ctx, T.FindArgs(query="two crews"))
     assert got.ok and got.result["paths"] == ["crews/substack/posts/2026-01-01-two-crews.md"]
+    # a path that starts with the workspace folder, naming a file rather than a topic: found, and its topic's main article given
+    by_path = T.workspace_find(ctx, T.FindArgs(query=f"{ctx.root.name}/crews/substack/posts/2026-01-01-two-crews"))
+    assert by_path.result["paths"] == ["crews/substack/posts/2026-01-01-two-crews.md"] and by_path.result["main_article"]
     assert not T.workspace_find(T.Ctx(sf=None, cfg={}, root=pathlib.Path("/nonexistent"), folder=ctx.folder), T.FindArgs(query="x y")).ok
 
 

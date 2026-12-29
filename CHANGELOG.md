@@ -260,6 +260,13 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The chief finds a file by its path.** A path that starts with the workspace folder's own name is found, and a query
+  that names a file rather than a topic gives that topic as the project, with its main article.
+- **No link yet is a look, not a stop.** The writer is told to write no link while the article is unpublished, so QA no
+  longer stops the post for it and the chief no longer repairs the same text in a loop.
+- **Plainer run reports.** A reference error lists only the results that hold something, and files the model's report
+  names that do not exist are listed under it.
+
 - **Comment labels on a real model.** One subject keeps one theme across batches (the themes already in use go to the
   model), sentiment is towards the post rather than its subject, and the job has 4000 answer tokens, since a thinking
   model used up 2000 on 17 comments and answered nothing. An empty model answer now says so instead of "no JSON: ''".

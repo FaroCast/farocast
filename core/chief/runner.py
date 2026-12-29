@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import threading
 import time
 import traceback
@@ -272,7 +273,7 @@ def _loop(sf, cfg: Dict[str, Any], run_id: str, root: Optional[pathlib.Path], ca
         stops = qa_stops(done)
         if d.kind == "done":
             # the model's own report may call a stopped text ready, so a fix-first report is written by code
-            return _finish(sf, run_id, "fix_first", _fix_first(stops) + made(folder)) if stops else _finish(sf, run_id, "done", d.text + made(folder))
+            return _finish(sf, run_id, "fix_first", _fix_first(stops) + made(folder)) if stops else _finish(sf, run_id, "done", d.text + wrong_paths(d.text) + made(folder))
         if d.kind == "gate" and stops:  # QA said stop: the faults come before any approval
             return _finish(sf, run_id, "fix_first", _fix_first(stops))
         if d.kind == "gate":
@@ -318,6 +319,14 @@ def _mark(sf, ids, status: str) -> None:
         for i in ids:
             s.get(ChiefStep, i).status = status
         s.commit()
+
+
+def wrong_paths(text: str) -> str:
+    """A note on files the model's report names that do not exist (a live run put a revised text in the folder of the
+    first job). The list `made` writes is the one to trust."""
+    bad = sorted({p.rstrip(".,;:)") for p in re.findall(r"(/[\w./-]+\.(?:md|txt|json|srt|mp4|wav|png))", text or "")
+                  if not pathlib.Path(p.rstrip(".,;:)")).exists()})
+    return ("\n\nThe report above names files that do not exist: " + "; ".join(bad) + ". The list below is right.") if bad else ""
 
 
 def made(folder: pathlib.Path) -> str:
