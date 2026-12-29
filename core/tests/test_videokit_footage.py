@@ -134,3 +134,38 @@ def test_a_sentence_end_keeps_more_room_than_a_word_in_mid_phrase():
     stop = F.tighten([(0.0, 9.0)], level, kept=kept, rooms=[(1.5, 0.85), (4.0, 0.45)])
     heard = [(stop[0][1] - 1.5) + (3.5 - stop[1][0]), (stop[1][1] - 4.0) + (6.0 - stop[2][0])]  # silence kept either side of each cut
     assert abs(heard[0] - 0.85) < 0.02 and abs(heard[1] - 0.55) < 0.02  # after the full stop; after a plain word lead + tail
+
+
+def test_reach_keeps_the_end_of_a_word_but_never_the_next_word():
+    # 10 ms levels: voice 0.0-1.3 s (the transcript says the word ends at 1.0), room 1.3-2.0, a cut word 2.0-2.4, room after
+    level = [200.0] * 130 + [5.0] * 70 + [200.0] * 40 + [5.0] * 60
+    ws = [("project", 0.5, 1.0), ("again", 2.0, 2.4)]
+    (a, b), = F.reach([(0.5, 1.0)], level, ws)
+    assert 1.3 <= b <= 1.45          # reaches the real end and keeps a short fade
+    assert b < 2.0                   # never into the cut word
+    assert a == 0.5 - 0.04 or a < 0.5  # the start reaches back into the voice before it (here the voice starts at 0)
+    # running speech: the next word starts at once, so the end cannot move past it
+    (_, b2), = F.reach([(0.5, 1.0)], [200.0] * 300, [("one", 0.5, 1.0), ("two", 1.05, 1.5)])
+    assert b2 <= 1.05 - 0.02 + 1e-9
+
+
+def test_reach_leaves_clean_edges_alone_and_sees_through_a_stretched_start():
+    level = [200.0] * 100 + [5.0] * 100 + [200.0] * 50 + [5.0] * 50
+    # the end already sits in the quiet: nothing moves
+    assert F.reach([(0.0, 1.2)], level, [("one", 0.0, 1.0), ("two", 2.0, 2.5)]) == [(0.0, 1.2)]
+    # the transcript stretched the next word back to 1.05 over the pause, the voice really ends at 1.0 and resumes at 2.0
+    (_, b), = F.reach([(0.0, 0.9)], level, [("one", 0.0, 0.9), ("two", 1.05, 2.5)])
+    assert 1.0 <= b <= 1.13
+
+
+def test_close_gaps_joins_slivers_but_keeps_a_cut_word_out():
+    ws = [("a", 0.0, 1.0), ("um", 1.02, 1.08), ("b", 1.1, 2.0)]
+    assert F.close_gaps([(0.0, 1.0), (1.03, 2.0)], [("a", 0.0, 1.0), ("b", 1.03, 2.0)]) == [(0.0, 2.0)]
+    assert F.close_gaps([(0.0, 1.0), (1.09, 2.0)], ws) == [(0.0, 1.0), (1.09, 2.0)]   # "um" was cut: keep it out
+
+
+def test_reach_cuts_in_the_valley_when_the_next_word_is_cut():
+    # running speech with a dip at 1.02-1.04 s between the kept word and a cut false start
+    level = [200.0] * 102 + [40.0] * 2 + [200.0] * 96
+    (_, b), = F.reach([(0.0, 1.0)], level, [("tim", 0.0, 1.0), ("tim", 1.04, 1.5)])
+    assert 1.01 <= b <= 1.04

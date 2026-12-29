@@ -222,6 +222,79 @@ def drop(parts: Sequence[Tuple[float, float]], ranges: Sequence[Dict[str, Any]])
     return out
 
 
+def reach(parts: Sequence[Tuple[float, float]], level: List[float], ws: Sequence[Word], floor: float = 25.0,
+          after: float = 0.12, before: float = 0.04, longest: float = 0.45, gap: float = 0.02,
+          step: float = 0.01) -> List[Tuple[float, float]]:
+    """Let every part end where the voice really stops and begin where it really starts. A transcript stamps a word's end
+    early (wav2vec2 alignment put Whisper's ends a median 0.11 s late on a 100 min recording), and a part cut there loses
+    the end of its last word ("proj-" for "project"). Each end moves on while the sound is above `floor`, then keeps
+    `after` of its fade, each start moves back the same way and keeps `before`; neither passes the nearest word outside
+    the part (a cut retake is never let back in) nor the neighbouring part, and neither moves more than `longest`."""
+    import bisect
+    ss, ends = [s for _, s, _ in ws], sorted((e, s) for _, s, e in ws)
+    es = [e for e, _ in ends]
+    n = len(level)
+
+    def quiet(x: int) -> bool:
+        return all(level[k] <= floor for k in range(max(0, x), min(n, x + 4)))
+
+    out = [list(p) for p in parts]
+    for i, (a, b) in enumerate(out):
+        x = int(round(b / step))
+        if not quiet(x) or not quiet(x - 3):                      # the voice sounds at the end or in its last 30 ms: follow it
+            j = bisect.bisect_left(ss, b - 0.03)                  # the next word outside the part
+            while j < len(ws) and ws[j][2] <= b + 0.02:
+                j += 1
+            nxt_s, nxt_e = (ws[j][1], ws[j][2]) if j < len(ws) else (b + longest, b + longest)
+            wall = min(b + longest, out[i + 1][0] - gap if i + 1 < len(out) else b + longest)
+            while x * step < min(nxt_e, wall) and not quiet(x):
+                x += 1
+            if quiet(x) and x * step < nxt_e:                     # it fell quiet before the next word ended: a pause, and the
+                y = x                                             # transcript may have stretched that word back over it
+                while y < n and quiet(y) and y * step < nxt_e:
+                    y += 1
+                bound = y * step - gap
+            else:                                                 # running speech: the next word itself is the wall
+                bound = nxt_s - gap
+            end_ = max(b, min(x * step + after, bound, wall))
+            if not quiet(int(round(end_ / step)) - 3):            # blocked by the next word while still sounding: cut in
+                end_ = _quiet(level, b - 0.08, end_ + step, step)    # the quietest moment between the two words instead
+            out[i][1] = round(end_, 3)
+        x = int(round(a / step))
+        if not quiet(x - 4) or not quiet(x):                      # the voice sounds before the start or in its first 40 ms
+            k = bisect.bisect_right(es, a + 0.03) - 1             # the previous word outside the part
+            while k >= 0 and ends[k][1] >= a - 0.02:
+                k -= 1
+            prv_s, prv_e = (ends[k][1], ends[k][0]) if k >= 0 else (a - longest, a - longest)
+            wall = max(a - longest, out[i - 1][1] + gap if i else a - longest)
+            while x * step > max(prv_s, wall) and not quiet(x - 4):
+                x -= 1
+            if quiet(x - 4) and x * step > prv_s:
+                y = x
+                while y > 0 and quiet(y - 4) and y * step > prv_s:
+                    y -= 1
+                bound = y * step + gap
+            else:
+                bound = prv_e + gap
+            start_ = max(0.0, min(a, max(x * step - before, bound, wall)))
+            if start_ > 0 and not quiet(int(round(start_ / step))):
+                start_ = _quiet(level, start_ - step, a + 0.08, step)
+            out[i][0] = round(start_, 3)
+    return [(a, b) for a, b in out]
+
+
+def close_gaps(parts: Sequence[Tuple[float, float]], ws: Sequence[Word], shortest: float = 0.1) -> List[Tuple[float, float]]:
+    """Join two parts that are less than `shortest` apart and hold no word between them. Taking 20 ms out of running
+    speech saves nothing, yet its fade dips the voice and its picture jumps a frame or two: a break the ear hears."""
+    out: List[List[float]] = []
+    for a, b in parts:
+        if out and a - out[-1][1] < shortest and not any(out[-1][1] < (s + e) / 2 < a for _, s, e in ws):
+            out[-1][1] = b
+        else:
+            out.append([a, b])
+    return [(a, b) for a, b in out]
+
+
 def on_frames(parts: Sequence[Tuple[float, float]], fps: float = 30.0) -> List[Tuple[float, float]]:
     """Each part starts and ends on a frame, so picture and sound are cut at the same instants and cannot drift apart."""
     q = [(round(a * fps) / fps, round(b * fps) / fps) for a, b in parts]
@@ -325,6 +398,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         rooms = [(t, room_after(w, pauses, 0.55)) for i, (w, _, t) in enumerate(ws) if i not in gone] if pauses else ()
         parts = hold(tighten(parts, level, kept=kept, removed=removed, rooms=rooms), ws, e.get("holds", ()), level)
     parts = drop(parts, e.get("drop", ()))
+    if level:
+        parts = close_gaps(reach(parts, level, ws), ws)
     if a.command == "spans":
         print(json.dumps({"parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1), "spans": parts,
                           "picture_lag": e.get("picture_lag", [])}))

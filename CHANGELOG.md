@@ -5,6 +5,15 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Footage: no more clipped word ends** (`core/videokit/footage.py`). Parts were cut at the transcript's word times, which
+  end early and stretch the next word back over a pause, so the last sound of a word was lost at many joins. A new last
+  step, `reach`, lets each part end where the voice really falls quiet (plus a short fade) and begin where it really starts,
+  never into a cut word or the next part, and cuts in the quietest moment between two words when they run together;
+  `close_gaps` joins parts less than 0.1 s apart, whose cut only made the voice dip and the picture jump. On a 100-minute
+  recording the joins that cut sound fell from 249 of 833 to 57 of 693.
+
 ### Added
 
 - **Footage: camera lag and natural pauses** (`core/videokit/footage.py`). A paper edit may give `"picture_lag"` as
