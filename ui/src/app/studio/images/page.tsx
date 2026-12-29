@@ -14,9 +14,9 @@ import { CollectionItem, Dest, Destinations, destLabel, Found, Job, JobResult, l
 
 const TABS = [
   { id: "generate", label: "Generate", hint: "Describe a picture and let Replicate, OpenAI, OpenRouter, or ChatGPT or Gemini (experimental) in your Chrome draw it." },
-  { id: "search", label: "Search the web", hint: "Openly licensed images from Openverse and Wikimedia Commons, or Google Images through your Chrome." },
+  { id: "search", label: "Web Search", hint: "Openly licensed images from Openverse and Wikimedia Commons, or Google Images through your Chrome." },
   { id: "collection", label: "Collection", hint: "Every image in your projects and in the unfiled collection, newest first." },
-  { id: "gif", label: "Make a GIF", hint: "Put a few images or a short clip together as a GIF, sized for the platform it is for. Made on this computer." },
+  { id: "gif", label: "GIF", hint: "Put a few images or a short clip together as a GIF, sized for the platform it is for. Made on this computer." },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -111,7 +111,7 @@ function Images() {
     const ext = pending.kind === "files" ? (pending.files[0].name.split(".").pop() || "png").toLowerCase().replace("jpeg", "jpg") : pending.kind === "file" ? pending.item.name.split(".").pop() : pending.kind === "gif" ? "gif" : "png";
     const slug = hint.toLowerCase().match(/[a-z0-9]+/g)?.slice(0, 6).join("-").slice(0, 60) || "image";
     return (
-      <DestinationPicker title={pending.kind === "file" ? "File into a project" : pending.kind === "files" ? "Where should these images go?" : pending.kind === "gif" ? "Where should the GIF go?" : "Save image"}
+      <DestinationPicker title={pending.kind === "file" ? "File Image" : pending.kind === "files" ? "Save Images" : pending.kind === "gif" ? "Save GIF" : "Save image"}
         what={what} dests={dests.data} initial={lastDest()} hint={slug} ext={ext} allowUnfiled={pending.kind !== "file"}
         onSave={save} onCancel={() => setPending(null)} />
     );
@@ -121,7 +121,7 @@ function Images() {
   return (
     <>
       <PageHeader title="Images" lead="Generate pictures, find openly licensed ones, and keep every image in the project it belongs to. Nothing is saved until you choose where it goes.">
-        <Button variant="quiet" onClick={() => input.current?.click()}>Add images from this computer</Button>
+        <Button variant="quiet" onClick={() => input.current?.click()}>Upload</Button>
         <input ref={input} type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" aria-hidden tabIndex={-1}
           onChange={(e) => { takeFiles(e.target.files); e.target.value = ""; }} />
       </PageHeader>

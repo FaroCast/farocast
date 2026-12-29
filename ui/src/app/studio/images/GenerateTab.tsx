@@ -69,14 +69,14 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(300px,380px)_1fr]">
       <form onSubmit={generate} className="h-fit rounded-lg border border-line bg-white p-4 lg:sticky lg:top-4" aria-label="Generate an image">
-        <label htmlFor="gen-prompt" className="block text-[13px] font-medium text-ink-soft">Describe the image</label>
+        <label htmlFor="gen-prompt" className="block text-[13px] font-medium text-ink-soft">Prompt</label>
         <textarea id="gen-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={6} required
           onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit(); }}
           placeholder="A lighthouse on a rocky coast at dusk, wide shot, soft light"
           className={`${field} resize-y leading-relaxed`} />
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label htmlFor="gen-provider" className="block text-[13px] font-medium text-ink-soft">Made by</label>
+            <label htmlFor="gen-provider" className="block text-[13px] font-medium text-ink-soft">Provider</label>
             <select id="gen-provider" value={provider} className={field}
               onChange={(e) => { const p = providers?.providers.find((x) => x.id === e.target.value); setProvider(e.target.value); setModel(p?.default_model || ""); setCount(1); }}>
               {(providers?.providers || []).map((p) => <option key={p.id} value={p.id}>{p.label}{p.experimental ? " (experimental)" : ""}{p.ready ? "" : ` (${p.why.toLowerCase().startsWith("no key") ? "needs a key" : "not available"})`}</option>)}
@@ -97,7 +97,7 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
             </select>
           </div>
           <div>
-            <label htmlFor="gen-count" className="block text-[13px] font-medium text-ink-soft">How many</label>
+            <label htmlFor="gen-count" className="block text-[13px] font-medium text-ink-soft">Count</label>
             <select id="gen-count" value={count} onChange={(e) => setCount(Number(e.target.value))} className={field} disabled={(prov?.max_count || 1) <= 1}>
               {Array.from({ length: prov?.max_count || 1 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
@@ -147,7 +147,7 @@ export default function GenerateTab({ providers, onSave, onProviders }: {
                       </a>
                       <div className="flex items-center justify-between gap-2 px-3 py-2">
                         <span className="text-[12px] text-ink-muted">{r.width} × {r.height}</span>
-                        <Button onClick={() => onSave(j, r)}>Save to project</Button>
+                        <Button onClick={() => onSave(j, r)}>Save</Button>
                       </div>
                     </li>
                   ))}

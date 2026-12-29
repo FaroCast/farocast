@@ -71,7 +71,7 @@ function ProjectDetails({ slug, onClose }: { slug: string; onClose: () => void }
         className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
           <div className="min-w-0">
-            <p className="text-xs text-ink-muted">Project insights</p>
+            <p className="text-xs text-ink-muted">Project</p>
             <h2 className="text-[17px] font-semibold leading-snug">{x?.title || slug}</h2>
             {x && <p className="text-xs text-ink-muted">{x.posts.length} posts{x.first ? `, ${fmtDate(x.first)}` : ""}{x.last && x.last !== x.first ? ` to ${fmtDate(x.last)}` : ""}</p>}
           </div>
@@ -81,7 +81,7 @@ function ProjectDetails({ slug, onClose }: { slug: string; onClose: () => void }
           {d.error && <Notice kind="error">{d.error}</Notice>}
           {x && (<>
             <section>
-              <h3 className="mb-2 text-sm font-semibold">By platform</h3>
+              <h3 className="mb-2 text-sm font-semibold">Platforms</h3>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-ink-muted"><tr><th className="py-1 font-medium">Platform</th><th className="py-1 text-right font-medium">Impressions</th>
                   <th className="py-1 text-right font-medium">Engaged</th><th className="py-1 text-right font-medium">Comments</th><th className="py-1 text-right font-medium">Rate</th></tr></thead>
@@ -99,7 +99,7 @@ function ProjectDetails({ slug, onClose }: { slug: string; onClose: () => void }
                   ))}
                 </tbody>
               </table>
-              {x.missing.length > 0 && <p className="mt-2 text-xs text-ink-muted">Not published on {x.missing.map(platformName).join(", ")}. <Link href={`/studio/project?slug=${encodeURIComponent(slug)}`} className="text-sea-dark hover:underline">Open the project</Link></p>}
+              {x.missing.length > 0 && <p className="mt-2 text-xs text-ink-muted">Not published on {x.missing.map(platformName).join(", ")}. <Link href={`/studio/project?slug=${encodeURIComponent(slug)}`} className="text-sea-dark hover:underline">Open Project</Link></p>}
             </section>
             <section>
               <h3 className="mb-2 text-sm font-semibold">Posts</h3>
@@ -115,8 +115,8 @@ function ProjectDetails({ slug, onClose }: { slug: string; onClose: () => void }
             </section>
             <section className="rounded-lg bg-paper/70 p-4">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-sm font-semibold">What to make of it</h3>
-                <Button variant="quiet" onClick={ask} disabled={busy}>{busy ? "Thinking" : advice ? "Ask again" : "Ask"}</Button>
+                <h3 className="text-sm font-semibold">Advice</h3>
+                <Button variant="quiet" onClick={ask} disabled={busy}>{busy ? "Thinking" : advice ? "Ask Again" : "Ask"}</Button>
               </div>
               {err && <div className="mt-2"><Notice kind="error">{err}</Notice></div>}
               {!advice && !busy && <p className="mt-1 text-sm text-ink-muted">The local model reads this project&apos;s numbers and comments and suggests what to do next. It takes about a minute.</p>}
@@ -129,9 +129,9 @@ function ProjectDetails({ slug, onClose }: { slug: string; onClose: () => void }
                   {advice.readers && <p><span className="font-medium">Readers. </span>{advice.readers}</p>}
                   {!!advice.recommendations?.length && <div><h4 className="text-xs font-semibold text-ink-soft">Recommendations</h4>
                     <ul className="mt-1 space-y-1.5">{advice.recommendations.map((r, i) => <li key={i}>{r.action}<span className="block text-xs text-ink-muted">{r.why}</span></li>)}</ul></div>}
-                  {!!advice.follow_ups?.length && <div><h4 className="text-xs font-semibold text-ink-soft">Next posts it suggests</h4>
+                  {!!advice.follow_ups?.length && <div><h4 className="text-xs font-semibold text-ink-soft">Next Posts</h4>
                     <ul className="mt-1 space-y-1.5">{advice.follow_ups.map((f, i) => <li key={i}>{f.idea}<span className="block text-xs text-ink-muted">{f.why}</span>
-                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(f.idea)}&notes=${encodeURIComponent(f.why)}`} className="text-xs font-medium text-sea-dark hover:underline">Research this</Link></li>)}</ul></div>}
+                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(f.idea)}&notes=${encodeURIComponent(f.why)}`} className="text-xs font-medium text-sea-dark hover:underline">Research</Link></li>)}</ul></div>}
                 </div>
               )}
             </section>
@@ -174,7 +174,7 @@ function Statistics({ st }: { st: Stats }) {
     <div className="space-y-6">
       <p className="text-[13px] text-ink-muted">From {st.posts} posts with numbers, computed by plain code (the same every time). A finding is called one only when its test clears p &lt; {st.options.alpha}; with fewer than {st.options.min_group} posts in a group nothing is compared.</p>
       <section className={card}>
-        <h2 className="text-[16px] font-semibold">Typical post per platform</h2>
+        <h2 className="text-[16px] font-semibold">Typical Post</h2>
         <div className="mt-1 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <SpreadRows rows={st.platforms} />
           <ul className="space-y-2">{st.platforms.map((p) => (
@@ -185,7 +185,7 @@ function Statistics({ st }: { st: Stats }) {
 
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[16px] font-semibold">Trend over time</h2>
+          <h2 className="text-[16px] font-semibold">Trends</h2>
           <div className="flex flex-wrap gap-1" role="group" aria-label="Platform">{st.platforms.map((p) => (
             <button key={p.platform} onClick={() => setTrendOf(p.platform)} aria-pressed={cur?.platform === p.platform}
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${cur?.platform === p.platform ? "border-ink bg-ink text-white" : "border-line text-ink-soft hover:text-ink"}`}>
@@ -202,13 +202,13 @@ function Statistics({ st }: { st: Stats }) {
         <h2 className="text-[16px] font-semibold">Comparisons</h2>
         <div className="mt-2 grid gap-5 lg:grid-cols-2">
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Engagement rate between platforms</h3>
+            <h3 className="text-sm font-semibold">Engagement Rate</h3>
             {!!st.comparisons.platforms.groups?.length && <GroupTable groups={st.comparisons.platforms.groups} pct minGroup={st.options.min_group} />}
             <Said>{st.comparisons.platforms.words}</Said>
             {testLine(st.comparisons.platforms) && <p className="text-xs text-ink-muted">{testLine(st.comparisons.platforms)}</p>}
           </div>
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold">Kinds of post on each platform</h3>
+            <h3 className="text-sm font-semibold">Post Types</h3>
             {!st.comparisons.kinds.length && <Said>Every platform has one kind of post so far, so there is nothing to compare.</Said>}
             {st.comparisons.kinds.map((k) => (
               <div key={k.platform} className="flex items-start gap-2"><PlatformLogo platform={k.platform} size={16} className="mt-0.5" />
@@ -218,7 +218,7 @@ function Statistics({ st }: { st: Stats }) {
       </section>
 
       <section className={card}>
-        <h2 className="text-[16px] font-semibold">What a new post will likely get</h2>
+        <h2 className="text-[16px] font-semibold">Forecast</h2>
         <p className="text-[13px] text-ink-muted">A range from your own past posts of the same platform and kind, not a promise and never a single number.</p>
         <ul className="mt-3 divide-y divide-line">{st.forecasts.map((f) => (
           <li key={`${f.platform}-${f.kind}`} className="grid gap-2 py-2.5 md:grid-cols-[13rem_1fr]">
@@ -228,10 +228,10 @@ function Statistics({ st }: { st: Stats }) {
       </section>
 
       <section className={card}>
-        <h2 className="text-[16px] font-semibold">When and how long</h2>
+        <h2 className="text-[16px] font-semibold">Timing and Length</h2>
         <p className="text-[13px] text-ink-muted">Each post is measured against the typical post of its own platform, so platforms can be pooled. Times are in {st.when.timezone}. A best slot is named only when the test supports it.</p>
         <div className="mt-3 grid gap-6 lg:grid-cols-3">
-          {([["Weekday", st.when.weekday], ["Time of day", st.when.hour], ["Length", st.when.length]] as [string, Found][]).map(([h, f]) => (
+          {([["Weekday", st.when.weekday], ["Time of Day", st.when.hour], ["Length", st.when.length]] as [string, Found][]).map(([h, f]) => (
             <div key={h} className="space-y-2">
               <h3 className="text-sm font-semibold">{h}{f.supported && <span className="ml-2 rounded-full bg-sea-tint px-2 py-0.5 text-[11px] font-medium text-sea-dark">supported</span>}</h3>
               <GroupBars groups={f.groups || []} minGroup={st.options.min_group} best={f.supported ? f.best : null} />
@@ -242,7 +242,7 @@ function Statistics({ st }: { st: Stats }) {
 
       {!!st.topics.length && (
         <section className={card}>
-          <h2 className="text-[16px] font-semibold">Projects against the typical post</h2>
+          <h2 className="text-[16px] font-semibold">Project Scores</h2>
           <p className="text-[13px] text-ink-muted">1.00 is a typical post of its own platform. Projects with two or more posts with numbers.</p>
           <ul className="mt-3 divide-y divide-line">{st.topics.slice(0, 15).map((t) => (
             <li key={t.topic} className="grid gap-2 py-2 text-sm md:grid-cols-[1fr_16rem]">
@@ -271,6 +271,8 @@ function GroupTable({ groups, pct, minGroup }: { groups: { group: string; n: num
 
 export default function Insights() {
   const [tab, setTab] = useState<typeof TABS[number]>("Overview");
+  // /studio/insights?tab=Statistics opens that tab (Home links to it); read after load so the static export works too
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t && (TABS as readonly string[]).includes(t)) setTab(t as typeof TABS[number]); }, []);
   const [days, setDays] = useState(30);
   const summary = useApi<Summary>(`/api/home?days=${days}&weeks=${days > 90 ? 52 : days > 30 ? 26 : 12}`, [days]);
   const posts = useApi<Row[]>("/api/insights/posts");
@@ -329,7 +331,7 @@ export default function Insights() {
     <>
       <PageHeader title="Insights" lead="How your posts are doing on all platforms, what your readers talk about, and what to write next.">
         <Button variant="quiet" onClick={read} disabled={!!status?.running}>
-          <span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={status?.running ? "animate-spin" : ""} />{status?.running ? "Reading numbers" : "Read the numbers now"}</span>
+          <span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={status?.running ? "animate-spin" : ""} />{status?.running ? "Reading numbers" : "Read Numbers"}</span>
         </Button>
       </PageHeader>
       {err && <div className="mb-4"><Notice kind="error">{err}</Notice></div>}
@@ -358,9 +360,9 @@ export default function Insights() {
           </div>
           {s && (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatTile label="Posts that went live" now={s.stats.posts.now} before={s.stats.posts.before} span={s.stats.span_days} />
+              <StatTile label="Posts" now={s.stats.posts.now} before={s.stats.posts.before} span={s.stats.span_days} />
               <StatTile label="Impressions" now={s.stats.impressions.now} before={s.stats.impressions.before} span={s.stats.span_days} />
-              <StatTile label="Reactions, comments, reposts" now={s.stats.engaged.now} before={s.stats.engaged.before} span={s.stats.span_days} />
+              <StatTile label="Engagement" hint="Reactions, comments and reposts" now={s.stats.engaged.now} before={s.stats.engaged.before} span={s.stats.span_days} />
               <StatTile label="Comments" now={s.stats.comments.now} before={s.stats.comments.before} span={s.stats.span_days} />
             </div>
           )}
@@ -368,26 +370,26 @@ export default function Insights() {
             <div className="min-w-0 space-y-6">
               {s && (
                 <section className="rounded-xl border border-line bg-white px-5 py-4">
-                  <h2 className="text-[16px] font-semibold">Posts per week</h2>
+                  <h2 className="text-[16px] font-semibold">Weekly Posts</h2>
                   <p className="mb-3 text-[13px] text-ink-muted">Every post that went live, by platform.</p>
                   <PostsPerWeek weeks={s.weeks} />
                 </section>
               )}
               {s && (
                 <section className="rounded-xl border border-line bg-white px-5 py-4">
-                  <h2 className="text-[16px] font-semibold">Impressions per week</h2>
+                  <h2 className="text-[16px] font-semibold">Weekly Impressions</h2>
                   <p className="text-[13px] text-ink-muted">For posts published that week, on the platforms whose numbers are read.</p>
                   <WeeklyLine weeks={s.weeks.map((w) => ({ week: w.week, value: w.impressions }))} label="Impressions" />
                 </section>
               )}
               {!!writer.data?.months.length && (
                 <section className="rounded-xl border border-line bg-white px-5 py-4">
-                  <h2 className="text-[16px] font-semibold">The typical post, month by month</h2>
+                  <h2 className="text-[16px] font-semibold">Monthly Median</h2>
                   <p className="mb-3 text-[13px] text-ink-muted">The median post of each platform, by the month it went live, from its latest reading.</p>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm tabular-nums">
                       <thead><tr className="text-left text-xs text-ink-soft"><th className="py-1 pr-3 font-medium">Month</th><th className="pr-3 font-medium">Platform</th>
-                        <th className="pr-3 text-right font-medium">Posts</th><th className="pr-3 text-right font-medium">Impressions</th><th className="text-right font-medium">Reactions, comments, reposts</th></tr></thead>
+                        <th className="pr-3 text-right font-medium">Posts</th><th className="pr-3 text-right font-medium">Impressions</th><th className="text-right font-medium" title="Reactions, comments and reposts">Engagement</th></tr></thead>
                       <tbody className="divide-y divide-line">
                         {[...writer.data.months].reverse().map((m) => (
                           <tr key={m.month + m.platform}><td className="py-1.5 pr-3">{m.month}</td>
@@ -402,15 +404,15 @@ export default function Insights() {
             </div>
             <section className="h-fit rounded-xl border border-line bg-white px-5 py-4">
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-[16px] font-semibold">What the numbers suggest</h2>
-                <Button variant="quiet" onClick={ask} disabled={busy === "advice" || withNumbers.length < 3}>{busy === "advice" ? "Thinking" : advice ? "Ask again" : "Ask"}</Button>
+                <h2 className="text-[16px] font-semibold">Advice</h2>
+                <Button variant="quiet" onClick={ask} disabled={busy === "advice" || withNumbers.length < 3}>{busy === "advice" ? "Thinking" : advice ? "Ask Again" : "Ask"}</Button>
               </div>
               {!advice && <p className="mt-2 text-sm text-ink-muted">The local model reads the figures on this page only, and names the posts it relies on.</p>}
               {advice && (
                 <div className="mt-2 space-y-3 text-sm">
                   <p className="text-xs text-ink-muted">{ago(advice.at)}, from {advice.posts} posts{advice._model ? `, ${advice._model}` : ""}</p>
                   <p className="leading-relaxed">{advice.summary}</p>
-                  {([["Working", advice.working], ["Not working", advice.not_working], ["Next", advice.next]] as [string, Point[]][]).map(([h, list]) =>
+                  {([["Working", advice.working], ["Not Working", advice.not_working], ["Next", advice.next]] as [string, Point[]][]).map(([h, list]) =>
                     list?.length ? (
                       <div key={h}>
                         <h3 className="text-xs font-semibold text-ink-soft">{h}</h3>
@@ -425,8 +427,8 @@ export default function Insights() {
           {stats.data && (
             <section className="rounded-xl border border-line bg-white px-5 py-4">
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-[16px] font-semibold">What the numbers show, tested</h2>
-                <button onClick={() => setTab("Statistics")} className="text-[13px] font-medium text-sea-dark hover:underline">All statistics</button>
+                <h2 className="text-[16px] font-semibold">Findings</h2>
+                <button onClick={() => setTab("Statistics")} className="text-[13px] font-medium text-sea-dark hover:underline">Open</button>
               </div>
               <p className="text-[13px] text-ink-muted">Only findings that clear a test are listed; the Statistics tab shows the rest and how many posts each rests on.</p>
               {stats.data.headline.length ? (
@@ -438,7 +440,7 @@ export default function Insights() {
 
           <section className="rounded-xl border border-line bg-white">
             <div className="border-b border-line px-5 py-3">
-              <h2 className="text-[16px] font-semibold">What Studio reads on each platform</h2>
+              <h2 className="text-[16px] font-semibold">Coverage</h2>
               <p className="text-[13px] text-ink-muted">Numbers mean different things on each platform, so they are never summed where one is missing.</p>
             </div>
             <ul className="divide-y divide-line">
@@ -456,7 +458,8 @@ export default function Insights() {
 
           {s && s.platforms.some((p) => p.read) && (
             <section className="rounded-xl border border-line bg-white px-5 py-4">
-              <h2 className="mb-3 text-[16px] font-semibold">Impressions by platform, all time</h2>
+              <h2 className="text-[16px] font-semibold">Sources</h2>
+              <p className="mb-3 text-[13px] text-ink-muted">Impressions by platform, all time.</p>
               <PlatformBars unit="impressions" rows={s.platforms.filter((p) => p.posts).map((p) => p.read ? { platform: p.platform, value: p.impressions } : { platform: p.platform, value: 0, note: "No impressions read" })} />
             </section>
           )}
@@ -464,7 +467,7 @@ export default function Insights() {
           {s && s.by_project.length > 0 && (
             <section className="overflow-hidden rounded-xl border border-line bg-white">
               <div className="border-b border-line px-5 py-3">
-                <h2 className="text-[16px] font-semibold">Project insights</h2>
+                <h2 className="text-[16px] font-semibold">Projects</h2>
                 <p className="text-[13px] text-ink-muted">All platform parts of a project added up, so you see how a whole topic did.</p>
               </div>
               <div className="overflow-x-auto">
@@ -472,7 +475,7 @@ export default function Insights() {
                   <thead className="text-left text-xs text-ink-muted"><tr className="border-b border-line">
                     <th className="px-5 py-2 font-medium">Project</th><th className="px-2 py-2 font-medium">Platforms</th>
                     <th className="px-2 py-2 text-right font-medium">Impressions</th><th className="px-2 py-2 text-right font-medium">Engaged</th>
-                    <th className="px-2 py-2 text-right font-medium">Comments</th><th className="px-2 py-2 font-medium">Last post</th><th className="px-5 py-2 font-medium"><span className="sr-only">Details</span></th></tr></thead>
+                    <th className="px-2 py-2 text-right font-medium">Comments</th><th className="px-2 py-2 font-medium">Last Post</th><th className="px-5 py-2 font-medium"><span className="sr-only">Details</span></th></tr></thead>
                   <tbody className="divide-y divide-line">
                     {s.by_project.map((p) => (
                       <tr key={p.topic} className="hover:bg-paper/60">
@@ -511,7 +514,7 @@ export default function Insights() {
                 <tr><th className="px-4 py-2 font-medium">Post</th><th className="px-2 py-2 font-medium">Date</th>
                   <th className="px-2 py-2 text-right font-medium">Impressions</th><th className="px-2 py-2 text-right font-medium">Views</th><th className="px-2 py-2 text-right font-medium">Reactions</th>
                   <th className="px-2 py-2 text-right font-medium">Comments</th><th className="px-2 py-2 text-right font-medium">Reposts</th>
-                  <th className="px-4 py-2 text-right font-medium" title="Reactions, comments and reposts as a share of impressions">Engagement rate</th></tr>
+                  <th className="px-4 py-2 text-right font-medium" title="Reactions, comments and reposts as a share of impressions">Engagement Rate</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => {
@@ -548,7 +551,7 @@ export default function Insights() {
       {tab === "Audience" && aud.data && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[["Comments read", aud.data.comments], ["People who commented", aud.data.people], ["Came back on another post", aud.data.returning], ["You replied to", aud.data.answered]].map(([l, v]) => (
+            {[["Comments", aud.data.comments], ["People", aud.data.people], ["Returning", aud.data.returning], ["Replied", aud.data.answered]].map(([l, v]) => (
               <div key={l as string} className="rounded-xl border border-line bg-white px-4 py-3.5">
                 <p className="text-[13px] text-ink-soft">{l}</p><p className="mt-1 text-[28px] font-semibold leading-none tabular-nums">{v}</p>
               </div>
@@ -556,7 +559,7 @@ export default function Insights() {
           </div>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <section className="rounded-xl border border-line bg-white">
-              <h2 className="border-b border-line px-5 py-3 text-[16px] font-semibold">Who comments</h2>
+              <h2 className="border-b border-line px-5 py-3 text-[16px] font-semibold">Top Commenters</h2>
               <ul className="divide-y divide-line">
                 {aud.data.top.map((p) => (
                   <li key={p.name} className="flex items-center gap-3 px-5 py-2.5 text-sm">
@@ -570,18 +573,18 @@ export default function Insights() {
             </section>
             <section className="rounded-xl border border-line bg-white px-5 py-4">
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-[16px] font-semibold">What readers talk about</h2>
-                <Button variant="quiet" onClick={themes} disabled={busy === "themes" || aud.data.comments < 3}>{busy === "themes" ? "Reading the comments" : aud.data.themes ? "Read them again" : "Find the themes"}</Button>
+                <h2 className="text-[16px] font-semibold">Themes</h2>
+                <Button variant="quiet" onClick={themes} disabled={busy === "themes" || aud.data.comments < 3}>{busy === "themes" ? "Reading the comments" : aud.data.themes ? "Read Again" : "Find Themes"}</Button>
               </div>
               <div className="mt-3 rounded-lg border border-line px-4 py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <p>{aud.data.labels.labelled
                     ? <>Of {aud.data.labels.labelled} labelled comments, {aud.data.labels.sentiment.positive} are positive, {aud.data.labels.sentiment.neutral} neutral and {aud.data.labels.sentiment.negative} negative.</>
                     : "Each comment gets a label: positive, neutral or negative, whether it asks a question, and what it is about."}</p>
-                  <Button variant="quiet" onClick={label} disabled={busy === "labels" || !aud.data.comments}>{busy === "labels" ? "Labelling" : "Label new comments"}</Button>
+                  <Button variant="quiet" onClick={label} disabled={busy === "labels" || !aud.data.comments}>{busy === "labels" ? "Labelling" : "Label"}</Button>
                 </div>
                 {!!aud.data.labels.themes.length && <p className="mt-2 text-xs text-ink-muted">About: {aud.data.labels.themes.map((t) => `${t.theme} (${t.comments})`).join(", ")}</p>}
-                {!!aud.data.labels.open_questions.length && <div className="mt-3"><h3 className="text-xs font-semibold text-ink-soft">Questions not answered yet</h3>
+                {!!aud.data.labels.open_questions.length && <div className="mt-3"><h3 className="text-xs font-semibold text-ink-soft">Open Questions</h3>
                   <ul className="mt-1 space-y-1.5">{aud.data.labels.open_questions.map((q) => (
                     <li key={q.id}>{q.text} <span className="block text-xs text-ink-muted">{q.author}, {platformName(q.platform)}{q.url ? <>, <a href={q.url} target="_blank" rel="noreferrer" className="text-sea-dark hover:underline">open</a></> : null}</span></li>))}</ul></div>}
               </div>
@@ -592,11 +595,11 @@ export default function Insights() {
                   <p className="leading-relaxed">{aud.data.themes.summary}</p>
                   {!!aud.data.themes.themes?.length && <ul className="space-y-1.5">{aud.data.themes.themes.map((t, i) => (
                     <li key={i}><span className="font-medium">{t.theme}</span> <span className="text-xs text-ink-muted">{t.comments} comments{t.example ? `, "${t.example}"` : ""}</span></li>))}</ul>}
-                  {!!aud.data.themes.questions?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Questions readers asked</h3><ul className="mt-1 list-disc space-y-0.5 pl-5">{aud.data.themes.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
-                  {!!aud.data.themes.objections?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Where they pushed back</h3><ul className="mt-1 list-disc space-y-0.5 pl-5">{aud.data.themes.objections.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
-                  {!!aud.data.themes.follow_ups?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Posts the comments ask for</h3><ul className="mt-1 space-y-1.5">{aud.data.themes.follow_ups.map((f, i) => (
+                  {!!aud.data.themes.questions?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Questions</h3><ul className="mt-1 list-disc space-y-0.5 pl-5">{aud.data.themes.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
+                  {!!aud.data.themes.objections?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Objections</h3><ul className="mt-1 list-disc space-y-0.5 pl-5">{aud.data.themes.objections.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
+                  {!!aud.data.themes.follow_ups?.length && <div><h3 className="text-xs font-semibold text-ink-soft">Requested Posts</h3><ul className="mt-1 space-y-1.5">{aud.data.themes.follow_ups.map((f, i) => (
                     <li key={i}>{f.idea} <span className="block text-xs text-ink-muted">{f.why}</span>
-                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(f.idea)}`} className="text-xs font-medium text-sea-dark hover:underline">Research this</Link></li>))}</ul></div>}
+                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(f.idea)}`} className="text-xs font-medium text-sea-dark hover:underline">Research</Link></li>))}</ul></div>}
                 </div>
               )}
             </section>
@@ -608,10 +611,10 @@ export default function Insights() {
         <div className="space-y-5">
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-4">
             <div className="max-w-2xl">
-              <h2 className="text-[16px] font-semibold">Plan what to write next</h2>
+              <h2 className="text-[16px] font-semibold">Next Topics</h2>
               <p className="text-[13px] text-ink-muted">Uses your best posts, the comment themes from Audience, and a fresh search of current discussions and papers on those subjects. Every reason points to its evidence.</p>
             </div>
-            <Button onClick={makePlan} disabled={busy === "plan"}>{busy === "plan" ? "Searching and planning, about a minute" : plan ? "Plan again" : "Plan next topics"}</Button>
+            <Button onClick={makePlan} disabled={busy === "plan"}>{busy === "plan" ? "Searching and planning, about a minute" : plan ? "Plan Again" : "Plan"}</Button>
           </section>
           {plan && (
             <>
@@ -624,14 +627,14 @@ export default function Insights() {
                     <p className="mt-2 text-[13px] text-ink-muted">{t.why}<Evidence ids={t.evidence} sources={plan.sources} /></p>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                       <span className="flex gap-1">{(t.platforms || []).map((p) => <PlatformLogo key={p} platform={p === "twitter" ? "x" : p} size={16} />)}</span>
-                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(t.title)}&notes=${encodeURIComponent(`${t.angle}\n\n${t.why}`)}`} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Research this</Link>
+                      <Link href={`/studio/brainstorm?idea=${encodeURIComponent(t.title)}&notes=${encodeURIComponent(`${t.angle}\n\n${t.why}`)}`} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Research</Link>
                     </div>
                   </li>
                 ))}
               </ul>
               {!!plan.trends?.length && (
                 <section className="rounded-xl border border-line bg-white px-5 py-4">
-                  <h3 className="text-sm font-semibold">What is being discussed</h3>
+                  <h3 className="text-sm font-semibold">Discussions</h3>
                   <ul className="mt-2 space-y-1 text-sm">{plan.trends.map((t, i) => <li key={i}>{t.trend}<Evidence ids={t.evidence} sources={plan.sources} /></li>)}</ul>
                 </section>
               )}

@@ -59,7 +59,7 @@ export default function ChecksPanel({ text, path }: { text: string; path?: strin
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded bg-signal-wait-tint px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-signal-wait-ink">Experimental</span>
         <button onClick={runLocal} disabled={busy} className="rounded border border-line px-2 py-0.5 hover:border-ink-muted disabled:opacity-50">
-          {busy && !ask ? "Checking" : "Check AI-text signals and my archive"}</button>
+          {busy && !ask ? "Checking" : "Check"}</button>
         <span className="text-xs text-ink-muted">Runs on this computer; nothing is sent.</span>
         {cs.detectors.map((d) => (
           <button key={d.id} onClick={() => askDetector(d.id, d.label)} disabled={busy || !d.ready} title={d.ready ? d.sent_to : `Add ${d.key_name} under Settings > Keys`}

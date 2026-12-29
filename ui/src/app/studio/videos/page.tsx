@@ -16,7 +16,7 @@ type List = { videos: Brief[]; missing: string[]; studio: boolean; studio_comman
 type One = Brief & { script: string; plan: Plan | null; plan_text: string; problems: string[]; notes: string[]; report: Report | null; now: Now };
 
 const STAGE: Record<string, string> = {
-  script: "Needs a plan", plan: "Plan to read", approved: "Ready to build", working: "Working", done: "Finished",
+  script: "No Plan", plan: "Plan Ready", approved: "Approved", working: "Working", done: "Finished",
 };
 const STEP: Record<string, string> = { plan: "Planning", build: "Starting", voice: "Speaking", record: "Recording", join: "Joining", verify: "Checking" };
 
@@ -98,9 +98,9 @@ function Videos() {
               </li>))}
           </ul>
           <form className="mt-5 grid gap-2 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); create(); }}>
-            <label className="text-xs text-ink-muted">Project folder<input required value={project} onChange={(e) => setProject(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink" /></label>
-            <label className="text-xs text-ink-muted">Name of the video<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink" /></label>
-            <Button type="submit" variant="quiet">New video</Button>
+            <label className="text-xs text-ink-muted">Project<input required value={project} onChange={(e) => setProject(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink" /></label>
+            <label className="text-xs text-ink-muted">Name<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink" /></label>
+            <Button type="submit" variant="quiet">New Video</Button>
           </form>
         </nav>
 
@@ -108,9 +108,9 @@ function Videos() {
           <section aria-label={v.title}>
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <h2 className="mr-auto text-lg font-semibold">{v.title}</h2>
-              <Button variant="quiet" disabled={busy} onClick={() => act("plan")}>{v.plan ? "Plan again" : "Plan with the model"}</Button>
-              {v.plan && v.stage === "plan" && <Button disabled={busy || !!v.problems.length} onClick={() => act("approve")}>Approve plan</Button>}
-              {(v.stage === "approved" || v.stage === "done") && <Button variant={v.stage === "done" ? "quiet" : "primary"} disabled={busy || !list.data?.studio} onClick={() => act("build")}>{v.stage === "done" ? "Build again" : "Build the video"}</Button>}
+              <Button variant="quiet" disabled={busy} onClick={() => act("plan")}>{v.plan ? "Replan" : "Plan"}</Button>
+              {v.plan && v.stage === "plan" && <Button disabled={busy || !!v.problems.length} onClick={() => act("approve")}>Approve</Button>}
+              {(v.stage === "approved" || v.stage === "done") && <Button variant={v.stage === "done" ? "quiet" : "primary"} disabled={busy || !list.data?.studio} onClick={() => act("build")}>{v.stage === "done" ? "Rebuild" : "Build"}</Button>}
             </div>
             <p className="mb-4 text-sm text-ink-muted">The script is <code>{v.path}/script.md</code>. Edit it in Write or any editor, then plan again.</p>
 
@@ -126,7 +126,7 @@ function Videos() {
               <>
                 <div className="mb-2 mt-5 flex items-center justify-between">
                   <h3 className="text-[15px] font-semibold">Plan</h3>
-                  <button className="text-sm text-sea hover:underline" onClick={() => setEdit(v.plan_text)}>Edit as text</button>
+                  <button className="text-sm text-sea hover:underline" onClick={() => setEdit(v.plan_text)}>Edit</button>
                 </div>
                 {v.plan.approved && v.stage !== "plan" && <p className="mb-2 text-xs text-ink-muted">Approved. Changing the script or the plan asks for your approval again.</p>}
                 {v.plan.scenes.map((s) => (
@@ -153,10 +153,10 @@ function Videos() {
               </>)}
             {edit !== null && (
               <div className="mt-5">
-                <label className="text-sm font-medium" htmlFor="plan">Plan as text</label>
+                <label className="text-sm font-medium" htmlFor="plan">Plan</label>
                 <textarea id="plan" value={edit} onChange={(e) => setEdit(e.target.value)} spellCheck={false}
                   className="mt-1 h-[60vh] w-full rounded-lg border border-line bg-white p-3 font-mono text-xs" />
-                <div className="mt-2 flex gap-2"><Button onClick={save}>Save plan</Button><Button variant="quiet" onClick={() => setEdit(null)}>Discard changes</Button></div>
+                <div className="mt-2 flex gap-2"><Button onClick={save}>Save</Button><Button variant="quiet" onClick={() => setEdit(null)}>Discard</Button></div>
               </div>)}
           </section>)}
       </div>

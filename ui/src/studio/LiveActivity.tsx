@@ -9,7 +9,7 @@ import { fmtDate } from "./ui";
 type Event = { at: string; level: "debug" | "info" | "warn" | "error"; source: string; kind: string; title: string; detail?: string };
 
 const SOURCE: Record<string, string> = { scheduler: "On its own", publish: "Publish run", browser: "Browser", studio: "You, in Studio" };
-const NEXT: Record<string, string> = { library_audit: "Next project audit", metrics_and_comments: "Next check of numbers and comments" };
+const NEXT: Record<string, string> = { library_audit: "Project audit", metrics_and_comments: "Numbers and comments" };
 const tone = (l: Event["level"]) => (l === "error" ? "text-signal-fail font-medium" : l === "warn" ? "text-signal-wait" : l === "debug" ? "text-ink-muted" : "text-ink");
 
 /** What Farocast is doing right now, when it acts next on its own, and the activity log with every browser task.
@@ -32,7 +32,7 @@ export default function LiveActivity() {
   const busy = !!(now && (now.job || w?.task || now.publish_runs.length));
   return (
     <section className="mb-10">
-      <h2 className="mb-2 text-[15px] font-semibold">Right now</h2>
+      <h2 className="mb-2 text-[15px] font-semibold">Now</h2>
       {err && <p className="mb-3 text-sm text-signal-fail">The Studio API did not answer: {err}</p>}
       {now && (
         <div className={`mb-6 rounded-lg border p-4 text-sm ${busy ? "border-sea bg-sea-tint" : "border-line bg-white"}`}>
@@ -58,7 +58,7 @@ export default function LiveActivity() {
       )}
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">What ran</h2>
+        <h2 className="text-[15px] font-semibold">History</h2>
         <label className="flex items-center gap-2 text-sm text-ink-soft">
           <input type="checkbox" checked={verbose} onChange={(e) => setVerbose(e.target.checked)} /> Show every line from the browser
         </label>

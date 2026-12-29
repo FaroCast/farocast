@@ -29,7 +29,7 @@ const KINDS: Record<string, string> = {
   "project.paid_pair": "Paid copies missing", "video.mirror_missing": "Video copies missing on mirrors",
   "idea.no_brief": "Ideas without a brief", "idea.researched": "Researched ideas to decide on",
   "sync.links": "Live links to write into files", "sync.unmatched": "Live posts without a file",
-  "post.approval": "Waiting for your approval", "post.approved_unscheduled": "Approved, no time set", "post.overdue": "Approved, did not go out",
+  "post.approval": "Pending approvals", "post.approved_unscheduled": "Approved, no time set", "post.overdue": "Approved, did not go out",
   "post.failed": "Failed posts", "run.stuck": "Publish runs that never ended",
   "video.no_plan": "Videos without a plan", "video.plan_unapproved": "Video plans to approve", "video.not_built": "Videos to build",
   "video.build_problems": "Videos with build problems", "video.build_error": "Video steps that stopped",
@@ -39,7 +39,7 @@ const KINDS: Record<string, string> = {
   "comment.unanswered": "Comments not answered", "comment.reply_ready": "Replies drafted, not posted", "comment.flagged": "Flagged comments",
   "insights.numbers_stale": "Numbers not read lately", "checks.stale": "Checks not run lately", "insights.advice_stale": "Advice to renew",
   "team.needs_you": "Agent jobs to read", "team.qa_stop": "Agent texts QA stopped", "team.failed": "Agent jobs that failed", "team.stuck": "Agent jobs stuck",
-  "chief.asking": "The chief asks you", "chief.needs_you": "Chief runs waiting for you", "chief.fix_first": "Chief runs to fix first",
+  "chief.asking": "Chief questions", "chief.needs_you": "Chief runs waiting for you", "chief.fix_first": "Chief runs to fix first",
   "chief.failed": "Chief runs that failed", "account.expiry": "Sign-ins ending",
   "todo.open": "Open requests", manual: "Added by hand",
 };
@@ -114,7 +114,7 @@ function Group({ title, items, onChange }: { title: string; items: Item[]; onCha
       <ul className="divide-y divide-line">{(all ? items : items.slice(0, SHOWN)).map((it) => <Row key={it.id} it={it} onChange={onChange} />)}</ul>
       {items.length > SHOWN && (
         <button onClick={() => setAll(!all)} className="w-full border-t border-line px-5 py-2 text-left text-[13px] text-sea-dark hover:underline">
-          {all ? "Show fewer" : `Show all ${items.length}`}
+          {all ? "Fewer" : `All (${items.length})`}
         </button>
       )}
     </section>
@@ -134,7 +134,7 @@ function NewItem({ onDone }: { onDone: () => void }) {
   return (
     <section aria-label="Add an item" className="rounded-xl border border-line bg-white p-4">
       <div className="grid gap-2 md:grid-cols-[2fr_2fr_1fr_1fr_auto]">
-        <input aria-label="What is to be done" placeholder="What is to be done" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={input} />
+        <input aria-label="Task" placeholder="Task" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={input} />
         <input aria-label="Next step" placeholder="Next step" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} className={input} />
         <input aria-label="Project" placeholder="Project (folder)" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} className={input} />
         <select aria-label="Who" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })} className={input}>
@@ -174,8 +174,8 @@ export default function Queue() {
   return (
     <>
       <PageHeader title="Queue" lead="Posting work that is left, who can do it, and where it is done. Agents claim an item before they work on it.">
-        <Button variant="quiet" onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add an item"}</Button>
-        <Button variant="quiet" onClick={() => setFresh((n) => n + 1)}>Look again</Button>
+        <Button variant="quiet" onClick={() => setAdding(!adding)}>{adding ? "Close" : "Add Item"}</Button>
+        <Button variant="quiet" onClick={() => setFresh((n) => n + 1)}>Refresh</Button>
       </PageHeader>
       {adding && <div className="mb-4"><NewItem onDone={() => { setAdding(false); reload(); }} /></div>}
       {list.error && <div className="mb-4"><Notice kind="error">{list.error}</Notice></div>}
@@ -193,7 +193,7 @@ export default function Queue() {
           {(["kind", "project"] as const).map((v) => (
             <button key={v} onClick={() => setBy(v)} aria-pressed={by === v}
               className={`rounded px-2.5 py-1 text-sm ${by === v ? "bg-sea-tint font-medium text-sea-dark" : "text-ink-soft hover:text-ink"}`}>
-              {v === "kind" ? "By kind" : "By project"}
+              {v === "kind" ? "Kind" : "Project"}
             </button>
           ))}
         </div>
@@ -201,7 +201,7 @@ export default function Queue() {
           {WHO.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}
         </select>
         <select aria-label="Area" value={group} onChange={(e) => setGroup(e.target.value)} className={select}>
-          <option value="">Every area</option>
+          <option value="">All Areas</option>
           {groups.map((g) => <option key={g} value={g}>{g}</option>)}
         </select>
       </div>

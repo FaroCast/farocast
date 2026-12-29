@@ -45,7 +45,7 @@ export function JobView({ id, names, onChange }: { id: string; names: Record<str
         <div><h2 className="text-xl font-semibold">{j.title}</h2><p className="text-sm text-ink-muted">{j.label} <StatusPill status={j.status} /></p></div>
         <div className="flex gap-2">
           {(busy || j.status === "paused") && <Button variant="quiet" onClick={() => act("stop")}>Stop</Button>}
-          {["paused", "stopped", "failed"].includes(j.status) && <Button onClick={() => act("go_on")}>{j.status === "failed" ? "Try again from here" : "Go on"}</Button>}
+          {["paused", "stopped", "failed"].includes(j.status) && <Button onClick={() => act("go_on")}>{j.status === "failed" ? "Retry" : "Continue"}</Button>}
         </div>
       </header>
       {(err || j.error) && <Notice kind={err || j.status === "failed" ? "error" : "info"}>{err || j.error}</Notice>}
@@ -67,7 +67,7 @@ export function JobView({ id, names, onChange }: { id: string; names: Record<str
           <ol className="mt-2 list-decimal space-y-1 pl-5">{outline.sections.map((x, i) => <li key={i}><b>{x.heading}</b> {x.point}</li>)}</ol></section>
       )}
       {research?.findings && (
-        <section className="text-sm"><h3 className="mb-1 text-base font-semibold">What the sources say</h3>
+        <section className="text-sm"><h3 className="mb-1 text-base font-semibold">Findings</h3>
           <ul className="list-disc space-y-1 pl-5">{research.findings.map((x, i) => <li key={i}>{x.text} <span className="text-ink-muted">[{x.sources.join(", ")}]</span></li>)}</ul>
           <LibraryUsed ids={research.library_used} none={research.library_used && "Nothing from the library was used."} />
           {research.web_searched === false && <p className="mt-2 text-ink-soft">The web was not searched, as the library held enough checked sources.</p>}
@@ -75,7 +75,7 @@ export function JobView({ id, names, onChange }: { id: string; names: Record<str
           <details className="mt-2"><summary className="cursor-pointer text-sea-dark">{research.sources?.length} sources</summary>
             <ol className="mt-1 space-y-1">{research.sources?.map((x) => <li key={x.n}>[{x.n}] {x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="text-sea-dark underline">{x.title}</a> : x.title} <span className="text-ink-muted">{x.kind}, {x.year || "no year"}</span></li>)}</ol></details></section>
       )}
-      {!!j.files.length && <details className="text-sm"><summary className="cursor-pointer text-sea-dark">Files of this job</summary><p className="mt-1 break-all text-xs text-ink-muted">{j.folder}</p>
+      {!!j.files.length && <details className="text-sm"><summary className="cursor-pointer text-sea-dark">Files</summary><p className="mt-1 break-all text-xs text-ink-muted">{j.folder}</p>
         <ul className="mt-1 space-y-0.5">{j.files.map((f) => <li key={f}><FileLink id={id} name={f} /></li>)}</ul></details>}
     </div>
   );
@@ -150,12 +150,12 @@ function TextView({ job, step, names, onChange }: { job: JobOne; step: Step; nam
       {msg && <Notice kind={msg.kind}>{msg.text} {msg.href && <Link className="underline" href={msg.href}>Open</Link>}</Notice>}
       {!!changes?.length && (
         <div className="rounded-md border border-line bg-paper p-3 text-sm"><p className="font-medium">What you changed</p><Changes rows={changes} />
-          <label className="mt-3 block">What should the agents learn from it? (optional)<input value={lesson} onChange={(e) => setLesson(e.target.value)} placeholder="One sentence in your words" className="mt-1 w-full rounded-md border border-line bg-white px-2.5 py-1.5" /></label>
-          <Button variant="quiet" className="mt-2" onClick={learn} disabled={lesson.trim().length < 5}>Keep as a lesson</Button></div>
+          <label className="mt-3 block">Lesson (optional)<input value={lesson} onChange={(e) => setLesson(e.target.value)} placeholder="One sentence in your words" className="mt-1 w-full rounded-md border border-line bg-white px-2.5 py-1.5" /></label>
+          <Button variant="quiet" className="mt-2" onClick={learn} disabled={lesson.trim().length < 5}>Keep</Button></div>
       )}
       {now.report.verdict === "stop" && !edit && !long && <label className="block text-sm">Serious faults are left. If it goes out anyway, say why<input value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2.5 py-1.5" /></label>}
       <div className="flex flex-wrap items-center gap-2">
-        {edit ? <><Button disabled={busy} onClick={() => post("draft", { parts: edit }, (r: { changes: Change[] }) => { setEdit(null); setChanges(r.changes); })}>Save and check</Button><Button variant="quiet" onClick={() => setEdit(null)}>Cancel</Button></> : <>
+        {edit ? <><Button disabled={busy} onClick={() => post("draft", { parts: edit }, (r: { changes: Change[] }) => { setEdit(null); setChanges(r.changes); })}>Save</Button><Button variant="quiet" onClick={() => setEdit(null)}>Cancel</Button></> : <>
           <Button variant="quiet" onClick={() => setEdit(d.parts)}>Edit</Button>
           {!long && <Button disabled={busy || !!out.sent} onClick={() => post("queue", { reason }, () => setMsg({ kind: "ok", text: "It waits for your approval.", href: "/studio/approvals" }))}>{out.sent ? "Sent to Approvals" : "Send to Approvals"}</Button>}
           <span className="ml-auto flex items-center gap-2 text-sm"><input aria-label="Project folder" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="project folder" className="w-44 rounded-md border border-line px-2.5 py-1.5" />
@@ -171,13 +171,13 @@ function VideoView({ job, out, onChange }: { job: JobOne; out: NonNullable<Outpu
   const again = async () => { setBusy(true); try { await api(`/api/agents/jobs/${job.id}/video_check`, { method: "POST" }); onChange(); } finally { setBusy(false); } };
   return (
     <section className="space-y-3 rounded-lg border border-line bg-white p-4">
-      <h3 className="text-base font-semibold">Video scripts</h3>
+      <h3 className="text-base font-semibold">Video Scripts</h3>
       {!!out.blocked?.length && <Notice kind="error">Not handed over: {out.blocked.join("; ")}.</Notice>}
       {out.report && <ReportView r={out.report} />}
       <LibraryUsed ids={out.library_used} none={out.library_used && "No picture or clip from the library was used."} />
       <Notice kind={ready ? "ok" : "info"}>{ready ? "The file for the renderer is ready: video/handoff.json. It still needs the spoken audio, the music and the missing pictures. Read what the model found first; that does not hold the file back." : "No file for the renderer yet. It is written once the rules are met and every consent is recorded."}</Notice>
       <ul className="space-y-1 text-sm">{job.files.filter((f) => /-script\.md$/.test(f)).map((f) => <li key={f}><FileLink id={job.id} name={f} /></li>)}</ul>
-      <Button variant="quiet" onClick={again} disabled={busy}>Check again</Button>
+      <Button variant="quiet" onClick={again} disabled={busy}>Recheck</Button>
     </section>
   );
 }

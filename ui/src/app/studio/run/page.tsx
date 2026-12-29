@@ -43,7 +43,7 @@ export default function RunPage() {
     <>
       <PageHeader title={`${platformName(r.platform || "")} ${r.trigger === "rehearsal" ? "rehearsal" : "publish"}`}
         lead={`Started ${fmtDate(r.started_at, true)} by ${r.trigger === "scheduler" ? "the scheduler" : r.trigger === "approval" ? "your approval" : r.trigger === "rehearsal" ? "a rehearsal" : "you"}.`}>
-        <Link href="/studio/approvals" className="self-center text-sm text-sea hover:underline">Back to Approvals</Link>
+        <Link href="/studio/approvals" className="self-center text-sm text-sea hover:underline">Approvals</Link>
       </PageHeader>
 
       <div className="mb-6 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-white px-4 py-3">
@@ -54,8 +54,8 @@ export default function RunPage() {
         {typeof r.result?.url === "string" && <a href={r.result.url} target="_blank" rel="noreferrer" className="text-sm text-sea hover:underline">Open the live post</a>}
         <span className="ml-auto flex gap-2">
           {r.status !== "running" && e && e.status !== "posted" && <>
-            <Button variant="quiet" onClick={() => again("rehearse")}>Rehearse again</Button>
-            {e.approved_by && <Button onClick={() => again("publish")}>Try again</Button>}
+            <Button variant="quiet" onClick={() => again("rehearse")}>Rehearse</Button>
+            {e.approved_by && <Button onClick={() => again("publish")}>Retry</Button>}
           </>}
         </span>
       </div>
@@ -101,13 +101,13 @@ export default function RunPage() {
 
       {e?.text && (
         <section className="mt-8">
-          <h2 className="mb-2 text-[15px] font-semibold">The post</h2>
+          <h2 className="mb-2 text-[15px] font-semibold">Post</h2>
           <p className="whitespace-pre-wrap rounded-lg border border-line bg-white px-4 py-3 text-[15px] leading-relaxed">{e.text}</p>
         </section>
       )}
       {typeof r.result?.raw === "string" && (
         <details className="mt-6 text-sm">
-          <summary className="cursor-pointer text-ink-soft">Technical details</summary>
+          <summary className="cursor-pointer text-ink-soft">Details</summary>
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-line bg-white p-3 font-mono text-[12px] text-ink-soft">{r.result.raw}</pre>
         </details>
       )}

@@ -33,7 +33,7 @@ export default function BrainstormChat({ onResearch }: { onResearch: (idea: stri
     <section aria-label="Talk it through" className="flex h-[calc(100vh-15rem)] min-h-[26rem] flex-col rounded-xl border border-line bg-white">
       <div className="flex items-center justify-between border-b border-line px-5 py-2.5">
         <p className="text-sm text-ink-muted">The model knows your writing rules and recent projects, and says which facts need checking.</p>
-        {msgs.length > 0 && <button onClick={() => setMsgs([])} className="text-[13px] text-ink-muted hover:text-ink">Start over</button>}
+        {msgs.length > 0 && <button onClick={() => setMsgs([])} className="text-[13px] text-ink-muted hover:text-ink">Restart</button>}
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
         {msgs.length === 0 && (

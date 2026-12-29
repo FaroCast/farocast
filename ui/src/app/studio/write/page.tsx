@@ -99,13 +99,13 @@ function Writer() {
             <label htmlFor="topic" className="block text-sm font-medium">Topic</label>
             <select id="topic" value={topic} onChange={(e) => { setTopic(e.target.value); setSource(""); setRuns({}); router.replace(`/studio/write?topic=${e.target.value}`); }}
               className="mt-1 w-full rounded-md border border-line bg-white px-2 py-1.5 text-sm">
-              <option value="">Choose a topic</option>
+              <option value="">Choose</option>
               {topics.data?.map((t) => <option key={t.slug} value={t.slug}>{(t.title || t.slug).replace(/-/g, " ")}</option>)}
             </select>
           </div>
           {topic && (
             <fieldset>
-              <legend className="text-sm font-medium">Main article</legend>
+              <legend className="text-sm font-medium">Main Article</legend>
               {files.loading && <p className="text-xs text-ink-muted">Reading the folder...</p>}
               {!files.loading && articles.length === 0 && (
                 <p className="mt-1 text-xs text-ink-muted">No Substack or Medium file in this topic&apos;s folder yet. Write it first (for example with Claude Code from an idea brief).</p>
@@ -125,7 +125,7 @@ function Writer() {
             </fieldset>
           )}
           <fieldset>
-            <legend className="text-sm font-medium">Write for</legend>
+            <legend className="text-sm font-medium">Platforms</legend>
             <div className="mt-1 space-y-1.5">
               {targets.data?.map((t) => (
                 <label key={t.platform} className="flex items-center gap-2 text-sm">
@@ -138,7 +138,7 @@ function Writer() {
             <p className="mt-2 text-xs text-ink-muted">Platforms and how many posts each gets are set in Settings under derive.</p>
           </fieldset>
           <Button type="submit" disabled={!source || !chosen.length || busy} className="w-full">
-            {busy ? "Writing..." : "Write the posts"}
+            {busy ? "Writing..." : "Write"}
           </Button>
         </form>
 
@@ -198,8 +198,8 @@ function Writer() {
           {total > 0 && !busy && (
             <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-2 rounded-lg border border-line bg-white/95 p-3 shadow-sm backdrop-blur">
               <span className="mr-auto text-sm text-ink-muted">{total} drafts. Checks run again when you approve.</span>
-              <Button variant="quiet" onClick={keepFiles}>Keep as files in the topic</Button>
-              <Button onClick={sendAll}>Send all for approval</Button>
+              <Button variant="quiet" onClick={keepFiles}>Save Files</Button>
+              <Button onClick={sendAll}>Send All</Button>
             </div>
           )}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}

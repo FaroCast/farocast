@@ -134,7 +134,7 @@ export function NotificationBell({ me }: { me: string }) {
           className="absolute right-0 top-full z-40 mt-2 w-[min(94vw,26rem)] overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-16px_rgba(19,36,58,0.45)]">
           <div className="flex items-center justify-between px-4 pb-2 pt-3">
             <h2 className="text-[15px] font-semibold">Notifications</h2>
-            <button onClick={() => markRead()} disabled={!unread} className="text-[13px] text-sea-dark hover:underline disabled:text-ink-muted disabled:no-underline">Mark all as read</button>
+            <button onClick={() => markRead()} disabled={!unread} className="text-[13px] text-sea-dark hover:underline disabled:text-ink-muted disabled:no-underline">Mark All Read</button>
           </div>
           <div className="flex gap-1 px-3 pb-2" role="tablist">
             {([["all", "All"], ["you", `Needs you${data?.waiting ? ` (${data.waiting})` : ""}`]] as const).map(([v, l]) => (
@@ -152,7 +152,7 @@ export function NotificationBell({ me }: { me: string }) {
             ))}
           </div>
           <div className="flex items-center justify-between border-t border-line bg-paper/60 px-4 py-2.5 text-[13px]">
-            <Link href="/studio/approvals" onClick={close} className="text-sea-dark hover:underline">All posts waiting for approval</Link>
+            <Link href="/studio/approvals" onClick={close} className="text-sea-dark hover:underline">Approvals</Link>
             <Link href="/studio/logs" onClick={close} className="text-ink-soft hover:underline">Logs</Link>
           </div>
         </div>
@@ -187,11 +187,11 @@ export function UpdateButton() {
         <span className="hidden sm:inline">{run?.running ? "Updating" : "Update"}</span>
       </button>
       {!run?.running && run?.ended && (
-        <button onClick={() => setOpen(!open)} className="sr-only focus:not-sr-only">Last update details</button>
+        <button onClick={() => setOpen(!open)} className="sr-only focus:not-sr-only">Details</button>
       )}
       {open && run && (
         <div role="dialog" aria-label="Update" className="absolute right-0 top-full z-40 mt-2 w-[min(92vw,22rem)] rounded-xl border border-line bg-white p-4 shadow-[0_16px_40px_-16px_rgba(19,36,58,0.45)]">
-          <h2 className="text-[15px] font-semibold">{run.running ? "Updating from the platforms" : failed ? "Update finished with a problem" : "Update finished"}</h2>
+          <h2 className="text-[15px] font-semibold">{run.running ? "Updating" : failed ? "Update Failed" : "Updated"}</h2>
           <p className="mt-0.5 text-[13px] text-ink-muted">Runs in your Chrome, in its own tab group. {run.ended && !run.running ? `Finished ${ago(run.ended)}.` : "You can keep working."}</p>
           <ol className="mt-3 space-y-2">
             {run.steps.map((s) => (
@@ -211,8 +211,8 @@ export function UpdateButton() {
           </ol>
           {!run.running && (
             <div className="mt-4 flex justify-between gap-2 text-[13px]">
-              <Link href="/studio/insights" onClick={close} className="text-sea-dark hover:underline">See insights</Link>
-              <button onClick={start} className="font-medium text-sea-dark hover:underline">Update again</button>
+              <Link href="/studio/insights" onClick={close} className="text-sea-dark hover:underline">Insights</Link>
+              <button onClick={start} className="font-medium text-sea-dark hover:underline">Update</button>
             </div>
           )}
         </div>

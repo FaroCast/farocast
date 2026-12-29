@@ -37,14 +37,14 @@ export default function SearchTab({ providers, onSave }: { providers: ProvidersR
       <form onSubmit={(e) => { e.preventDefault(); run(1); }} className="rounded-lg border border-line bg-white p-4" aria-label="Search the web for images">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[240px] flex-1">
-            <label htmlFor="search-q" className="block text-[13px] font-medium text-ink-soft">What are you looking for?</label>
+            <label htmlFor="search-q" className="block text-[13px] font-medium text-ink-soft">Search</label>
             <input id="search-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="lighthouse at dusk"
               className="mt-1 w-full rounded-md border border-line px-2.5 py-1.5 text-sm focus:border-sea focus:outline-none focus:ring-2 focus:ring-sea/20" />
           </div>
           <Button type="submit" disabled={busy || !q.trim() || !chosen.length}>{busy ? "Searching" : "Search"}</Button>
         </div>
         <fieldset className="mt-3 min-w-0">
-          <legend className="text-[13px] font-medium text-ink-soft">Look in</legend>
+          <legend className="text-[13px] font-medium text-ink-soft">Sources</legend>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
             {sources.map((s) => (
               <label key={s.id} className={`flex items-center gap-2 text-sm ${s.ready ? "" : "text-ink-muted"}`}>
@@ -96,7 +96,7 @@ export default function SearchTab({ providers, onSave }: { providers: ProvidersR
         ))}
       </ul>
       {res && res.items.length > 0 && (
-        <div className="mt-5 text-center"><Button variant="quiet" onClick={() => run(res.page + 1)} disabled={busy}>{busy ? "Loading" : "Show more"}</Button></div>
+        <div className="mt-5 text-center"><Button variant="quiet" onClick={() => run(res.page + 1)} disabled={busy}>{busy ? "Loading" : "More"}</Button></div>
       )}
     </div>
   );

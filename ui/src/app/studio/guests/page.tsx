@@ -20,8 +20,8 @@ type Graphs = { own: { name: string; title: string; readers: string[] | string; 
   imported: { name: string; title: string; from: string | null; exported_at: string | null; imported_at: string | null; nodes: number }[]; instance: { id: string; name: string } };
 type Hit = { graph: string; kind: string; type: string; label: string; text: string; source: string; private?: boolean; subgraph?: string };
 
-const KINDS: [string, string][] = [["topic", "Speaks on"], ["quote", "Quotes"], ["appearance", "Appears in"], ["link", "Their own links"]];
-const STATUS: Record<string, string> = { proposed: "To check", confirmed: "Confirmed", rejected: "Rejected" };
+const KINDS: [string, string][] = [["topic", "Topics"], ["quote", "Quotes"], ["appearance", "Appearances"], ["link", "Links"]];
+const STATUS: Record<string, string> = { proposed: "Unchecked", confirmed: "Confirmed", rejected: "Rejected" };
 const pill = (s: string) => `rounded px-1.5 py-0.5 text-[11px] font-medium ${s === "confirmed" ? "bg-signal-live/10 text-signal-live" : s === "rejected" ? "bg-line/60 text-ink-muted" : "bg-signal-wait-tint text-signal-wait-ink"}`;
 
 function GuestDetail({ k, onChange }: { k: string; onChange: () => void }) {
@@ -51,18 +51,18 @@ function GuestDetail({ k, onChange }: { k: string; onChange: () => void }) {
           <p className="text-xs text-ink-muted">First found in {g.source}</p>
         </div>
         <div className="flex gap-2">
-          {g.status !== "confirmed" && <Button onClick={() => patch({ status: "confirmed" })}>Confirm this person</Button>}
-          {g.status !== "rejected" && <Button variant="quiet" onClick={() => patch({ status: "rejected" })}>Not a guest</Button>}
+          {g.status !== "confirmed" && <Button onClick={() => patch({ status: "confirmed" })}>Confirm</Button>}
+          {g.status !== "rejected" && <Button variant="quiet" onClick={() => patch({ status: "rejected" })}>Reject</Button>}
         </div>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       <section className="grid gap-3 rounded-xl border border-line bg-white px-5 py-4 md:grid-cols-2">
-        <label className="text-sm">Other names, as transcripts write them
+        <label className="text-sm">Other Names
           <input value={aliases} onChange={(e) => setAliases(e.target.value)} onBlur={() => patch({ aliases: aliases.split(",").map((x) => x.trim()).filter(Boolean) })}
             className="mt-1 w-full rounded-md border border-line px-2 py-1.5" placeholder="first name, nickname" /></label>
-        <label className="text-sm">Shared with
+        <label className="text-sm">Shared With
           <select value={shared} onChange={(e) => patch({ readers: e.target.value === "all" ? ["*"] : [] })} className="mt-1 w-full rounded-md border border-line bg-white px-2 py-1.5">
-            <option value="none">Nobody, only you</option><option value="all">Anyone you send an export to</option>{shared === "some" && <option value="some">{g.readers.join(", ")}</option>}
+            <option value="none">Only You</option><option value="all">Export Readers</option>{shared === "some" && <option value="some">{g.readers.join(", ")}</option>}
           </select></label>
         <label className="text-sm md:col-span-2">Note
           <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => patch({ note })} rows={2} className="mt-1 w-full rounded-md border border-line px-2 py-1.5" /></label>
@@ -89,7 +89,7 @@ function GuestDetail({ k, onChange }: { k: string; onChange: () => void }) {
       })}
 
       <section className="rounded-xl border border-line bg-white px-5 py-4">
-        <h3 className="text-sm font-semibold">Add what you know</h3>
+        <h3 className="text-sm font-semibold">Add Fact</h3>
         <div className="mt-2 grid gap-2 md:grid-cols-[9rem_1fr_7rem_auto]">
           <select value={nf.kind} onChange={(e) => setNf({ ...nf, kind: e.target.value })} className="rounded-md border border-line bg-white px-2 py-1.5 text-sm" aria-label="Kind">
             {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -101,11 +101,11 @@ function GuestDetail({ k, onChange }: { k: string; onChange: () => void }) {
       </section>
 
       <section className="rounded-xl border border-line bg-white px-5 py-4">
-        <h3 className="text-sm font-semibold">How their clips and posts did</h3>
+        <h3 className="text-sm font-semibold">Performance</h3>
         <p className="mt-1 text-sm text-ink-soft">{g.performance.words}</p>
         {!!g.performance.platforms.length && <table className="mt-2 w-full text-sm">
           <thead className="text-left text-xs text-ink-muted"><tr><th className="py-1 font-medium">Platform</th><th className="py-1 text-right font-medium">Postings</th>
-            <th className="py-1 text-right font-medium">With numbers</th><th className="py-1 text-right font-medium">Views, all</th><th className="py-1 text-right font-medium">Views, typical</th></tr></thead>
+            <th className="py-1 text-right font-medium">Measured</th><th className="py-1 text-right font-medium">Views</th><th className="py-1 text-right font-medium">Typical Views</th></tr></thead>
           <tbody className="divide-y divide-line">{g.performance.platforms.map((p) => (
             <tr key={p.platform}><td className="py-1.5"><span className="flex items-center gap-1.5"><PlatformLogo platform={p.platform} size={15} />{platformName(p.platform)}</span></td>
               <td className="py-1.5 text-right tabular-nums">{p.postings}</td><td className="py-1.5 text-right tabular-nums">{p.read}</td>
@@ -153,20 +153,20 @@ function SharedGraphs() {
   return (
     <section className="mt-10 space-y-4">
       <div>
-        <h2 className="text-[18px] font-semibold">Shared graphs</h2>
+        <h2 className="text-[18px] font-semibold">Shared Graphs</h2>
         <p className="text-[13.5px] text-ink-muted">Your writer graph (with the agent team), the post graph and the guests you share, as JSON-LD (schema.org, FOAF, SKOS, PROV-O). Each goes only to readers its sharing list names; private facts never leave. An imported graph keeps its own name and is never merged into yours.</p>
       </div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-line bg-white px-5 py-4">
           <h3 className="text-sm font-semibold">Export</h3>
-          <label className="mt-2 block text-sm">For which reader
+          <label className="mt-2 block text-sm">Reader
             <input value={reader} onChange={(e) => setReader(e.target.value)} className="mt-1 w-full rounded-md border border-line px-2 py-1.5" aria-describedby="reader-help" /></label>
           <p id="reader-help" className="mt-1 text-xs text-ink-muted">* means anyone; a name exports what that reader is on the list for.{gl.data ? ` This desk: ${gl.data.instance.name}.` : ""}</p>
-          <Button className="mt-3" onClick={download}>Download the export</Button>
+          <Button className="mt-3" onClick={download}>Download</Button>
         </div>
         <div className="rounded-xl border border-line bg-white px-5 py-4">
-          <h3 className="text-sm font-semibold">Import another desk&apos;s graph</h3>
+          <h3 className="text-sm font-semibold">Import</h3>
           <div className="mt-2 grid gap-2">
             <input type="file" accept=".json,.jsonld,application/json,application/ld+json" onChange={(e) => setFile(e.target.files?.[0] || null)} className="text-sm" aria-label="Graph file" />
             <input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} placeholder="a short name, e.g. a-colleague" className="rounded-md border border-line px-2 py-1.5 text-sm" aria-label="Name for the imported graph" />
@@ -177,8 +177,8 @@ function SharedGraphs() {
       </div>
       {gl.data && <div className="overflow-hidden rounded-xl border border-line bg-white">
         <table className="w-full text-sm">
-          <thead className="border-b border-line text-left text-xs text-ink-muted"><tr><th className="px-4 py-2 font-medium">Graph</th><th className="px-2 py-2 font-medium">What it is</th>
-            <th className="px-2 py-2 text-right font-medium">Items</th><th className="px-4 py-2 font-medium">Read by</th></tr></thead>
+          <thead className="border-b border-line text-left text-xs text-ink-muted"><tr><th className="px-4 py-2 font-medium">Graph</th><th className="px-2 py-2 font-medium">Description</th>
+            <th className="px-2 py-2 text-right font-medium">Items</th><th className="px-4 py-2 font-medium">Readers</th></tr></thead>
           <tbody className="divide-y divide-line">
             {gl.data.own.map((g) => <tr key={g.name}><td className="px-4 py-2 font-mono text-xs">{g.name}</td><td className="px-2 py-2">{g.title}</td>
               <td className="px-2 py-2 text-right tabular-nums">{g.items}</td><td className="px-4 py-2 text-ink-soft">{Array.isArray(g.readers) ? (g.readers.join(", ") || "you only") : g.readers}{g.shared != null ? `, ${g.shared} shared` : ""}</td></tr>)}
@@ -188,7 +188,7 @@ function SharedGraphs() {
         </table>
       </div>}
       <div className="rounded-xl border border-line bg-white px-5 py-4">
-        <h3 className="text-sm font-semibold">Search across graphs</h3>
+        <h3 className="text-sm font-semibold">Search</h3>
         <form onSubmit={(e) => { e.preventDefault(); search(); }} className="mt-2 flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="a person, a theme, a claim" className="min-w-0 flex-1 rounded-md border border-line px-2 py-1.5 text-sm" aria-label="Search" />
           <Button type="submit" disabled={!q.trim()}>Search</Button>
@@ -227,7 +227,7 @@ export default function Guests() {
   return (
     <>
       <PageHeader title="Guests" lead="The people in your shows and clips: what they speak on, their words with the place they said them, where they appear and how those clips did. Read from your transcripts, posts and clip log (where you keep one); you confirm each fact.">
-        <Button variant="quiet" onClick={build} disabled={busy}><span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={busy ? "animate-spin" : ""} />{busy ? "Reading" : "Read the sources again"}</span></Button>
+        <Button variant="quiet" onClick={build} disabled={busy}><span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={busy ? "animate-spin" : ""} />{busy ? "Reading" : "Reread"}</span></Button>
       </PageHeader>
       {msg && <div className="mb-4"><Notice>{msg}</Notice></div>}
       {list.data && !list.data.owner_names_set && <div className="mb-4"><Notice>Set guests.owner_names in Settings to your own names as your transcripts and clip log write them, so you are not listed as a guest.</Notice></div>}
@@ -235,7 +235,7 @@ export default function Guests() {
       <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="space-y-3">
           <div className="flex rounded-full border border-line bg-white p-0.5 text-sm" role="group" aria-label="Show">
-            {(["open", "all"] as const).map((v) => <button key={v} onClick={() => setShow(v)} aria-pressed={show === v} className={`flex-1 rounded-full px-3 py-1 ${show === v ? "bg-ink text-white" : "text-ink-soft"}`}>{v === "open" ? "Guests" : "With rejected"}</button>)}
+            {(["open", "all"] as const).map((v) => <button key={v} onClick={() => setShow(v)} aria-pressed={show === v} className={`flex-1 rounded-full px-3 py-1 ${show === v ? "bg-ink text-white" : "text-ink-soft"}`}>{v === "open" ? "Guests" : "All"}</button>)}
           </div>
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
             {rows.map((g) => (

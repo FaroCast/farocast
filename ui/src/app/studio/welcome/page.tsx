@@ -28,7 +28,7 @@ const VIDEO_API: Record<string, { field?: string; keys: [string, string, boolean
 };
 type Status = { completed: boolean; owner_name: string; workspace: { root: string; projects: number | null } };
 
-const STEPS = ["Your writing", "Models", "Platforms", "Safety", "Notifications"] as const;
+const STEPS = ["Writing", "Models", "Platforms", "Safety", "Notifications"] as const;
 const METHOD: Record<string, string> = {
   manual: "Manual: Studio copies the text and opens the site, you press Post",
   api: "Official API: posts with your own token",
@@ -63,26 +63,26 @@ function StepWorkspace({ status, onDone }: { status: Status | null; onDone: () =
     <div className="space-y-5">
       <p className="text-[15px] text-ink-soft">Farocast works on a folder of Markdown files that stays yours: one folder per piece,
         one subfolder per platform. Nothing is uploaded anywhere.</p>
-      <Field label="Your name" hint="Shown on approvals and in the activity log.">
+      <Field label="Name" hint="Shown on approvals and in the activity log.">
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Writer" />
       </Field>
       <div className="grid gap-2 sm:grid-cols-2">
-        {[{ v: true, t: "Start with the sample", d: "Three example pieces, so you can try everything before connecting an account." },
-          { v: false, t: "Use my own folder", d: "A folder of Markdown you already keep, such as a blog repository." }].map((o) => (
+        {[{ v: true, t: "Sample", d: "Three example pieces, so you can try everything before connecting an account." },
+          { v: false, t: "Own Folder", d: "A folder of Markdown you already keep, such as a blog repository." }].map((o) => (
           <button key={String(o.v)} onClick={() => { setSample(o.v); setPath(o.v ? "~/Farocast/sample-workspace" : ""); setRes(null); }}
             className={`rounded-lg border p-3 text-left ${sample === o.v ? "border-sea bg-sea-tint/60" : "border-line bg-white hover:border-ink-muted"}`}>
             <span className="block text-sm font-semibold">{o.t}</span><span className="mt-1 block text-xs text-ink-muted">{o.d}</span>
           </button>
         ))}
       </div>
-      <Field label={sample ? "Copy the sample to" : "Folder"} hint={sample ? "A new, empty folder." : "Full path, for example ~/writing or /home/alex/blog."}>
+      <Field label={sample ? "Destination" : "Folder"} hint={sample ? "A new, empty folder." : "Full path, for example ~/writing or /home/alex/blog."}>
         <input className={`${input} font-mono`} value={path} onChange={(e) => setPath(e.target.value)} />
       </Field>
       {err && <Notice kind="error">{err}</Notice>}
       {res && <Notice kind="ok">Found {res.projects} project{res.projects === 1 ? "" : "s"} and {res.markdown_files} Markdown files
         {res.examples.length > 0 && <>: {res.examples.join(", ")}</>}.</Notice>}
       <div className="flex gap-2">
-        <Button onClick={save} disabled={!path}>{res ? "Save again" : sample ? "Copy the sample" : "Read this folder"}</Button>
+        <Button onClick={save} disabled={!path}>{res ? "Save" : sample ? "Copy" : "Read"}</Button>
         <Button variant="quiet" onClick={onDone} disabled={!res && !status?.workspace.root}>Next</Button>
       </div>
     </div>
@@ -145,7 +145,7 @@ function StepModels({ onDone }: { onDone: () => void }) {
       <Field label={label} hint={hint}>
         <span className="flex flex-wrap items-center gap-2">
           <select className={`${input} max-w-md`} value={val(v)} onChange={(e) => set(pick(e.target.value))}>
-            <option value="">{options.length ? "Choose a model" : "No models found yet"}</option>
+            <option value="">{options.length ? "Choose" : "None Found"}</option>
             {options.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
           </select>
           {o && <WhereBadge where={o.local ? "local" : "remote"} />}
@@ -162,8 +162,8 @@ function StepModels({ onDone }: { onDone: () => void }) {
         suggest ideas. A local model keeps every word on this computer; a hosted one is faster on a small laptop.</p>
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">On this computer or your network</h3>
-          <button className="text-xs text-sea hover:underline" onClick={scan} disabled={busy}>{busy ? "Looking..." : "Look again"}</button>
+          <h3 className="text-sm font-semibold">Local Servers</h3>
+          <button className="text-xs text-sea hover:underline" onClick={scan} disabled={busy}>{busy ? "Looking..." : "Refresh"}</button>
         </div>
         <ul className="divide-y divide-line rounded-lg border border-line bg-white">
           {(probe?.local || []).map((l) => (
@@ -190,7 +190,7 @@ function StepModels({ onDone }: { onDone: () => void }) {
             </select>
             <input className={`${input} max-w-xs font-mono`} placeholder={srv.provider === "ollama" ? "http://gpu-box.lan:11434" : "http://gpu-box.lan:8000"}
               value={srv.url} onChange={(e) => setSrv({ ...srv, url: e.target.value })} />
-            <Button onClick={saveServer} disabled={!srv.url}>Use this server</Button>
+            <Button onClick={saveServer} disabled={!srv.url}>Use</Button>
             <Button variant="quiet" onClick={() => setSrv({ ...srv, open: false })}>Cancel</Button>
             <span className="w-full text-xs text-ink-muted">A computer on your home or office network, or on your Tailscale network,
               still counts as local: your text does not go to a cloud provider.</span>
@@ -198,7 +198,7 @@ function StepModels({ onDone }: { onDone: () => void }) {
         )}
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Hosted providers <span className="font-normal text-ink-muted">(optional)</span></h3>
+        <h3 className="mb-2 text-sm font-semibold">Hosted Providers <span className="font-normal text-ink-muted">(optional)</span></h3>
         <div className="flex flex-wrap gap-2">
           {(probe?.hosted || []).map((h) => (
             <button key={h.provider} onClick={() => setKeyFor(h.key)}
@@ -210,18 +210,18 @@ function StepModels({ onDone }: { onDone: () => void }) {
         {keyFor && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input type="password" autoComplete="off" className={`${input} max-w-sm font-mono`} placeholder={keyFor} value={key} onChange={(e) => setKey(e.target.value)} />
-            <Button onClick={saveKey} disabled={!key}>Save key</Button>
+            <Button onClick={saveKey} disabled={!key}>Save</Button>
             <Button variant="quiet" onClick={() => { setKeyFor(null); setKey(""); }}>Cancel</Button>
             <span className="w-full text-xs text-ink-muted">Kept in a file only you can read on this computer ($FAROCAST_HOME/secrets.env), never in the settings files.</span>
           </div>
         )}
       </div>
-      <Sel label="Everyday model" hint="Checks, short posts, replies. Small and quick is right here." v={everyday} set={setEveryday} />
-      <Sel label="Strong model" hint="Long drafts and the weekly analysis. Leave empty to use the everyday model." v={strong} set={setStrong} />
+      <Sel label="Everyday Model" hint="Checks, short posts, replies. Small and quick is right here." v={everyday} set={setEveryday} />
+      <Sel label="Strong Model" hint="Long drafts and the weekly analysis. Leave empty to use the everyday model." v={strong} set={setStrong} />
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <div className="flex gap-2">
-        <Button onClick={save} disabled={!everyday}>Save and continue</Button>
-        <Button variant="quiet" onClick={onDone}>Skip for now</Button>
+        <Button onClick={save} disabled={!everyday}>Continue</Button>
+        <Button variant="quiet" onClick={onDone}>Skip</Button>
       </div>
     </div>
   );
@@ -258,7 +258,7 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
     try {
       const r = await api<{ url: string }>("/api/connect/linkedin/start", { method: "POST" });
       window.open(r.url, "_blank", "noopener");
-      setCheck((c) => ({ ...c, linkedin: "Finish signing in on LinkedIn, then press Check the connection." }));
+      setCheck((c) => ({ ...c, linkedin: "Finish signing in on LinkedIn, then press Check." }));
     } catch (e) { setErr((e as Error).message); }
   };
   const [yt, setYt] = useState<{ connected: boolean; channel: string | null; has_app: boolean; redirect_uri: string } | null>(null);
@@ -268,7 +268,7 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
     try {
       const r = await api<{ url: string }>("/api/connect/youtube/start", { method: "POST" });
       window.open(r.url, "_blank", "noopener");
-      setCheck((c) => ({ ...c, youtube: "Finish signing in with Google, then press Check the connection." }));
+      setCheck((c) => ({ ...c, youtube: "Finish signing in with Google, then press Check." }));
     } catch (e) { setErr((e as Error).message); }
   };
   const test = async (p: string) => {
@@ -321,7 +321,7 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
                     <input type="password" autoComplete="off" className={input} placeholder={li?.has_app ? "Client secret (saved)" : "Client secret"}
                       value={secret.LINKEDIN_CLIENT_SECRET || ""} onChange={(e) => setSecret((s) => ({ ...s, LINKEDIN_CLIENT_SECRET: e.target.value }))} />
                     <div className="flex items-center gap-2 sm:col-span-2">
-                      <Button variant="quiet" onClick={connectLinkedIn}>{li?.connected ? "Connect again" : "Connect LinkedIn"}</Button>
+                      <Button variant="quiet" onClick={connectLinkedIn}>{li?.connected ? "Reconnect" : "Connect"}</Button>
                       <span className="text-xs text-ink-muted">{li?.connected ? `Connected as ${li.name || "you"}.` : "Opens LinkedIn's sign-in page in a new tab."}</span>
                     </div>
                   </>}
@@ -337,13 +337,13 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
                     ))}
                     {p.platform === "youtube" && (
                       <div className="flex items-center gap-2 sm:col-span-2">
-                        <Button variant="quiet" onClick={connectYouTube}>{yt?.connected ? "Connect again" : "Connect YouTube"}</Button>
+                        <Button variant="quiet" onClick={connectYouTube}>{yt?.connected ? "Reconnect" : "Connect"}</Button>
                         <span className="text-xs text-ink-muted">{yt?.connected ? `Connected as ${yt.channel || "your channel"}.` : "Opens Google's sign-in page in a new tab."}</span>
                       </div>
                     )}
                   </>}
                   <div className="flex items-center gap-2 sm:col-span-2">
-                    <Button variant="quiet" onClick={() => test(p.platform)}>Check the connection</Button>
+                    <Button variant="quiet" onClick={() => test(p.platform)}>Check</Button>
                     {check[p.platform] && <span className="text-xs text-ink-muted">{check[p.platform]}</span>}
                   </div>
                 </div>
@@ -368,7 +368,7 @@ function StepPlatforms({ onDone }: { onDone: () => void }) {
         })}
       </ul>
       {err && <Notice kind="error">{err}</Notice>}
-      <div className="flex gap-2"><Button onClick={() => save(true)}>Save and continue</Button></div>
+      <div className="flex gap-2"><Button onClick={() => save(true)}>Continue</Button></div>
     </div>
   );
 }
@@ -412,7 +412,7 @@ function StepSafety({ onDone }: { onDone: () => void }) {
           it opens your Chrome without you pressing anything. Each run is in Logs, and in a pop-up if it fails and desktop notifications are on.</p>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
-      <Button onClick={save}>Save and continue</Button>
+      <Button onClick={save}>Continue</Button>
     </div>
   );
 }
@@ -439,10 +439,10 @@ function StepNotify({ onDone }: { onDone: () => void }) {
         <input type="checkbox" checked={desktop} onChange={(e) => setDesktop(e.target.checked)} className="accent-sea" /> Desktop notifications
       </label>
       <div className="flex items-center gap-3">
-        <Button variant="quiet" onClick={test} disabled={!desktop}>Send a test</Button>
+        <Button variant="quiet" onClick={test} disabled={!desktop}>Test</Button>
         {note && <span className="text-xs text-ink-muted">{note}</span>}
       </div>
-      <Button onClick={finish}>Finish and open Studio</Button>
+      <Button onClick={finish}>Finish</Button>
     </div>
   );
 }

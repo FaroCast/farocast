@@ -257,6 +257,25 @@ def _week(d: dt.datetime) -> str:
     return monday.isoformat()
 
 
+def best_posts(rows: List[Dict[str, Any]], now: dt.datetime, days: int, n: int = 5) -> List[Dict[str, Any]]:
+    """The posts with most impressions among those published in the last `days` days."""
+    since = now - dt.timedelta(days=days)
+    def recent(r):
+        try:
+            return bool(r.get("published_at")) and dt.datetime.fromisoformat(r["published_at"]) >= since
+        except ValueError:
+            return False
+    return sorted([r for r in rows if r.get("impressions") and recent(r)], key=lambda r: -r["impressions"])[:n]
+
+
+@router.get("/api/home/best")
+def home_best(days: int = 30, n: int = 5):
+    """Best Performing on Home, for the period picked there (7, 30, 90, 180 or 365 days; any 1 to 3660 is taken)."""
+    from studio_api.insights import posts_with_numbers
+    days = max(1, min(int(days), 3660))
+    return {"days": days, "posts": best_posts(posts_with_numbers(), _app().now(), days, max(1, min(int(n), 50)))}
+
+
 @router.get("/api/home")
 def home(days: Optional[int] = None, weeks: Optional[int] = None):
     A = _app()
@@ -310,7 +329,7 @@ def home(days: Optional[int] = None, weeks: Optional[int] = None):
             b["impressions"] += r.get("impressions") or 0
             b["engaged"] += (r.get("reactions") or 0) + (r.get("comments") or 0) + (r.get("reposts") or 0)
 
-    top = sorted([r for r in cur if r.get("impressions")], key=lambda r: -(r["impressions"] or 0))[:5]
+    top = best_posts(rows, now, span)
 
     # projects with work left
     want = project_platforms(c)

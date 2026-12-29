@@ -1,11 +1,12 @@
 "use client";
 
-// Home > Chief: one agent to talk to. It plans with the model, runs Farocast's own tools step by step, asks when it is
+// Home > Chief: one agent to talk to, in a box floating at the bottom right that folds to a button (remembered). It plans with the model, runs Farocast's own tools step by step, asks when it is
 // unsure and reports. It never publishes: a text goes to Approvals only by your click here or in Agents, and the
 // approval after it is yours too. Steps show plain names, never tool ids.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, api } from "./api";
+import { Icon } from "./icons";
 import { Button, Notice, platformName, StatusPill, useApi } from "./ui";
 
 type Text = { task: string; platform: string; verdict: string; sent: boolean; can_send: boolean };
@@ -34,6 +35,8 @@ const textName = (t: Text) => {
 };
 const NEXT: Record<string, string> = { browser: "the browser route", wait: "wait and try again", report: "nothing more by itself", ask: "ask you" };
 
+const OPEN_KEY = "farocast.chief.open";
+
 // Shown only when the chief is on (chief.enabled, read from /api/health).
 export default function ChiefChat() {
   const { data: health } = useApi<{ features?: Record<string, boolean> }>("/api/health");
@@ -41,6 +44,9 @@ export default function ChiefChat() {
 }
 
 function Chat() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(localStorage.getItem(OPEN_KEY) === "1"); }, []);
+  const toggle = (v: boolean) => { setOpen(v); localStorage.setItem(OPEN_KEY, v ? "1" : "0"); };
   const [runs, setRuns] = useState<RunRow[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -62,8 +68,8 @@ function Chat() {
     try { setRun(await api<Run>(`/api/chief/runs/${id}`)); setError(null); } catch (e) { setError((e as Error).message); }
   }, []);
 
-  // /studio?run=<id> opens that run (the work queue links a waiting run there).
-  useEffect(() => { const r = new URLSearchParams(window.location.search).get("run"); if (r) setRunId(r); }, []);
+  // /studio?run=<id> opens that run (the work queue links a waiting run there), with the box open.
+  useEffect(() => { const r = new URLSearchParams(window.location.search).get("run"); if (r) { setRunId(r); setOpen(true); } }, []);
   useEffect(() => { loadRuns(); }, [loadRuns]);
   useEffect(() => { if (runId) loadRun(runId); }, [runId, loadRun]);
   const working = !!run && WORKING.includes(run.status);
@@ -95,20 +101,34 @@ function Chat() {
   const talk = (run?.messages || []).filter((m) => m.kind !== "question" || run?.status !== "asking" || m.text !== run.question);
   const waitsOnYou = run && ["needs_you", "fix_first"].includes(run.status);
 
+  const alert = !!run && (run.status === "asking" || !!waitsOnYou);
+  if (!open) return (
+    <button onClick={() => toggle(true)} aria-label={alert ? "Open Chief, it waits for you" : "Open Chief"}
+      className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-sea px-4 py-2.5 text-sm font-medium text-white shadow-lg hover:bg-sea-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea">
+      <Icon name="comments" size={18} />Chief
+      {(working || alert) && <span className={`h-2 w-2 rounded-full ${alert ? "bg-signal-wait" : "bg-white animate-pulse"}`} />}
+    </button>
+  );
+
   return (
-    <section aria-labelledby="chief" className="rounded-xl border border-line bg-white">
+    <section aria-labelledby="chief" className="fixed inset-x-2 bottom-2 z-40 flex max-h-[85vh] flex-col rounded-xl border border-line bg-white shadow-xl sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[30rem] sm:max-h-[min(44rem,calc(100vh-6rem))]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
         <h2 id="chief" className="text-[16px] font-semibold">Chief</h2>
-        {runs.length > 1 && (
-          <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
-            Earlier requests
-            <select value={runId || ""} onChange={(e) => setRunId(e.target.value)} className="min-w-0 max-w-[16rem] rounded-md border border-line bg-white px-2 py-1 text-[13px] text-ink">
-              {runs.map((r) => <option key={r.id} value={r.id}>{r.request.slice(0, 60)}</option>)}
-            </select>
-          </label>
-        )}
+        <div className="flex min-w-0 items-center gap-2">
+          {runs.length > 1 && (
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-[13px] text-ink-muted">
+              History
+              <select value={runId || ""} onChange={(e) => setRunId(e.target.value)} className="min-w-0 max-w-[12rem] rounded-md border border-line bg-white px-2 py-1 text-[13px] text-ink">
+                {runs.map((r) => <option key={r.id} value={r.id}>{r.request.slice(0, 60)}</option>)}
+              </select>
+            </label>
+          )}
+          <button onClick={() => toggle(false)} aria-label="Minimise Chief" title="Minimise" className="rounded p-1 text-ink-muted hover:bg-paper hover:text-ink">
+            <Icon name="down" size={18} />
+          </button>
+        </div>
       </div>
-      <div className="space-y-4 px-5 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
         <p className="text-[13px] text-ink-muted">
           Ask for research, an outline, a draft, posts or video scripts. The chief runs Farocast&apos;s tools one step at a time,
           asks when it is unsure and never publishes: a text goes to Approvals only when you send it.
@@ -148,7 +168,7 @@ function Chat() {
 
             {run.doctor.length > 0 && (
               <div className="rounded-lg border border-signal-wait/40 bg-signal-wait/5 px-3 py-2">
-                <p className="mb-1 text-[13px] font-medium text-ink">What went wrong on the way</p>
+                <p className="mb-1 text-[13px] font-medium text-ink">Problems</p>
                 <ul className="space-y-1 text-[13px] text-ink-soft">
                   {run.doctor.map((d, i) => (
                     <li key={i}>
@@ -164,7 +184,7 @@ function Chat() {
               <StatusPill status={run.status === "fix_first" ? "stop" : run.status} />
               <span>{STATE[run.status] || run.status}</span>
               {run.error && <span className="text-signal-fail">{run.error}</span>}
-              {waitsOnYou && <Link href="/studio/approvals" className="ml-auto text-sea-dark underline-offset-2 hover:underline">Open Approvals</Link>}
+              {waitsOnYou && <Link href="/studio/approvals" className="ml-auto text-sea-dark underline-offset-2 hover:underline">Approvals</Link>}
               {(working || run.status === "asking") && <Button variant="quiet" className="ml-auto" onClick={stop} disabled={busy}>Stop</Button>}
             </p>
 
@@ -174,7 +194,7 @@ function Chat() {
                 <textarea id="chief-reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={2}
                   className="w-full rounded-md border border-line bg-white px-3 py-2 text-sm focus:border-sea focus:outline-none" />
                 <div className="mt-2 flex justify-end">
-                  <Button onClick={answer} disabled={busy || !reply.trim()}>Send answer</Button>
+                  <Button onClick={answer} disabled={busy || !reply.trim()}>Answer</Button>
                 </div>
               </div>
             )}
@@ -182,14 +202,14 @@ function Chat() {
         )}
 
         <div>
-          <label htmlFor="chief-ask" className="mb-1.5 block text-sm font-medium text-ink">What should the chief do?</label>
+          <label htmlFor="chief-ask" className="mb-1.5 block text-sm font-medium text-ink">Request</label>
           <textarea id="chief-ask" value={text} onChange={(e) => setText(e.target.value)} rows={2}
             placeholder="For example: find papers on wind farm maintenance crews and outline an article"
             className="w-full rounded-md border border-line bg-white px-3 py-2 text-sm focus:border-sea focus:outline-none" />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-[13px] text-ink-muted">
+            <label className="flex items-center gap-2 text-[13px] text-ink-muted" title="Without it, a message that refers to the last request follows on from it">
               <input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} />
-              New conversation (a message that refers to the last request follows on from it)
+              New Conversation
             </label>
             <Button onClick={ask} disabled={busy || text.trim().length < 2}>Send</Button>
           </div>
@@ -213,7 +233,7 @@ function StepRow({ run, s, busy, onSend }: { run: Run; s: Step; busy: boolean; o
       {s.error_code && <span className="mt-1 block text-[13px] text-signal-fail">{s.detail || "This step failed."}</span>}
       {(s.job_id || s.links.length > 0) && (
         <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
-          {s.job_id && <Link href={`/studio/agents?job=${s.job_id}`} className="text-sea-dark underline-offset-2 hover:underline">Open the job in Agents</Link>}
+          {s.job_id && <Link href={`/studio/agents?job=${s.job_id}`} className="text-sea-dark underline-offset-2 hover:underline">Open Job</Link>}
           {s.links.slice(0, 6).map((f) => (
             <a key={f} href={fileUrl(f)} target="_blank" rel="noreferrer" className="text-sea-dark underline-offset-2 hover:underline">{f.split("/").pop()}</a>
           ))}
@@ -229,7 +249,7 @@ function StepRow({ run, s, busy, onSend }: { run: Run; s: Step; busy: boolean; o
               {t.sent ? <span className="text-ink-muted">In Approvals</span>
                 : t.verdict === "stop" ? <span className="text-signal-fail">Fix first in Agents, or ask the chief to repair it</span>
                 : !t.can_send ? <span className="text-ink-muted">Save it into a project from Agents</span>
-                : <Button variant="quiet" className="ml-auto" disabled={busy} onClick={() => onSend(s.job_id as string, t)}>Send to Approvals</Button>}
+                : <Button variant="quiet" className="ml-auto" disabled={busy} title="Send to Approvals" onClick={() => onSend(s.job_id as string, t)}>Send</Button>}
             </li>
           ))}
         </ul>

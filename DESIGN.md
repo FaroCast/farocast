@@ -95,7 +95,11 @@ Rules:
 ## Typography
 
 Public Sans for the interface, Source Serif 4 where long text is read, IBM Plex Mono for logs and code. Page title 28px
-semibold, body 15px. Sentence case everywhere; no all-caps labels except tiny captions.
+semibold, body 15px. Names are short nouns in Title Case, one or two words where possible: sidebar entries, tabs,
+headings, card titles, menu items, table headers and form labels ("Pending Projects", "Statistics", "Best Performing").
+Buttons are short verbs ("Save", "Check", "Publish"). Never a phrase or a question as a name ("What the numbers show",
+"Who they are"); an explanation, when needed, is one line of muted text under the heading. Sentences (leads, hints,
+empty states) stay in sentence case. No all-caps labels except tiny captions.
 
 ## Layout
 
@@ -121,7 +125,7 @@ Rows and buttons 8px corners; cards 12px; pills only for status badges and the o
 Do:
 
 - Put every new capability where the work already happens.
-- Keep labels to one word and leads to one sentence.
+- Keep labels to one or two words in Title Case and leads to one sentence.
 - Show state in words with a signal colour.
 
 Don't:

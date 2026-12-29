@@ -59,7 +59,7 @@ export default function DestinationPicker({ title, what, dests, initial, hint, e
         <p id="dest-what" className="mt-1 text-[13px] text-ink-muted">{what}</p>
 
         <fieldset className="mt-4 min-w-0">
-          <legend className="text-[13px] font-medium text-ink-soft">Where should it go?</legend>
+          <legend className="text-[13px] font-medium text-ink-soft">Destination</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             <label className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${where === "project" ? "border-sea bg-sea-tint" : "border-line"}`}>
               <input ref={first} type="radio" name="where" value="project" checked={where === "project"} onChange={() => setWhere("project")} className="accent-sea" />
@@ -118,7 +118,7 @@ export default function DestinationPicker({ title, what, dests, initial, hint, e
           <button type="button" onClick={onCancel} className="rounded-md border border-line px-3 py-1.5 text-sm text-ink hover:border-ink-muted">Cancel</button>
           <button type="submit" disabled={!dest || busy}
             className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark disabled:opacity-50">
-            {busy ? "Saving" : dest ? (dest.kind === "unfiled" ? "Save to collection" : "Save to project") : "Save"}
+            {busy ? "Saving" : dest ? (dest.kind === "unfiled" ? "Save" : "Save") : "Save"}
           </button>
         </div>
         {dest && <p className="sr-only" aria-live="polite">Destination: {destLabel(dest, dests)}</p>}

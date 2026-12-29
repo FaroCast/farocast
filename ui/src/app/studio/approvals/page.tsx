@@ -11,10 +11,10 @@ type Settings = { workspace: { owner?: { name?: string } } };
 type Msg = { kind: "ok" | "error"; text: string };
 
 const SECTIONS: { key: string; title: string; empty?: string; test: (e: Entry) => boolean }[] = [
-  { key: "planned", title: "Needs your approval", empty: "Nothing waiting. Posts you send from Compose land here.", test: (e) => e.status === "planned" },
-  { key: "working", title: "Approved and on their way", test: (e) => e.status === "queued" },
+  { key: "planned", title: "Pending", empty: "Nothing waiting. Posts you send from Compose land here.", test: (e) => e.status === "planned" },
+  { key: "working", title: "Approved", test: (e) => e.status === "queued" },
   { key: "failed", title: "Stopped", test: (e) => e.status === "failed" },
-  { key: "posted", title: "Live in the last day", test: (e) => e.status === "posted" },
+  { key: "posted", title: "Recently Live", test: (e) => e.status === "posted" },
 ];
 
 function groupRows(rows: Entry[]) {
@@ -86,11 +86,11 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
 
       {editing ? (
         <div className="px-4 py-3">
-          <label htmlFor={`t-${e.id}`} className="sr-only">Post text</label>
+          <label htmlFor={`t-${e.id}`} className="sr-only">Text</label>
           <textarea id={`t-${e.id}`} value={text} onChange={(x) => setText(x.target.value)} rows={5}
             className="w-full rounded-md border border-line p-3 text-[15px] leading-relaxed focus:border-sea focus:outline-none" />
           <div className="mt-2 flex gap-2">
-            <Button onClick={() => act("save", { text }, "PUT")} disabled={!!busy || !text.trim()}>Save text</Button>
+            <Button onClick={() => act("save", { text }, "PUT")} disabled={!!busy || !text.trim()}>Save</Button>
             <Button variant="quiet" onClick={() => { setEditing(false); setText(e.text || ""); }}>Cancel</Button>
           </div>
         </div>
@@ -101,7 +101,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
       {e.status === "posted" && e.live_url && (
         <div className="flex items-center gap-3 border-t border-line px-4 py-2.5 text-sm">
           <a href={e.live_url} target="_blank" rel="noreferrer" className="font-medium text-sea hover:underline">Open on {platformName(e.platform)}</a>
-          <button onClick={() => navigator.clipboard.writeText(e.live_url || "")} className="text-ink-muted hover:text-ink">Copy link</button>
+          <button onClick={() => navigator.clipboard.writeText(e.live_url || "")} className="text-ink-muted hover:text-ink">Copy Link</button>
         </div>
       )}
       {e.error && e.status !== "posted" && !running && <div className="px-4 pb-3 pt-1"><Notice kind="error">{e.error}</Notice></div>}
@@ -118,7 +118,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           </p>
           <label className="mb-1 flex items-center gap-2"><input type="checkbox" checked={skipReview} onChange={(x) => setSkipReview(x.target.checked)} /> Skip the model review for this text</label>
           <label className="mb-2 flex items-center gap-2"><input type="checkbox" checked={skipLint} onChange={(x) => setSkipLint(x.target.checked)} /> Also override my automatic checks{heldBy === "Rules check" ? " (needed: they stopped it)" : ""}</label>
-          <label htmlFor={`r-${e.id}`} className="mb-1 block text-ink-soft">Why is it fine to send?</label>
+          <label htmlFor={`r-${e.id}`} className="mb-1 block text-ink-soft">Reason</label>
           <input id={`r-${e.id}`} value={reason} onChange={(x) => setReason(x.target.value)} maxLength={500}
             className="mb-2 w-full rounded-md border border-line px-2 py-1 focus:border-sea focus:outline-none" />
           <div className="flex flex-wrap gap-2">
@@ -126,7 +126,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
               ? <Button onClick={() => setAnyway("confirm")} disabled={!anywayReady}>Continue</Button>
               : <Button variant="danger" disabled={!anywayReady || !!busy}
                   onClick={() => act("approve", { by: `${me} (Studio)`, override_review: skipReview, override_lint: skipLint, reason }).then((ok) => { if (ok) setAnyway(null); })}>
-                  {busy === "approve" ? "Approving..." : `Yes, approve anyway${due ? " and post now" : ""}`}
+                  {busy === "approve" ? "Approving..." : due ? "Approve and Post" : "Approve Anyway"}
                 </Button>}
             <Button variant="quiet" onClick={() => { setAnyway(null); setReason(""); }}>Cancel</Button>
           </div>
@@ -138,15 +138,15 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5">
           {e.status === "planned" && (
             <Button onClick={() => act("approve", { by: `${me} (Studio)` })} disabled={!!busy}>
-              {busy === "approve" ? "Approving..." : !auto ? "Approve" : due ? `Approve and post to ${e.destination.label} now` : `Approve for ${fmtDate(e.scheduled_for, true)}`}
+              {busy === "approve" ? "Approving..." : auto && due ? "Approve and Post" : "Approve"}
             </Button>
           )}
           {auto && e.approved_by && (e.status === "failed" || (e.status === "queued" && !due)) && (
-            <Button onClick={() => act("publish")} disabled={!!busy}>{e.status === "failed" ? "Try again" : "Post now"}</Button>
+            <Button onClick={() => act("publish")} disabled={!!busy}>{e.status === "failed" ? "Retry" : "Post Now"}</Button>
           )}
           {canOverride && !anyway && (
             <Button variant="quiet" onClick={() => { setAnyway("ask"); setSkipLint(heldBy === "Rules check"); setSkipReview(heldBy === "Model review"); }}
-              title="Send it even though a check held it. You confirm first, and the reason is logged.">Approve anyway</Button>
+              title="Send it even though a check held it. You confirm first, and the reason is logged.">Approve Anyway</Button>
           )}
           {canRehearse && <Button variant="quiet" onClick={() => act("rehearse")} disabled={!!busy}
             title="Runs every step and types the post in Chrome, then clears it. Nothing is posted.">Rehearse</Button>}
@@ -154,7 +154,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
           {!auto && (OPEN[e.platform] || e.destination.open_url) && (
             <Button variant="quiet" disabled={!!busy} title="Copies the text, then opens the site so you can paste it and press Post"
               onClick={() => { navigator.clipboard.writeText(e.text || "").catch(() => {}); window.open(OPEN[e.platform] ? OPEN[e.platform](e.text || "") : e.destination.open_url || "", "_blank", "noopener"); }}>
-              Copy and open {platformName(e.platform)}
+              Copy and Open
             </Button>
           )}
           {(!auto || e.status === "failed") && (
@@ -162,7 +162,7 @@ function Card({ e, caps, me, onDone }: { e: Entry; caps: Capabilities | null; me
               <label htmlFor={`u-${e.id}`} className="sr-only">Link of the live post</label>
               <input id={`u-${e.id}`} value={url} onChange={(x) => setUrl(x.target.value)} placeholder="Posted it yourself? Paste the link"
                 className="w-64 rounded-md border border-line px-2 py-1 text-sm focus:border-sea focus:outline-none" />
-              <Button variant="quiet" onClick={() => act("mark_posted", { url, by: `${me} (Studio)` })} disabled={!url.startsWith("http") || !!busy}>Mark as posted</Button>
+              <Button variant="quiet" onClick={() => act("mark_posted", { url, by: `${me} (Studio)` })} disabled={!url.startsWith("http") || !!busy}>Mark Posted</Button>
             </span>
           )}
           <Button variant="danger" className="ml-auto" onClick={() => act("reject", { by: `${me} (Studio)` })} disabled={!!busy}>
@@ -230,7 +230,7 @@ export default function Approvals() {
                   <div key={g[0].group} className="rounded-xl border border-dashed border-line p-3">
                     <div className="mb-3 flex items-center gap-3 px-1 text-sm">
                       <span className="text-ink-soft">Sent together to {g.map((e) => e.destination.label).join(", ")}</span>
-                      {sec.key === "planned" && <Button className="ml-auto" onClick={() => approveAll(g)}>Approve all {g.length}</Button>}
+                      {sec.key === "planned" && <Button className="ml-auto" onClick={() => approveAll(g)}>Approve All ({g.length})</Button>}
                     </div>
                     <ul className="space-y-3">{g.map((e) => <Card key={e.id} e={e} caps={caps.data} me={me} onDone={reload} />)}</ul>
                   </div>

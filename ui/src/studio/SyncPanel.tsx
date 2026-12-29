@@ -57,7 +57,7 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
     <section className="mb-6 rounded-lg border border-line bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Check against the platforms</h2>
+          <h2 className="text-sm font-semibold">Platform Check</h2>
           <p className="mt-0.5 max-w-2xl text-sm text-ink-muted">
             Reads what is live on the platforms you use in browser mode, finds the file each one belongs to,
             and fills in links your files are missing. Nothing is written until you accept it.
@@ -73,8 +73,8 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="quiet" onClick={start} disabled={!!status?.running}>{status?.running ? "Checking..." : "Check now"}</Button>
-          {sure > 0 && <Button onClick={() => apply({ sure: true })} disabled={busy}>Accept the {sure} sure matches</Button>}
+          <Button variant="quiet" onClick={start} disabled={!!status?.running}>{status?.running ? "Checking..." : "Check"}</Button>
+          {sure > 0 && <Button onClick={() => apply({ sure: true })} disabled={busy}>Accept Sure ({sure})</Button>}
         </div>
       </div>
       {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
@@ -83,7 +83,7 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-ink-muted">
-              <tr><th className="w-8 py-2" /><th className="py-2 pr-2 font-medium">Live post</th><th className="px-2 py-2 font-medium">Goes into</th>
+              <tr><th className="w-8 py-2" /><th className="py-2 pr-2 font-medium">Live Post</th><th className="px-2 py-2 font-medium">File</th>
                 <th className="px-2 py-2 text-right font-medium">Match</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -104,8 +104,8 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
             </tbody>
           </table>
           <div className="mt-3 flex gap-2">
-            <Button onClick={() => apply({ ids: Array.from(picked) })} disabled={busy || !picked.size}>Accept {picked.size || ""} chosen</Button>
-            <Button variant="quiet" onClick={() => setPicked(new Set(d.proposals.map((p) => p.id)))}>Choose all</Button>
+            <Button onClick={() => apply({ ids: Array.from(picked) })} disabled={busy || !picked.size}>Accept ({picked.size})</Button>
+            <Button variant="quiet" onClick={() => setPicked(new Set(d.proposals.map((p) => p.id)))}>Select All</Button>
           </div>
         </div>
       )}
@@ -114,7 +114,7 @@ export function SyncPanel({ onApplied }: { onApplied: () => void }) {
       {unmatchedCount > 0 && (
         <div className="mt-4">
           <button className="text-sm text-sea hover:underline" onClick={() => setShowUnmatched((x) => !x)} aria-expanded={showUnmatched}>
-            {showUnmatched ? "Hide" : "Show"} {unmatchedCount} live posts with no file in the folder
+            Unmatched Posts ({unmatchedCount})
           </button>
           {showUnmatched && (
             <ul className="mt-2 space-y-1 text-sm">

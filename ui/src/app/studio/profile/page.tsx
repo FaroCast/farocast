@@ -30,11 +30,11 @@ type Hit = { id: string; type: string; label: string; status: string; visibility
 type CheckRow = { key: string; label: string; unit: string; draft: number | null; median: number | null; low: number | null; high: number | null; state: string };
 type CheckOut = { platform: string | null; words: number; rows: CheckRow[]; watch_words: Record<string, number>; outside: number };
 
-const TABS = ["Style", "Publishing", "Review", "Graph", "Check a draft"] as const;
+const TABS = ["Style", "Publishing", "Review", "Graph", "Draft Check"] as const;
 const KINDS: { type: string; label: string; help: string }[] = [
   { type: "story", label: "Stories", help: "Things that happened to you, as told in a post. Private until you make one public; only confirmed public stories are offered when drafting." },
   { type: "theme", label: "Themes", help: "What a post is about, in a few words." },
-  { type: "entity", label: "People and organisations", help: "People, organisations, tools, places and works a post depends on." },
+  { type: "entity", label: "People", help: "People, organisations, tools, places and works a post depends on." },
   { type: "claim", label: "Claims", help: "What a post asserts, and the source it cites for it." },
 ];
 const ONE: Record<string, string> = { story: "story", theme: "theme", entity: "person or organisation", claim: "claim" };
@@ -76,8 +76,8 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Profile" lead="How you write, measured from your published posts, and the stories, themes, people and claims in them. The model proposes; nothing is used for drafting until you confirm it.">
-        <Button variant="quiet" onClick={() => run("style")} disabled={!!busy}>{busy === "style" ? "Measuring" : "Measure again"}</Button>
-        <Button onClick={() => run("analyse")} disabled={!!busy || !!state?.running}>{state?.running ? "Reading posts" : "Read posts"}</Button>
+        <Button variant="quiet" onClick={() => run("style")} disabled={!!busy}>{busy === "style" ? "Measuring" : "Measure"}</Button>
+        <Button onClick={() => run("analyse")} disabled={!!busy || !!state?.running}>{state?.running ? "Reading posts" : "Read Posts"}</Button>
       </PageHeader>
       {error && <Notice kind="error">{error}</Notice>}
       {err && <Notice kind="error">{err}</Notice>}
@@ -107,7 +107,7 @@ export default function ProfilePage() {
       {tab === "Publishing" && <Publishing />}
       {tab === "Review" && <Review proposed={proposed} onChange={reload} />}
       {tab === "Graph" && data && <Graph p={data} />}
-      {tab === "Check a draft" && <CheckDraft platforms={Object.keys(data?.style?.by_platform || {})} />}
+      {tab === "Draft Check" && <CheckDraft platforms={Object.keys(data?.style?.by_platform || {})} />}
     </div>
   );
 }
@@ -123,11 +123,11 @@ function StyleView({ s, tone, analysed }: { s: Style; tone: Profile["tone"]; ana
     <div className="space-y-8">
       <section>
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
-          <h2 className="text-lg font-semibold">Your numbers</h2>
+          <h2 className="text-lg font-semibold">Numbers</h2>
           <p className="text-sm text-ink-soft">{s.posts} posts, measured {ago(s.at)}. The band is the middle half of your posts; a draft inside it reads like you.</p>
           <label className="ml-auto text-sm">Platform{" "}
             <select value={plat} onChange={(e) => setPlat(e.target.value)} className="ml-1 rounded-md border border-line bg-white px-2 py-1">
-              <option value="all">All platforms ({s.posts})</option>
+              <option value="all">All ({s.posts})</option>
               {plats.map((p) => <option key={p} value={p}>{platformName(p)} ({s.by_platform[p].posts})</option>)}
             </select>
           </label>
@@ -136,7 +136,7 @@ function StyleView({ s, tone, analysed }: { s: Style; tone: Profile["tone"]; ana
           <table className="w-full text-sm">
             <thead className="bg-paper text-left text-ink-soft"><tr>
               <th className="px-3 py-2 font-medium">Measure</th><th className="px-3 py-2 font-medium">Typical</th>
-              <th className="px-3 py-2 font-medium">Your band</th><th className="px-3 py-2 font-medium">Unit</th>
+              <th className="px-3 py-2 font-medium">Band</th><th className="px-3 py-2 font-medium">Unit</th>
               {plat === "all" && plats.map((p) => <th key={p} className="px-3 py-2 text-right font-medium">{platformName(p)}</th>)}
             </tr></thead>
             <tbody>
@@ -157,7 +157,7 @@ function StyleView({ s, tone, analysed }: { s: Style; tone: Profile["tone"]; ana
       {s.trend.length > 1 && (
         <section>
           <div className="mb-2 flex flex-wrap items-baseline gap-3">
-            <h2 className="text-lg font-semibold">Over time</h2>
+            <h2 className="text-lg font-semibold">Trend</h2>
             <p className="text-sm text-ink-soft">Long-form posts (Substack, Medium, LinkedIn newsletter), the typical post each quarter.</p>
             <select value={line} onChange={(e) => setLine(e.target.value)} className="ml-auto rounded-md border border-line bg-white px-2 py-1 text-sm" aria-label="Measure over time">
               {Object.entries(lineLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -171,18 +171,18 @@ function StyleView({ s, tone, analysed }: { s: Style; tone: Profile["tone"]; ana
 
       <section className="grid gap-6 md:grid-cols-3">
         <div>
-          <h2 className="mb-2 font-semibold">Connecting words you use</h2>
+          <h2 className="mb-2 font-semibold">Connectors</h2>
           <ul className="space-y-1 text-sm">{s.connectors.slice(0, 12).map((c) => (
             <li key={c.word} className="flex justify-between border-b border-line/60 py-1"><span>{c.word}</span><span className="tabular-nums text-ink-soft">{c.count}</span></li>))}</ul>
         </div>
         <div>
-          <h2 className="mb-2 font-semibold">Phrases you return to</h2>
+          <h2 className="mb-2 font-semibold">Phrases</h2>
           <p className="mb-2 text-xs text-ink-muted">Used in three posts or more; text repeated across many posts (profile sidebars, sign-offs) is left out.</p>
           <ul className="space-y-1 text-sm">{s.phrases.slice(0, 15).map((c) => (
             <li key={c.phrase} className="flex justify-between border-b border-line/60 py-1"><span>{c.phrase}</span><span className="tabular-nums text-ink-soft">{c.posts} posts</span></li>))}</ul>
         </div>
         <div>
-          <h2 className="mb-2 font-semibold">Words that read as machine-made</h2>
+          <h2 className="mb-2 font-semibold">AI Tells</h2>
           <p className="mb-2 text-xs text-ink-muted">How often they appear in your published posts, all years. The list is in Settings under profile.watch_words.</p>
           <ul className="space-y-1 text-sm">{s.watch_words.slice(0, 12).map((c) => (
             <li key={c.word} className="flex justify-between border-b border-line/60 py-1"><span>{c.word}</span><span className="tabular-nums text-ink-soft">{c.count}</span></li>))}</ul>
@@ -191,7 +191,7 @@ function StyleView({ s, tone, analysed }: { s: Style; tone: Profile["tone"]; ana
 
       {tone.length > 0 && (
         <section>
-          <h2 className="mb-2 font-semibold">Tone, as the model reads it</h2>
+          <h2 className="mb-2 font-semibold">Tone</h2>
           <p className="mb-2 text-sm text-ink-soft">Across {analysed} posts read so far, up to three tones each.</p>
           <div className="flex flex-wrap gap-2">{tone.map((t) => (
             <span key={t.tone} className="rounded-full border border-line bg-white px-3 py-1 text-sm">{t.tone} <span className="tabular-nums text-ink-muted">{t.posts}</span></span>))}</div>
@@ -234,7 +234,7 @@ function SimilarThemes({ onChange }: { onChange: () => void }) {
     <section className="rounded-lg border border-line bg-paper p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-soft">The model names the same idea in different words across posts. Group them so each idea is counted once.</p>
-        <Button variant="quiet" onClick={find} disabled={busy}>{busy ? "Comparing themes ..." : groups ? "Compare again" : "Find similar themes"}</Button>
+        <Button variant="quiet" onClick={find} disabled={busy}>{busy ? "Comparing themes ..." : groups ? "Compare Again" : "Find Duplicates"}</Button>
       </div>
       {err && <div className="mt-3"><Notice kind="error">{err}</Notice></div>}
       {groups?.length === 0 && <p className="mt-3 text-sm text-ink-soft">No themes close enough to suggest.</p>}
@@ -259,7 +259,7 @@ function SimilarThemes({ onChange }: { onChange: () => void }) {
                 </fieldset>
                 <div className="mt-3 flex gap-2">
                   <Button onClick={() => act(i, g, "merge")}>Merge</Button>
-                  <Button variant="quiet" onClick={() => act(i, g, "apart")}>Different ideas</Button>
+                  <Button variant="quiet" onClick={() => act(i, g, "apart")}>Keep Apart</Button>
                 </div>
               </li>
             );
@@ -343,7 +343,7 @@ function Review({ proposed, onChange }: { proposed: (t: string) => number; onCha
               {n.status !== "rejected" && <Button variant="quiet" onClick={() => decide(n, { status: "rejected" })}>Reject</Button>}
               {n.status === "confirmed" && <Button variant="quiet" onClick={() => decide(n, { status: "retired" })}>Retire</Button>}
               {n.type === "story" && <Button variant="quiet" onClick={() => decide(n, { visibility: n.visibility === "public" ? "private" : "public" })}>
-                {n.visibility === "public" ? "Make private" : "Make public"}</Button>}
+                {n.visibility === "public" ? "Make Private" : "Make Public"}</Button>}
               <Button variant="quiet" onClick={() => { setEditing(n.id); setLabel(n.label); }}>Rename</Button>
             </div>
           </article>
@@ -372,10 +372,10 @@ function Graph({ p }: { p: Profile }) {
     <div className="space-y-6">
       <p className="text-sm text-ink-soft">{Object.entries(total).map(([k, v]) => `${v} ${name[k] || k}`).join(", ")}. Confirmed and proposed together; rejected ones are left out.</p>
       <form onSubmit={(e) => { e.preventDefault(); search(q); }} className="flex gap-2">
-        <label className="sr-only" htmlFor="lookup">Look up</label>
+        <label className="sr-only" htmlFor="lookup">Search</label>
         <input id="lookup" value={q} onChange={(e) => setQ(e.target.value)} placeholder="A person, theme, story or claim, for example blockchain"
           className="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm" />
-        <Button type="submit"><span className="inline-flex items-center gap-1"><Icon name="search" size={15} />Look up</span></Button>
+        <Button type="submit"><span className="inline-flex items-center gap-1"><Icon name="search" size={15} />Search</span></Button>
       </form>
       {err && <Notice kind="error">{err}</Notice>}
       {hits && hits.length === 0 && <Notice>Nothing matches “{q}”.</Notice>}
@@ -390,10 +390,10 @@ function Graph({ p }: { p: Profile }) {
           </li>))}</ul>
       )}
       <div className="grid gap-6 md:grid-cols-3">
-        <Top title="Themes you write about most" rows={p.themes} onPick={search} />
-        <Top title="People and organisations you mention most" rows={p.entities} onPick={search} />
+        <Top title="Top Themes" rows={p.themes} onPick={search} />
+        <Top title="Top People" rows={p.entities} onPick={search} />
         <div>
-          <h2 className="mb-2 font-semibold">Confirmed stories</h2>
+          <h2 className="mb-2 font-semibold">Stories</h2>
           {p.stories.length === 0 && <p className="text-sm text-ink-muted">None confirmed yet. Confirm them under Review.</p>}
           <ul className="space-y-2 text-sm">{p.stories.map((s) => (
             <li key={s.id}><button onClick={() => search(s.label)} className="text-left underline decoration-line hover:decoration-ink">{s.label}</button>
@@ -431,13 +431,13 @@ function CheckDraft({ platforms }: { platforms: string[] }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
-        <label htmlFor="draft" className="mb-1 block text-sm font-medium">Paste a draft</label>
+        <label htmlFor="draft" className="mb-1 block text-sm font-medium">Draft</label>
         <textarea id="draft" value={text} onChange={(e) => setText(e.target.value)} rows={18}
           className="w-full rounded-md border border-line bg-white p-3 text-sm leading-relaxed" placeholder="The draft is measured the same way as your posts and compared with your own band." />
         <div className="mt-2 flex items-center gap-2">
           <select value={plat} onChange={(e) => setPlat(e.target.value)} className="rounded-md border border-line bg-white px-2 py-1.5 text-sm" aria-label="Compare with">
-            <option value="">Compare with all platforms</option>
-            {platforms.map((p) => <option key={p} value={p}>Compare with {platformName(p)}</option>)}
+            <option value="">All Platforms</option>
+            {platforms.map((p) => <option key={p} value={p}>{platformName(p)}</option>)}
           </select>
           <Button onClick={check} disabled={text.trim().split(/\s+/).length < 30}>Check</Button>
         </div>
@@ -449,7 +449,7 @@ function CheckDraft({ platforms }: { platforms: string[] }) {
           <>
             <p className="mb-2 text-sm">{out.words} words. {out.outside === 0 ? "Every measure is inside your band." : `${out.outside} of ${out.rows.length} measures are outside your band.`}</p>
             <table className="w-full rounded-lg border border-line bg-white text-sm">
-              <thead className="bg-paper text-left text-ink-soft"><tr><th className="px-3 py-2 font-medium">Measure</th><th className="px-3 py-2 font-medium">Draft</th><th className="px-3 py-2 font-medium">Your band</th></tr></thead>
+              <thead className="bg-paper text-left text-ink-soft"><tr><th className="px-3 py-2 font-medium">Measure</th><th className="px-3 py-2 font-medium">Draft</th><th className="px-3 py-2 font-medium">Band</th></tr></thead>
               <tbody>{out.rows.map((r) => (
                 <tr key={r.key} className="border-t border-line">
                   <td className="px-3 py-1.5">{r.label}</td>
@@ -479,7 +479,7 @@ function Publishing() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-xl border border-line bg-white px-5 py-4 text-sm">
-        <h2 className="text-[16px] font-semibold">Where and how often</h2>
+        <h2 className="text-[16px] font-semibold">Frequency</h2>
         <p className="mt-1 text-ink-soft">{data.posts} posts from {data.first ? fmtDate(data.first) : "?"} to {data.last ? fmtDate(data.last) : "?"}
           {data.median_days_between != null ? `, with a publishing day usually every ${data.median_days_between} days` : ""}.</p>
         <ul className="mt-3 space-y-1">{Object.entries(data.per_platform).map(([pl, n]) => (
@@ -487,11 +487,11 @@ function Publishing() {
         {months.length > 1 && <div className="mt-4"><WeeklyLine weeks={months.map(([m, n]) => ({ week: `${m}-01`, value: n }))} label="Posts per month" xLabel={(w) => w.slice(0, 7)} /></div>}
       </section>
       <section className="rounded-xl border border-line bg-white px-5 py-4 text-sm">
-        <h2 className="text-[16px] font-semibold">Topics with the most posts</h2>
+        <h2 className="text-[16px] font-semibold">Top Topics</h2>
         <ul className="mt-2 space-y-1">{data.topics.map((t) => (
           <li key={t.topic} className="flex justify-between gap-3"><span className="min-w-0 truncate">{t.title}</span><span className="tabular-nums">{t.posts}</span></li>))}
           {!data.topics.length && <li className="text-ink-muted">No post belongs to a project yet.</li>}</ul>
-        <h2 className="mt-5 text-[16px] font-semibold">Posts readers answered most</h2>
+        <h2 className="mt-5 text-[16px] font-semibold">Most Discussed</h2>
         <ul className="mt-2 space-y-1.5">{data.best.map((b) => (
           <li key={b.url}><a href={b.url} target="_blank" rel="noreferrer" className="font-medium hover:text-sea-dark">{b.title}</a>
             <span className="block text-xs text-ink-muted">{platformName(b.platform)}{b.published_at ? `, ${fmtDate(b.published_at)}` : ""}, {b.engaged} reactions, comments and reposts</span></li>))}

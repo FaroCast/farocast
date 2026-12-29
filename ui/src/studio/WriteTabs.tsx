@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 const TABS = [
-  { href: "/studio/compose", label: "One post", hint: "You type a post, pick where it goes, check it and send it for approval." },
-  { href: "/studio/write", label: "From an article", hint: "Studio drafts posts from a finished article for each platform you turned on, for you to edit." },
+  { href: "/studio/compose", label: "Post", hint: "You type a post, pick where it goes, check it and send it for approval." },
+  { href: "/studio/write", label: "From Article", hint: "Studio drafts posts from a finished article for each platform you turned on, for you to edit." },
 ];
 
 /** The two ways to write, shown as tabs at the top of both pages. */

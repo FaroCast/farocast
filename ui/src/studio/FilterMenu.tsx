@@ -76,7 +76,7 @@ export default function FilterMenu({ groups, value, onChange, results, noun = "r
               ))}
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
-              <button onClick={() => onChange({})} disabled={!n} className="text-sm font-medium text-ink-soft underline-offset-2 hover:underline disabled:text-ink-muted/50 disabled:no-underline">Clear all</button>
+              <button onClick={() => onChange({})} disabled={!n} className="text-sm font-medium text-ink-soft underline-offset-2 hover:underline disabled:text-ink-muted/50 disabled:no-underline">Clear All</button>
               <button onClick={() => setOpen(false)} className="rounded-md bg-sea px-3.5 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">
                 {results != null ? `Show ${results.toLocaleString()} ${noun}` : "Done"}
               </button>
@@ -92,7 +92,7 @@ export default function FilterMenu({ groups, value, onChange, results, noun = "r
           </button>
         </span>
       )))}
-      {n > 1 && <button onClick={() => onChange({})} className="text-sm text-ink-muted underline-offset-2 hover:text-ink hover:underline">Clear all</button>}
+      {n > 1 && <button onClick={() => onChange({})} className="text-sm text-ink-muted underline-offset-2 hover:text-ink hover:underline">Clear All</button>}
     </div>
   );
 }
