@@ -83,11 +83,24 @@ def plan(r: JobRequest, cfg: Optional[Dict[str, Any]] = None) -> List[Dict[str, 
     return [{"n": i + 1, "agent": a, "task": t} for i, (a, t) in enumerate(steps)]
 
 
+def _title(name: str, root: Optional[pathlib.Path]) -> str:
+    """A file named as a topic or source reads as its first heading, else its name without date and hyphens; any other topic stays."""
+    if not re.search(r"\.(md|txt)$", name.strip()):
+        return name
+    f = pathlib.Path(name).expanduser()
+    f = f if f.is_absolute() or root is None else root / f
+    try:
+        head = next((x.lstrip("# ").strip() for x in f.read_text(encoding="utf-8", errors="replace").splitlines()[:40] if x.startswith("# ")), "")
+    except OSError:
+        head = ""
+    return head or re.sub(r"^\d{4}-\d{2}-\d{2}-", "", f.stem).replace("-", " ").strip().capitalize()
+
+
 def create(sf, r: JobRequest, root: Optional[pathlib.Path] = None, cfg: Optional[Dict[str, Any]] = None) -> str:
     steps = plan(r, cfg)
     if r.source_path:
         _source_file(root, r.source_path)
-    title = r.topic or (pathlib.Path(r.source_path).stem if r.source_path else " ".join((r.source_text or "").split()[:9]))
+    title = _title(r.topic, root) if r.topic else _title(r.source_path, root) if r.source_path else " ".join((r.source_text or "").split()[:9])
     with sf() as s:
         j = TeamJob(recipe=r.recipe, title=title[:255], request=r.model_dump(), plan=steps, status="waiting")
         s.add(j)
