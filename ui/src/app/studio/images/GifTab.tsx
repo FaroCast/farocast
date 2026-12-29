@@ -40,13 +40,13 @@ export default function GifTab({ onMake }: { onMake: (r: GifRequest, what: strin
     <div className="grid gap-8 lg:grid-cols-[minmax(300px,380px)_1fr]">
       <div className="h-fit rounded-lg border border-line bg-white p-4">
         <fieldset className="flex gap-4 text-sm">
-          <legend className="sr-only">Make it from</legend>
+          <legend className="sr-only">Source</legend>
           <label className="flex items-center gap-1.5"><input type="radio" className="accent-sea" checked={mode === "images"} onChange={() => setMode("images")} /> Images</label>
           <label className="flex items-center gap-1.5"><input type="radio" className="accent-sea" checked={mode === "clip"} onChange={() => setMode("clip")} /> A video clip</label>
         </fieldset>
         {mode === "clip" && (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <label className="col-span-2 text-[13px] font-medium text-ink-soft">Video in the content folder
+            <label className="col-span-2 text-[13px] font-medium text-ink-soft">Video
               <input value={clip.path} onChange={(e) => setClip({ ...clip, path: e.target.value })} placeholder="topic/youtube/videos/demo.mp4" className={field} /></label>
             <label className="text-[13px] font-medium text-ink-soft">Start (seconds)
               <input type="number" min={0} step={0.1} value={clip.start} onChange={(e) => setClip({ ...clip, start: Number(e.target.value) })} className={field} /></label>
@@ -56,21 +56,21 @@ export default function GifTab({ onMake }: { onMake: (r: GifRequest, what: strin
           </div>
         )}
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="text-[13px] font-medium text-ink-soft">Frames per second
+          <label className="text-[13px] font-medium text-ink-soft">Frame Rate
             <input type="number" min={1} max={L?.max_fps ?? 20} value={f} onChange={(e) => setFps(Number(e.target.value))} className={field} /></label>
           <label className="text-[13px] font-medium text-ink-soft">Width (px)
             <input type="number" min={240} step={10} value={w} onChange={(e) => setWidth(Number(e.target.value))} className={field} /></label>
           <label className="col-span-2 text-[13px] font-medium text-ink-soft">For
             <select value={platform} onChange={(e) => setPlatform(e.target.value)} className={field}>
               {Object.entries(L?.platforms || { any: { max_bytes: 8e6, max_width: 800 } }).map(([p, x]) => (
-                <option key={p} value={p}>{p === "any" ? "Any platform" : p} (up to {(x.max_bytes / 1e6).toFixed(0)} MB, {x.max_width} px wide)</option>))}
+                <option key={p} value={p}>{p === "any" ? "Any Platform" : p} (up to {(x.max_bytes / 1e6).toFixed(0)} MB, {x.max_width} px wide)</option>))}
             </select></label>
         </div>
         <p className="mt-3 text-[12px] text-ink-muted">Made on this computer. A GIF over the platform&apos;s limit is made again with fewer colours, then narrower, until it fits.</p>
         {mode === "clip" && clip.seconds * f > (L?.max_frames ?? 150) && <div className="mt-2"><Notice kind="error">{Math.round(clip.seconds * f)} frames is too many; lower the frame rate or the length.</Notice></div>}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink-muted">{mode === "images" ? `${picked.length} picked${picked.length < 2 ? ", pick at least two" : ""}` : ""}</span>
-          <Button onClick={go} disabled={!ready}>Make the GIF</Button>
+          <Button onClick={go} disabled={!ready}>Make</Button>
         </div>
       </div>
       {mode === "images" && (

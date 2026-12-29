@@ -38,7 +38,7 @@ function Legend({ keys }: { keys: string[] }) {
 }
 
 function TableToggle({ show, set }: { show: boolean; set: (v: boolean) => void }) {
-  return <button onClick={() => set(!show)} className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline">{show ? "Show chart" : "Show table"}</button>;
+  return <button onClick={() => set(!show)} className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline">{show ? "Chart" : "Table"}</button>;
 }
 
 export type WeekRow = { week: string; posts: Record<string, number>; impressions: number };
@@ -59,7 +59,7 @@ export function PostsPerWeek({ weeks, height = 168 }: { weeks: WeekRow[]; height
       {table ? (
         <div className="overflow-x-auto">
           <table className="w-full text-xs tabular-nums">
-            <thead><tr className="text-left text-ink-muted"><th className="py-1 pr-3 font-medium">Week of</th>{keys.map((k) => <th key={k} className="pr-3 font-medium">{platformName(k)}</th>)}<th className="font-medium">All</th></tr></thead>
+            <thead><tr className="text-left text-ink-muted"><th className="py-1 pr-3 font-medium">Week</th>{keys.map((k) => <th key={k} className="pr-3 font-medium">{platformName(k)}</th>)}<th className="font-medium">All</th></tr></thead>
             <tbody>{weeks.map((w, i) => <tr key={w.week} className="border-t border-line"><td className="py-1 pr-3">{fmtWeek(w.week)}</td>{keys.map((k) => <td key={k} className="pr-3">{w.posts[k] || 0}</td>)}<td>{totals[i]}</td></tr>)}</tbody>
           </table>
         </div>
@@ -125,7 +125,7 @@ export function WeeklyLine({ weeks, label, height = 150, xLabel = fmtWeek }:
       <div className="mb-2 flex justify-end"><TableToggle show={table} set={setTable} /></div>
       {table ? (
         <table className="w-full text-xs tabular-nums">
-          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">{xLabel === fmtWeek ? "Week of" : "Period"}</th><th className="font-medium">{label}</th></tr></thead>
+          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">{xLabel === fmtWeek ? "Week" : "Period"}</th><th className="font-medium">{label}</th></tr></thead>
           <tbody>{weeks.map((w) => <tr key={w.week} className="border-t border-line"><td className="py-1">{xLabel(w.week)}</td><td>{w.value.toLocaleString()}</td></tr>)}</tbody>
         </table>
       ) : (

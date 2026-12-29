@@ -18,9 +18,9 @@ function PageReport({ p }: { p: Page }) {
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3 text-sm">
       <div className="break-all font-medium">{p.url}</div>
       <div>{p.filled?.length || 0} filled. The tab is open in the Farocast group{p.final_buttons?.length ? `; press ${p.final_buttons.join(" or ")} yourself` : ""}.</div>
-      {line("Left for you", p.refused)}
-      {line("Needs a value", p.skipped)}
-      {line("Not found on the page", p.missing)}
+      {line("Yours", p.refused)}
+      {line("Missing Values", p.skipped)}
+      {line("Not Found", p.missing)}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {p.image && <img src={`${API_BASE}${p.image}`} alt={`The form at ${p.url} after filling`} className="max-h-[480px] w-full rounded border border-line object-contain object-top" />}
     </div>
@@ -59,7 +59,7 @@ function Card({ t, defaults }: { t: Task; defaults: Record<string, string> }) {
         </div>
       )}
       <div>
-        <Button disabled={busy || t.template_only} onClick={run}>{busy ? "Filling in the browser..." : t.task === "forms.open_pages" ? "Open and fill" : "Fill in the browser"}</Button>
+        <Button disabled={busy || t.template_only} onClick={run}>{busy ? "Filling in the browser..." : t.task === "forms.open_pages" ? "Open and Fill" : "Fill"}</Button>
       </div>
       {t.template_only && <Notice>This one stays a template. Copy it into your form-tasks folder and remove template_only to run it.</Notice>}
       {err && <Notice kind="error">{err}</Notice>}

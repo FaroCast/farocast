@@ -4,18 +4,19 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/studio/api";
 import { PlatformBars, PostsPerWeek, StatTile, WeekRow, WeeklyLine } from "@/studio/charts";
-import ChiefChat from "@/studio/ChiefChat";
 import { Icon } from "@/studio/icons";
+import ChiefChat from "@/studio/ChiefChat";
 import PlatformLogo from "@/studio/PlatformLogo";
 import { ago, NoteRow, useNotes } from "@/studio/TopBar";
 import { Notice, platformName, useApi } from "@/studio/ui";
 
 type Pair = { now: number; before: number };
+type Top = { platform: string; title: string; url: string; impressions: number; reactions: number; comments: number; published_at: string };
+const PERIODS: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "3 months"], [180, "6 months"], [365, "12 months"]];
 type HomeData = {
   stats: { span_days: number; posts: Pair; impressions: Pair; engaged: Pair; comments: Pair };
   weeks: WeekRow[];
   platforms: { platform: string; posts: number; impressions: number; engaged: number; read: number }[];
-  top: { platform: string; title: string; url: string; impressions: number; reactions: number; comments: number; published_at: string }[];
   todo: { slug: string; title: string; stage: string; last: string | null; done: string[]; drafted: string[]; missing: string[] }[];
   stages: Record<string, number>; want: string[]; projects: number;
 };
@@ -36,12 +37,14 @@ function summary(h: HomeData) {
   return out.join(" ");
 }
 
-const STAGE: Record<string, string> = { "partly live": "Partly live", live: "Live", drafting: "Writing", research: "Research", idea: "Idea" };
+const STAGE: Record<string, string> = { "partly live": "Partly Live", live: "Live", drafting: "Writing", research: "Research", idea: "Idea" };
 
 export default function Home() {
   const home = useApi<HomeData>("/api/home");
   const tested = useApi<{ posts: number; headline: { platform: string | null; words: string }[] }>("/api/insights/stats");
   const notes = useNotes();
+  const [bestDays, setBestDays] = useState(30);
+  const best = useApi<{ days: number; posts: Top[] }>(`/api/home/best?days=${bestDays}`);
   const [me, setMe] = useState("Owner");
   useEffect(() => { api<{ workspace: { owner?: { name?: string } } }>("/api/settings").then((s) => setMe(s.workspace.owner?.name || "Owner")).catch(() => {}); }, []);
   const items = notes.data?.items || [];
@@ -66,16 +69,16 @@ export default function Home() {
           </p>
         </div>
         <Link href="/studio/brainstorm" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium hover:border-ink-muted">
-          <Icon name="brainstorm" size={16} />New idea
+          <Icon name="brainstorm" size={16} />New Idea
         </Link>
       </header>
       {home.error && <div className="mb-4"><Notice kind="error">{home.error}</Notice></div>}
 
       {h && (
         <section aria-label={`Last ${h.stats.span_days} days`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label="Posts that went live" now={h.stats.posts.now} before={h.stats.posts.before} span={h.stats.span_days} />
+          <StatTile label="Posts" now={h.stats.posts.now} before={h.stats.posts.before} span={h.stats.span_days} />
           <StatTile label="Impressions" now={h.stats.impressions.now} before={h.stats.impressions.before} span={h.stats.span_days} />
-          <StatTile label="Reactions, comments, reposts" now={h.stats.engaged.now} before={h.stats.engaged.before} span={h.stats.span_days} />
+          <StatTile label="Engagement" hint="Reactions, comments and reposts" now={h.stats.engaged.now} before={h.stats.engaged.before} span={h.stats.span_days} />
           <StatTile label="Comments" now={h.stats.comments.now} before={h.stats.comments.before} span={h.stats.span_days} />
         </section>
       )}
@@ -87,11 +90,10 @@ export default function Home() {
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
-          <ChiefChat />
           <section aria-labelledby="needs" className={card}>
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <h2 id="needs" className="text-[16px] font-semibold">Needs you</h2>
-              <Link href="/studio/approvals" className="text-[13px] text-sea-dark hover:underline">All posts waiting for approval</Link>
+              <h2 id="needs" className="text-[16px] font-semibold">To Do</h2>
+              <Link href="/studio/approvals" className="text-[13px] text-sea-dark hover:underline">Approvals</Link>
             </div>
             <div className="divide-y divide-line px-5">
               {!notes.data && <p className="py-4 text-sm text-ink-muted">Loading</p>}
@@ -102,7 +104,7 @@ export default function Home() {
             </div>
             {soon.length > 0 && (
               <div className="border-t border-line bg-paper/50 px-5 py-3">
-                <p className="mb-1.5 text-[13px] font-medium text-ink-soft">Going out in the next day</p>
+                <p className="mb-1.5 text-[13px] font-medium text-ink-soft">Next 24 Hours</p>
                 <ul className="space-y-1.5">
                   {soon.map((n) => (
                     <li key={n.id} className="flex items-center gap-2 text-sm">
@@ -118,14 +120,14 @@ export default function Home() {
 
           {h && (
             <section aria-labelledby="cadence" className={`${card} px-5 py-4`}>
-              <h2 id="cadence" className="text-[16px] font-semibold">Posts per week</h2>
+              <h2 id="cadence" className="text-[16px] font-semibold">Weekly Posts</h2>
               <p className="mb-3 text-[13px] text-ink-muted">Every post that went live in the last {h.weeks.length} weeks, by platform.</p>
               <PostsPerWeek weeks={h.weeks} />
             </section>
           )}
           {h && (
             <section aria-labelledby="reach" className={`${card} px-5 py-4`}>
-              <h2 id="reach" className="text-[16px] font-semibold">Impressions per week</h2>
+              <h2 id="reach" className="text-[16px] font-semibold">Weekly Impressions</h2>
               <p className="text-[13px] text-ink-muted">
                 For the posts published that week, as last read from the platforms.
                 {unmeasured.length ? ` ${unmeasured.map((p) => platformName(p.platform)).join(", ")}: no numbers read yet.` : ""}
@@ -136,8 +138,8 @@ export default function Home() {
           {tested.data && tested.data.posts > 0 && (
             <section aria-labelledby="tested" className={`${card} px-5 py-4`}>
               <div className="flex items-start justify-between gap-3">
-                <h2 id="tested" className="text-[16px] font-semibold">What the numbers show</h2>
-                <Link href="/studio/insights" className="text-[13px] font-medium text-sea-dark hover:underline">Statistics</Link>
+                <h2 id="tested" className="text-[16px] font-semibold">Statistics</h2>
+                <Link href="/studio/insights?tab=Statistics" className="text-[13px] font-medium text-sea-dark hover:underline">Open</Link>
               </div>
               {tested.data.headline.length ? (
                 <ul className="mt-2 space-y-1.5 text-sm">{tested.data.headline.slice(0, 4).map((x, i) => (
@@ -151,8 +153,8 @@ export default function Home() {
           {h && (
             <section aria-labelledby="todo" className={card}>
               <div className="flex items-center justify-between border-b border-line px-5 py-3">
-                <h2 id="todo" className="text-[16px] font-semibold">Projects to finish</h2>
-                <Link href="/studio/projects" className="text-[13px] text-sea-dark hover:underline">All {h.projects} projects</Link>
+                <h2 id="todo" className="text-[16px] font-semibold">Pending Projects</h2>
+                <Link href="/studio/projects" className="text-[13px] text-sea-dark hover:underline">All Projects ({h.projects})</Link>
               </div>
               <ul className="divide-y divide-line">
                 {h.todo.map((t) => {
@@ -189,8 +191,8 @@ export default function Home() {
 
           <section aria-labelledby="comments" className={card}>
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <h2 id="comments" className="text-[16px] font-semibold">New comments</h2>
-              <Link href="/studio/comments" className="text-[13px] text-sea-dark hover:underline">Reply in Comments</Link>
+              <h2 id="comments" className="text-[16px] font-semibold">New Comments</h2>
+              <Link href="/studio/comments" className="text-[13px] text-sea-dark hover:underline">Reply</Link>
             </div>
             <ul className="divide-y divide-line">
               {comments.map((n) => (
@@ -210,7 +212,7 @@ export default function Home() {
 
           {h && measured.length > 0 && (
             <section aria-labelledby="where" className={`${card} px-5 py-4`}>
-              <h2 id="where" className="text-[16px] font-semibold">Where the impressions come from</h2>
+              <h2 id="where" className="text-[16px] font-semibold">Sources</h2>
               <p className="mb-3 text-[13px] text-ink-muted">Every post read so far, all time.</p>
               <PlatformBars unit="impressions" rows={[
                 ...measured.map((p) => ({ platform: p.platform, value: p.impressions })),
@@ -219,24 +221,31 @@ export default function Home() {
             </section>
           )}
 
-          {h && h.top.length > 0 && (
-            <section aria-labelledby="top" className={card}>
-              <h2 id="top" className="border-b border-line px-5 py-3 text-[16px] font-semibold">Best of the last {h.stats.span_days} days</h2>
-              <ol className="divide-y divide-line">
-                {h.top.slice(0, 3).map((t) => (
-                  <li key={t.url} className="flex gap-3 px-5 py-3">
-                    <PlatformLogo platform={t.platform} size={20} />
-                    <span className="min-w-0 flex-1">
-                      <a href={t.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-sm text-ink hover:text-sea-dark">{t.title}</a>
-                      <span className="text-xs tabular-nums text-ink-muted">{t.impressions.toLocaleString()} impressions, {t.reactions || 0} reactions, {t.comments || 0} comments</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+          <section aria-labelledby="top" className={card}>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+              <h2 id="top" className="text-[16px] font-semibold">Best Performing</h2>
+              <select aria-label="Period" value={bestDays} onChange={(e) => setBestDays(Number(e.target.value))}
+                className="rounded-md border border-line bg-white px-2 py-1 text-[13px] text-ink">
+                {PERIODS.map(([d, l]) => <option key={d} value={d}>{l}</option>)}
+              </select>
+            </div>
+            <ol className="divide-y divide-line">
+              {(best.data?.posts || []).slice(0, 3).map((t) => (
+                <li key={t.url} className="flex gap-3 px-5 py-3">
+                  <PlatformLogo platform={t.platform} size={20} />
+                  <span className="min-w-0 flex-1">
+                    <a href={t.url} target="_blank" rel="noreferrer" className="line-clamp-2 text-sm text-ink hover:text-sea-dark">{t.title}</a>
+                    <span className="text-xs tabular-nums text-ink-muted">{t.impressions.toLocaleString()} impressions, {t.reactions || 0} reactions, {t.comments || 0} comments</span>
+                  </span>
+                </li>
+              ))}
+              {best.data && !best.data.posts.length && <li className="px-5 py-4 text-sm text-ink-muted">No post with impressions in this period.</li>}
+            </ol>
+          </section>
         </div>
       </div>
+      <div aria-hidden className="h-16" />{/* room for the Chief button */}
+      <ChiefChat />
     </>
   );
 }

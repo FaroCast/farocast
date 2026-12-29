@@ -83,7 +83,7 @@ function Composer() {
             <legend className="mb-2 flex w-full items-center gap-3 text-[15px] font-semibold">
               Where it goes
               <span className="ml-auto flex gap-3 text-sm font-normal">
-                <button type="button" className="text-sea hover:underline" onClick={() => pick(all.filter((p) => caps.data?.platforms[p].post))}>Only what Studio posts</button>
+                <button type="button" className="text-sea hover:underline" onClick={() => pick(all.filter((p) => caps.data?.platforms[p].post))}>Automatic</button>
                 <button type="button" className="text-sea hover:underline" onClick={() => pick(all)}>All</button>
                 <button type="button" className="text-ink-muted hover:underline" onClick={() => pick([])}>None</button>
               </span>
@@ -111,12 +111,12 @@ function Composer() {
               {["all", ...chosen].map((p) => (
                 <button key={p} role="tab" aria-selected={tab === p} onClick={() => setTab(p)}
                   className={`rounded-md px-2.5 py-1 ${tab === p ? "bg-ink text-white" : "text-ink-soft hover:bg-line/50"}`}>
-                  {p === "all" ? "Same text everywhere" : platformName(p)}{p !== "all" && own[p] !== undefined ? " (own text)" : ""}
+                  {p === "all" ? "All" : platformName(p)}{p !== "all" && own[p] !== undefined ? " (edited)" : ""}
                 </button>
               ))}
             </div>
           )}
-          <label htmlFor="body" className="sr-only">Post text</label>
+          <label htmlFor="body" className="sr-only">Text</label>
           <textarea id="body" value={shown} onChange={(e) => setShown(e.target.value)} rows={8}
             placeholder={tab === "all" ? "Write the post the way you would say it." : `Text for ${platformName(tab)} only`}
             className="w-full rounded-lg border border-line bg-white p-4 text-[16px] leading-relaxed focus:border-sea focus:outline-none" />
@@ -138,13 +138,13 @@ function Composer() {
             <label className="flex items-center gap-2"><input type="checkbox" checked={general} onChange={(e) => { setGeneral(e.target.checked); setChecks(null); }} className="accent-sea" />Standalone post (no article link needed)</label>
             <label className="flex items-center gap-2">Topic
               <input value={topic} onChange={(e) => setTopic(e.target.value)} className="w-56 rounded-md border border-line bg-white px-2 py-1 focus:border-sea focus:outline-none" /></label>
-            <label className="flex items-center gap-2">Post at
+            <label className="flex items-center gap-2">Time
               <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="rounded-md border border-line bg-white px-2 py-1 focus:border-sea focus:outline-none" /></label>
             {!when && <span className="text-ink-muted">Empty means right after you approve.</span>}
           </div>
           <div className="mt-3 flex gap-2">
             <Button variant="quiet" onClick={runCheck} disabled={!base.trim() || !chosen.length || over.length > 0 || !!busy}>{busy === "check" ? "Checking..." : `Check for ${chosen.length} platform${chosen.length === 1 ? "" : "s"}`}</Button>
-            <Button onClick={queue} disabled={!ready || !!busy}>{busy === "queue" ? "Sending..." : "Send for approval"}</Button>
+            <Button onClick={queue} disabled={!ready || !!busy}>{busy === "queue" ? "Sending..." : "Send"}</Button>
           </div>
           {over.length > 0 && <p className="mt-2 text-sm text-signal-fail">Too long for {over.map(platformName).join(" and ")}. Shorten it, or give that platform its own text.</p>}
           {err && <div className="mt-3"><Notice kind="error">{err}</Notice></div>}

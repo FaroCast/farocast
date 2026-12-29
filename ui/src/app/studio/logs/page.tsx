@@ -59,7 +59,7 @@ export default function Activity() {
       <LiveActivity />
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">Publish runs</h2>
+        <h2 className="text-[15px] font-semibold">Publish Runs</h2>
         <FilterMenu groups={runGroups} value={rf} onChange={setRf} results={shownRuns.length} noun="runs" align="right" />
       </div>
       {runs.data?.length === 0 && <p className="mb-8 text-sm text-ink-muted">No runs yet. A run starts when you approve a post or press Rehearse.</p>}
@@ -68,7 +68,7 @@ export default function Activity() {
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-xs text-ink-muted">
               <tr><th className="px-4 py-2 font-medium">Started</th><th className="px-3 py-2 font-medium">Platform</th><th className="px-3 py-2 font-medium">Kind</th>
-                <th className="px-3 py-2 font-medium">Result</th><th className="px-3 py-2 font-medium">Where</th><th className="px-3 py-2 text-right font-medium">Time</th><th className="px-3 py-2" /></tr>
+                <th className="px-3 py-2 font-medium">Result</th><th className="px-3 py-2 font-medium">Step</th><th className="px-3 py-2 text-right font-medium">Duration</th><th className="px-3 py-2" /></tr>
             </thead>
             <tbody className="divide-y divide-line/70">
               {shownRuns.length === 0 && <tr><td colSpan={7} className="px-4 py-3 text-ink-muted">No runs match the filter among the last 30.</td></tr>}
@@ -93,7 +93,7 @@ export default function Activity() {
       )}
 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">Activity log</h2>
+        <h2 className="text-[15px] font-semibold">Activity</h2>
         <FilterMenu groups={logGroups} value={lf} onChange={setLf} results={shownLog.length} noun="entries" align="right" />
       </div>
       <div className="overflow-x-auto rounded-lg border border-line bg-white">

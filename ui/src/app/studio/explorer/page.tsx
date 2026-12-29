@@ -146,7 +146,7 @@ function Workbench() {
     };
     if (x && x.text !== x.saved) {
       setDialog({ kind: "confirm", title: `Close ${x.name} without saving?`, body: "Your changes since the last save will be lost.",
-        action: "Close without saving", submit: async () => go() });
+        action: "Discard", submit: async () => go() });
     } else go();
   };
 
@@ -262,7 +262,7 @@ function Workbench() {
   const newEntry = (e: FileEntry | null, dir: boolean) => {
     const at = dirOf(e);
     setDialog({ kind: "prompt", title: dir ? "New folder" : "New file", label: at ? `Inside ${at}/` : "At the top of the workspace",
-      value: dir ? "" : ".md", action: dir ? "Create folder" : "Create file",
+      value: dir ? "" : ".md", action: "Create",
       submit: async (name) => {
         const path = [at, name.trim()].filter(Boolean).join("/");
         await api("/api/files/new", { method: "POST", body: JSON.stringify({ path, dir }) });
@@ -303,7 +303,7 @@ function Workbench() {
       } });
   };
   const trash = (e: FileEntry) => {
-    setDialog({ kind: "confirm", title: `Move ${e.name} to the trash?`, action: "Move to trash",
+    setDialog({ kind: "confirm", title: `Move ${e.name} to the trash?`, action: "Trash",
       body: `${e.dir ? "The folder and everything in it" : "The file"} leaves the workspace and is kept in Farocast's trash folder, from where it can be put back.`,
       submit: async () => {
         const r = await api<{ kept_at: string }>("/api/files/trash", { method: "POST", body: JSON.stringify({ path: e.path }) });
@@ -354,10 +354,10 @@ function Workbench() {
               ))}
             </div>
             {side === "files" && <>
-              <IconButton icon={ICON.newFile} label="New file" onClick={() => newEntry(focusEntry(), false)} />
-              <IconButton icon={ICON.newFolder} label="New folder" onClick={() => newEntry(focusEntry(), true)} />
+              <IconButton icon={ICON.newFile} label="New File" onClick={() => newEntry(focusEntry(), false)} />
+              <IconButton icon={ICON.newFolder} label="New Folder" onClick={() => newEntry(focusEntry(), true)} />
               <IconButton icon={ICON.refresh} label="Refresh" onClick={() => { t.refresh(""); Array.from(t.expanded).forEach((d) => t.refresh(d)); api<Record<string, FileProject>>("/api/files/projects").then(setProjects).catch(() => {}); }} />
-              <IconButton icon={ICON.collapse} label="Collapse all folders" onClick={t.collapseAll} />
+              <IconButton icon={ICON.collapse} label="Collapse All" onClick={t.collapseAll} />
             </>}
           </div>
           {side === "files" ? <>
@@ -430,8 +430,8 @@ function Workbench() {
           {cur?.conflict && (
             <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-signal-fail/30 bg-signal-fail/5 px-4 py-2 text-[13px] text-ink">
               <span className="font-medium text-signal-fail">{cur.name} changed on disk while you were editing it.</span>
-              <button onClick={() => reloadFromDisk(cur.path)} className="rounded border border-line bg-white px-2 py-0.5 hover:border-ink-muted">Load the disk version</button>
-              <button onClick={() => keepMine(cur.path)} className="rounded bg-sea px-2 py-0.5 font-medium text-white hover:bg-sea-dark">Keep mine and save</button>
+              <button onClick={() => reloadFromDisk(cur.path)} className="rounded border border-line bg-white px-2 py-0.5 hover:border-ink-muted">Reload</button>
+              <button onClick={() => keepMine(cur.path)} className="rounded bg-sea px-2 py-0.5 font-medium text-white hover:bg-sea-dark">Keep Mine</button>
               <span className="text-ink-muted">The disk version is backed up either way.</span>
             </div>
           )}
@@ -472,10 +472,10 @@ function Workbench() {
           {cur?.kind === "text" && wide && <span>{langOf(cur.path)}</span>}
           {cur?.kind === "text" && (
             <button onClick={() => setWrap(!wrap)} aria-pressed={wrap} className="rounded px-1.5 hover:bg-white/10" title="Wrap long lines">
-              {wrap ? "Wrap on" : "Wrap off"}
+              {wrap ? "Wrap On" : "Wrap Off"}
             </button>
           )}
-          <button onClick={() => setQuick(true)} className="rounded px-1.5 hover:bg-white/10">{wide ? "Find a file (Ctrl P)" : "Find"}</button>
+          <button onClick={() => setQuick(true)} className="rounded px-1.5 hover:bg-white/10">{wide ? "Find (Ctrl P)" : "Find"}</button>
         </span>
       </footer>
 
@@ -503,17 +503,17 @@ function Workbench() {
   function menuItems(e: FileEntry | null): { label: string; hint?: string; danger?: boolean; run: () => void }[] {
     const copy = (s: string) => { navigator.clipboard.writeText(s); say("Path copied"); };
     if (!e) return [
-      { label: "New file", run: () => newEntry(null, false) },
-      { label: "New folder", run: () => newEntry(null, true) },
+      { label: "New File", run: () => newEntry(null, false) },
+      { label: "New Folder", run: () => newEntry(null, true) },
       { label: "Refresh", run: () => t.refresh("") },
     ];
     const items: { label: string; hint?: string; danger?: boolean; run: () => void }[] = [];
     if (!e.dir) items.push({ label: "Open", hint: "Enter", run: () => open(e.path, { reveal: false }) });
-    if (e.dir) items.push({ label: "New file here", run: () => newEntry(e, false) }, { label: "New folder here", run: () => newEntry(e, true) });
-    if (e.dir && projects[e.name] && !e.path.includes("/")) items.push({ label: "Open in Projects", run: () => router.push(`/studio/project?slug=${encodeURIComponent(e.name)}`) });
-    items.push({ label: "Rename", hint: "F2", run: () => rename(e) }, { label: "Copy path", run: () => copy(e.path) });
-    if (!e.dir) items.push({ label: "Open the raw file", run: () => window.open(fileRawUrl(e.path), "_blank") });
-    items.push({ label: "Move to trash", hint: "Delete", danger: true, run: () => trash(e) });
+    if (e.dir) items.push({ label: "New File", run: () => newEntry(e, false) }, { label: "New Folder", run: () => newEntry(e, true) });
+    if (e.dir && projects[e.name] && !e.path.includes("/")) items.push({ label: "Open Project", run: () => router.push(`/studio/project?slug=${encodeURIComponent(e.name)}`) });
+    items.push({ label: "Rename", hint: "F2", run: () => rename(e) }, { label: "Copy Path", run: () => copy(e.path) });
+    if (!e.dir) items.push({ label: "Open Raw", run: () => window.open(fileRawUrl(e.path), "_blank") });
+    items.push({ label: "Trash", hint: "Delete", danger: true, run: () => trash(e) });
     return items;
   }
 }
@@ -524,7 +524,7 @@ function Welcome({ recent, onOpen, onQuick }: { recent: string[]; onOpen: (p: st
   return (
     <div className="flex h-full items-start justify-center overflow-auto bg-sheet px-8 pt-[12vh]">
       <div className="w-full max-w-xl">
-        <h1 className="text-[22px] font-semibold tracking-tight text-ink">Your workspace, as files</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight text-ink">Files</h1>
         <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">
           Every project folder, post, source and image is in the tree on the left. Open a file to edit it here; each save keeps a
           backup of the version before it.
@@ -534,7 +534,7 @@ function Welcome({ recent, onOpen, onQuick }: { recent: string[]; onOpen: (p: st
         </button>
         {recent.length > 0 && (
           <section className="mt-8">
-            <h2 className="text-[13px] font-semibold text-ink">Opened recently</h2>
+            <h2 className="text-[13px] font-semibold text-ink">Recent</h2>
             <ul className="mt-2 divide-y divide-line/70 rounded-md border border-line bg-white">
               {recent.slice(0, 8).map((p) => (
                 <li key={p}><button onClick={() => onOpen(p)} className="flex w-full items-baseline gap-3 px-3 py-1.5 text-left hover:bg-paper">
@@ -546,7 +546,7 @@ function Welcome({ recent, onOpen, onQuick }: { recent: string[]; onOpen: (p: st
           </section>
         )}
         <section className="mt-8">
-          <h2 className="text-[13px] font-semibold text-ink">Keys</h2>
+          <h2 className="text-[13px] font-semibold text-ink">Shortcuts</h2>
           <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             {keys.map(([k, v]) => <div key={k} className="contents"><dt><kbd className="rounded border border-line bg-white px-1.5 font-studio text-[12px] text-ink-soft">{k}</kbd></dt><dd className="text-ink-muted">{v}</dd></div>)}
           </dl>
@@ -599,12 +599,12 @@ function Details({ tab, project, fields, wordCount }: { tab: Tab; project?: File
           <h3 className="text-[13px] font-semibold text-ink">Project</h3>
           <p className="mt-1 text-ink-soft">{project.title}</p>
           <p className="text-ink-muted">{STAGES[project.stage || ""]?.label}, {project.live} of {project.posts} posts live</p>
-          <Link href={`/studio/project?slug=${encodeURIComponent(slug)}`} className="mt-1 inline-block text-sea hover:underline">Open in Projects</Link>
+          <Link href={`/studio/project?slug=${encodeURIComponent(slug)}`} className="mt-1 inline-block text-sea hover:underline">Open Project</Link>
         </section>
       )}
       {links.length > 0 && (
         <section className="mt-6">
-          <h3 className="text-[13px] font-semibold text-ink">Live links</h3>
+          <h3 className="text-[13px] font-semibold text-ink">Live Links</h3>
           <ul className="mt-1 space-y-1">{links.map(([k, v]) => (
             <li key={k}><span className="text-ink-muted">{k}</span><br /><a href={v} target="_blank" rel="noreferrer" className="break-all text-sea hover:underline">{v.replace(/^https?:\/\//, "")}</a></li>
           ))}</ul>
@@ -612,7 +612,7 @@ function Details({ tab, project, fields, wordCount }: { tab: Tab; project?: File
       )}
       {fields.length > 0 && (
         <section className="mt-6">
-          <h3 className="text-[13px] font-semibold text-ink">Front matter</h3>
+          <h3 className="text-[13px] font-semibold text-ink">Front Matter</h3>
           <dl className="mt-1 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">{fields.map(([k, v]) => row(k, v || "empty"))}</dl>
         </section>
       )}

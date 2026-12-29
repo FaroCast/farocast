@@ -117,7 +117,7 @@ export default function Brainstorm() {
     <>
       <PageHeader title="Ideas" lead="Start from an idea. Studio searches papers, preprints, background and what people discuss, saves every source, and proposes an outline. When you agree, it creates the project and starts the draft.">
         <div className="flex rounded-full border border-line bg-white p-0.5" role="tablist">
-          {([["research", "Research an idea"], ["talk", "Talk it through"]] as const).map(([v, l]) => (
+          {([["research", "Research"], ["talk", "Chat"]] as const).map(([v, l]) => (
             <button key={v} role="tab" aria-selected={mode === v} onClick={() => setMode(v)}
               className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${mode === v ? "bg-sea text-white" : "text-ink-soft hover:text-ink"}`}>{l}</button>
           ))}
@@ -131,7 +131,7 @@ export default function Brainstorm() {
         <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside className="space-y-4">
             <button onClick={fresh} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-sea/50 bg-white px-3 py-2 text-sm font-medium text-sea-dark hover:bg-sea-tint">
-              <Icon name="plus" size={15} />New idea
+              <Icon name="plus" size={15} />New Idea
             </button>
             <nav aria-label="Earlier brainstorms">
               <p className="mb-1.5 px-1 text-xs font-medium text-ink-muted">Earlier</p>
@@ -166,23 +166,23 @@ export default function Brainstorm() {
             {step === "Idea" && (
               <form onSubmit={(e) => { e.preventDefault(); start(); }} className="max-w-2xl space-y-4 rounded-xl border border-line bg-white p-6">
                 <div>
-                  <label htmlFor="idea" className="block text-sm font-semibold">What do you want to write about?</label>
+                  <label htmlFor="idea" className="block text-sm font-semibold">Idea</label>
                   <textarea id="idea" ref={ideaBox} required rows={2} value={idea.idea} onChange={(e) => setIdea({ ...idea, idea: e.target.value })}
                     placeholder="For example, small language models running offline for wind turbine technicians"
                     className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-[15px] focus:border-sea focus:outline-none" />
                 </div>
                 <div>
-                  <label htmlFor="notes" className="block text-sm font-medium">What you already think, or want to find out <span className="font-normal text-ink-muted">(optional)</span></label>
+                  <label htmlFor="notes" className="block text-sm font-medium">Notes <span className="font-normal text-ink-muted">(optional)</span></label>
                   <textarea id="notes" rows={4} value={idea.notes} onChange={(e) => setIdea({ ...idea, notes: e.target.value })}
                     className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-sea focus:outline-none" />
                 </div>
                 <div>
-                  <label htmlFor="aud" className="block text-sm font-medium">Who is it for? <span className="font-normal text-ink-muted">(optional)</span></label>
+                  <label htmlFor="aud" className="block text-sm font-medium">Audience <span className="font-normal text-ink-muted">(optional)</span></label>
                   <input id="aud" value={idea.audience} onChange={(e) => setIdea({ ...idea, audience: e.target.value })} placeholder="Practitioners, researchers, general readers"
                     className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-sea focus:outline-none" />
                 </div>
                 <div>
-                  <label htmlFor="urls" className="block text-sm font-medium">Links to read first <span className="font-normal text-ink-muted">(optional, one per line)</span></label>
+                  <label htmlFor="urls" className="block text-sm font-medium">Links <span className="font-normal text-ink-muted">(optional, one per line)</span></label>
                   <textarea id="urls" rows={2} value={idea.urls} onChange={(e) => setIdea({ ...idea, urls: e.target.value })} placeholder="https://..."
                     className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 font-mono text-[13px] focus:border-sea focus:outline-none" />
                 </div>
@@ -209,7 +209,7 @@ export default function Brainstorm() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Button type="submit" disabled={busy || !idea.idea.trim()}>{busy ? "Starting" : "Research it"}</Button>
+                  <Button type="submit" disabled={busy || !idea.idea.trim()}>{busy ? "Starting" : "Research"}</Button>
                   <span className="text-xs text-ink-muted">Takes one to two minutes. Every source is saved before it is read.</span>
                 </div>
               </form>
@@ -235,15 +235,15 @@ export default function Brainstorm() {
                 </section>
                 {s.summary && (
                   <section className="rounded-xl border border-line bg-white p-5">
-                    <h2 className="text-[16px] font-semibold">What the sources say</h2>
+                    <h2 className="text-[16px] font-semibold">Findings</h2>
                     <p className="mt-0.5 text-xs text-ink-muted">A first pass by {s.model}. Check every claim in the source before you write it.</p>
                     <p className="mt-3 max-w-[75ch] text-[14.5px] leading-relaxed"><Cited text={s.summary} sources={s.sources} /></p>
                     {!!s.check?.length && (<>
-                      <h3 className="mt-4 text-sm font-semibold">To verify before writing</h3>
+                      <h3 className="mt-4 text-sm font-semibold">To Verify</h3>
                       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">{s.check.map((c, i) => <li key={i}><Cited text={c} sources={s.sources} /></li>)}</ul>
                     </>)}
                     {!!s.gaps?.length && (<>
-                      <h3 className="mt-4 text-sm font-semibold">What the sources do not cover</h3>
+                      <h3 className="mt-4 text-sm font-semibold">Gaps</h3>
                       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">{s.gaps.map((c, i) => <li key={i}>{c}</li>)}</ul>
                     </>)}
                   </section>
@@ -282,12 +282,12 @@ export default function Brainstorm() {
               <div className="space-y-5">
                 <section className="space-y-3 rounded-xl border border-line bg-white p-5">
                   <div>
-                    <label htmlFor="t" className="text-xs font-medium text-ink-muted">Working title</label>
+                    <label htmlFor="t" className="text-xs font-medium text-ink-muted">Title</label>
                     <input id="t" value={s.title || ""} onChange={(e) => setS({ ...s, title: e.target.value })} onBlur={saveOutline}
                       className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-[17px] font-semibold focus:border-sea focus:outline-none" />
                   </div>
                   <div>
-                    <label htmlFor="a" className="text-xs font-medium text-ink-muted">The position the article takes</label>
+                    <label htmlFor="a" className="text-xs font-medium text-ink-muted">Position</label>
                     <textarea id="a" rows={2} value={s.angle || ""} onChange={(e) => setS({ ...s, angle: e.target.value })} onBlur={saveOutline}
                       className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-sea focus:outline-none" />
                   </div>
@@ -341,15 +341,15 @@ export default function Brainstorm() {
                     </p>
                   )}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={`/studio/project?slug=${encodeURIComponent(s.project)}`} className="rounded-md bg-sea px-3.5 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Open the project</Link>
-                    {s.draft?.path && <Link href={`/studio/explorer?open=${encodeURIComponent(s.draft.path)}`} className="rounded-md border border-line px-3.5 py-1.5 text-sm font-medium hover:border-ink-muted">Edit the draft</Link>}
+                    <Link href={`/studio/project?slug=${encodeURIComponent(s.project)}`} className="rounded-md bg-sea px-3.5 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Open Project</Link>
+                    {s.draft?.path && <Link href={`/studio/explorer?open=${encodeURIComponent(s.draft.path)}`} className="rounded-md border border-line px-3.5 py-1.5 text-sm font-medium hover:border-ink-muted">Edit Draft</Link>}
                   </div>
                 </section>
               ) : (
                 <section className="max-w-2xl space-y-4 rounded-xl border border-line bg-white p-6">
-                  <h2 className="text-[16px] font-semibold">Create “{s.title || s.idea}”</h2>
+                  <h2 className="text-[16px] font-semibold">Create Project</h2>
                   <fieldset>
-                    <legend className="text-sm font-medium">Where will it go?</legend>
+                    <legend className="text-sm font-medium">Platforms</legend>
                     <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                       {PLATFORMS.filter((p) => p !== "linkedin_page" || !!caps.data?.platforms[p]).map((p) => (
                         <label key={p} className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 text-sm hover:bg-paper">
@@ -366,7 +366,7 @@ export default function Brainstorm() {
                   <p className="text-xs text-ink-muted">Creates the project folder with a folder per platform, copies the {kept} kept sources into references, and writes the outline and the research brief.</p>
                   <div className="flex justify-between">
                     <Button variant="quiet" onClick={() => setStep("Outline")}>Back</Button>
-                    <Button onClick={create} disabled={busy || !plats.length}>{busy ? "Creating" : "Create the project"}</Button>
+                    <Button onClick={create} disabled={busy || !plats.length}>{busy ? "Creating" : "Create"}</Button>
                   </div>
                 </section>
               )

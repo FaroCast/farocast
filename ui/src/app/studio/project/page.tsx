@@ -10,7 +10,7 @@ import { StagePill } from "@/studio/Stage";
 import { Button, fmtDate, Notice, platformName, StatusPill, useApi } from "@/studio/ui";
 
 type Record_ = { items: { id: string; platform: string; status: string; title: string; source_path: string | null; url: string | null; published_at: string | null }[] };
-const TABS = ["Overview", "Posts", "Research", "Images and videos", "Outline", "Record"] as const;
+const TABS = ["Overview", "Posts", "Research", "Media", "Outline", "Record"] as const;
 type Tab = typeof TABS[number];
 const ORDER = ["substack", "medium", "linkedin_newsletter", "linkedin", "linkedin_page", "x", "instagram", "facebook", "youtube", "rumble", "vimeo", "peertube", "internet_archive", "tiktok"];
 const rank = (p: string) => (ORDER.includes(p) ? ORDER.indexOf(p) : ORDER.length);
@@ -23,8 +23,8 @@ function Viewer({ slug, path, base, onClose }: { slug: string; path: string; bas
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <p className="min-w-0 truncate text-xs text-ink-muted">{path}</p>
         <span className="flex shrink-0 gap-3 text-xs">
-          <Link href={filesLink(base + path)} className="font-medium text-sea hover:underline">Edit in the project explorer</Link>
-          <button onClick={() => navigator.clipboard.writeText(data?.text || "")} className="text-sea hover:underline">Copy text</button>
+          <Link href={filesLink(base + path)} className="font-medium text-sea hover:underline">Edit in Files</Link>
+          <button onClick={() => navigator.clipboard.writeText(data?.text || "")} className="text-sea hover:underline">Copy Text</button>
           <button onClick={onClose} className="text-ink-soft hover:text-ink" aria-label="Close the file">Close</button>
         </span>
       </div>
@@ -109,7 +109,7 @@ function Overview({ data, slug, entries, base, onView, onSend }:
                   <p className="text-[14.5px] font-semibold leading-tight">{platformName(pl)}</p>
                   <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${state === "live" ? "text-signal-live" : state === "written" ? "text-signal-wait-ink" : "text-ink-muted"}`}>
                     <Icon name={state === "live" ? "check" : state === "written" ? "write" : "dot"} size={13} />
-                    {state === "live" ? "Live" : state === "written" ? "Written, not live" : optional ? "Not planned" : "Not started"}
+                    {state === "live" ? "Live" : state === "written" ? "Written" : optional ? "Not Planned" : "Not Started"}
                   </p>
                 </div>
               </div>
@@ -145,10 +145,10 @@ function Overview({ data, slug, entries, base, onView, onSend }:
               </div>
               <div className="flex flex-wrap items-start gap-2 md:flex-col md:items-end">
                 {state === "missing" && (DERIVED.includes(pl)
-                  ? <Link href={`/studio/write?topic=${slug}&platforms=${pl}${article ? `&source=${encodeURIComponent(article.path)}` : ""}`} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Write it with AI</Link>
-                  : <Link href={filesLink(data.dir || slug)} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">{LONG_FORM.includes(pl) ? "Write the article" : "Start it"}</Link>)}
+                  ? <Link href={`/studio/write?topic=${slug}&platforms=${pl}${article ? `&source=${encodeURIComponent(article.path)}` : ""}`} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Write with AI</Link>
+                  : <Link href={filesLink(data.dir || slug)} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">{LONG_FORM.includes(pl) ? "Write" : "Start"}</Link>)}
                 {state === "written" && unsent.length > 0 && !waiting && !next &&
-                  <button onClick={() => onSend(unsent.map((p) => p.path))} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Send for approval</button>}
+                  <button onClick={() => onSend(unsent.map((p) => p.path))} className="rounded-md bg-sea px-3 py-1.5 text-sm font-medium text-white hover:bg-sea-dark">Send</button>}
                 {posts[0] && <Link href={filesLink(posts[0].path)} className="rounded-md border border-line px-3 py-1.5 text-sm font-medium hover:border-ink-muted">Edit</Link>}
               </div>
             </li>
@@ -185,7 +185,7 @@ export default function ProjectPage() {
     try {
       const r = await api<{ entries: string[] }>(`/api/topics/${slug}/queue`, { method: "POST", body: JSON.stringify({ paths }) });
       schedule.reload();
-      setMsg({ kind: "ok", text: <>Sent {r.entries.length} posts for approval. <Link href="/studio/approvals" className="underline">Review them</Link></> });
+      setMsg({ kind: "ok", text: <>Sent {r.entries.length} posts for approval. <Link href="/studio/approvals" className="underline">Review</Link></> });
       setPick([]);
     } catch (e) { setMsg({ kind: "error", text: (e as Error).message }); }
   };
@@ -208,10 +208,10 @@ export default function ProjectPage() {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {data?.dir && <Link href={filesLink(data.dir)} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-ink-muted">Open in the project explorer</Link>}
+          {data?.dir && <Link href={filesLink(data.dir)} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-ink-muted">Open in Files</Link>}
           <Link href={`/studio/write?topic=${slug}${articles[0] ? `&source=${encodeURIComponent(articles[0].path)}` : ""}`}
             className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-ink-muted">Write the other posts</Link>
-          <Link href={`/studio/compose?topic=${slug}`} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-ink-muted">Write one post</Link>
+          <Link href={`/studio/compose?topic=${slug}`} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-ink-muted">New Post</Link>
         </div>
       </header>
       {error && <Notice kind="error">{error}</Notice>}
@@ -229,7 +229,7 @@ export default function ProjectPage() {
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setView(null); }}
             className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t ? "border-sea font-medium" : "border-transparent text-ink-soft hover:text-ink"}`}>
-            {t}{t === "Research" && data ? ` ${data.counts.research}` : t === "Images and videos" && data ? ` ${data.counts.images + data.counts.videos}` : ""}
+            {t}{t === "Research" && data ? ` ${data.counts.research}` : t === "Media" && data ? ` ${data.counts.images + data.counts.videos}` : ""}
           </button>
         ))}
       </div>
@@ -261,7 +261,7 @@ export default function ProjectPage() {
               {pick.length > 0 && (
                 <div className="sticky bottom-4 mt-4 flex items-center justify-end gap-3 rounded-lg border border-line bg-white/95 p-3 shadow-sm">
                   <span className="mr-auto text-sm text-ink-muted">{pick.length} chosen. An X file with numbered parts becomes one post per part.</span>
-                  <Button onClick={() => send()}>Send {pick.length} for approval</Button>
+                  <Button onClick={() => send()}>Send ({pick.length})</Button>
                 </div>
               )}
               {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
@@ -292,7 +292,7 @@ export default function ProjectPage() {
             </div>
           )}
 
-          {tab === "Images and videos" && (
+          {tab === "Media" && (
             <>
               {!data?.images.length && !data?.videos.length && <p className="rounded-lg border border-dashed border-line p-6 text-sm text-ink-muted">No images or videos in this project yet.</p>}
               <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
@@ -347,7 +347,7 @@ export default function ProjectPage() {
       </div>
       {!!data?.children?.length && (
         <section className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold">Projects in this folder</h2>
+          <h2 className="mb-2 text-sm font-semibold">Subprojects</h2>
           <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
             {data.children.map((k) => <li key={k}><Link href={`/studio/project?slug=${encodeURIComponent(k)}`} className="text-sm text-sea hover:underline">{k.replace(/-/g, " ")}</Link></li>)}
           </ul>

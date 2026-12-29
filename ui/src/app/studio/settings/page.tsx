@@ -26,16 +26,16 @@ type Available = Record<string, { models: string[]; error: string | null }>;
 type Choices = Record<string, Record<string, string>>;
 
 const TABS: { id: string; label: string; scope: "app" | "workspace" | "models" | "keys" | "rules"; keys?: string[]; help: string }[] = [
-  { id: "rules", label: "Writing rules", scope: "rules", help: "How the agents write and what they check: tone, dos and don'ts and platform formats as plain text, and the automatic checks (banned words, limits, links)." },
+  { id: "rules", label: "Rules", scope: "rules", help: "How the agents write and what they check: tone, dos and don'ts and platform formats as plain text, and the automatic checks (banned words, limits, links)." },
   { id: "keys", label: "Keys", scope: "keys", help: "API keys and the Playwright extension token. They live in Farocast's own key file, secrets.env in its data folder ($FAROCAST_HOME, normally ~/.local/share/farocast), outside the code and never in the settings files, and are shown masked." },
   { id: "workspace", label: "Workspace", scope: "workspace", help: "Your accounts, publications, day-0 set and where things live in your content folder. Saved to the folder's .farocast/workspace.yaml." },
   { id: "routing", label: "Models", scope: "models", help: "Your everyday and strong models, and which one does each job. A job falls back to the everyday model when its own cannot be reached, then to the backup for every job. Start from a preset, pick from what each server offers, or type a name. Each model shows whether your text stays on this machine or is sent to a provider." },
-  { id: "models", label: "Model servers", scope: "app", keys: ["llm"], help: "Where each model server or provider lives. Keys are set under Keys." },
+  { id: "models", label: "Servers", scope: "app", keys: ["llm"], help: "Where each model server or provider lives. Keys are set under Keys." },
   { id: "platforms", label: "Platforms", scope: "app", keys: ["platforms"], help: "For each platform, how Studio posts (your Chrome, the API, or you post it yourself), plus addresses and limits. Connecting LinkedIn through its API is done in the setup wizard at /studio/welcome/, step Platforms." },
   { id: "browser", label: "Browser", scope: "app", keys: ["browser"], help: "The browser worker keeps one connection to your Chrome, in one tab group that never takes focus." },
   { id: "writing", label: "Writing", scope: "app", keys: ["derive", "checks", "briefs", "layout"], help: "What the Write page produces for each platform, the checks before publishing (AI-text signals and copied text, experimental and off by default), research briefs, and how your folder maps to platforms." },
-  { id: "studio", label: "Safety and schedule", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "desktop", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, the desktop window, and experimental features. The setup wizard is at /studio/welcome/." },
-  { id: "folder", label: "Folder and storage", scope: "app", keys: ["workspace", "remote_storage", "storage", "database"], help: "Which folder Studio works on (on this computer, or pulled from a bucket such as S3 or DigitalOcean Spaces, or another folder), where media and backups go, and the database." },
+  { id: "studio", label: "Safety", scope: "app", keys: ["safety", "scheduler", "notifications", "studio", "desktop", "experimental"], help: "Daily caps, quiet hours, how often checks run on their own, desktop notifications, the time zone, the desktop window, and experimental features. The setup wizard is at /studio/welcome/." },
+  { id: "folder", label: "Storage", scope: "app", keys: ["workspace", "remote_storage", "storage", "database"], help: "Which folder Studio works on (on this computer, or pulled from a bucket such as S3 or DigitalOcean Spaces, or another folder), where media and backups go, and the database." },
 ];
 
 const isObj = (v: Json): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -66,7 +66,7 @@ function Choice({ id, value, options, onChange, changed }:
     return (
       <span className="flex gap-2">
         <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls(changed)} min-w-0 flex-1`} />
-        <button type="button" className="text-xs text-sea hover:underline" onClick={() => setTyping(false)}>Pick from list</button>
+        <button type="button" className="text-xs text-sea hover:underline" onClick={() => setTyping(false)}>List</button>
       </span>
     );
   }
@@ -75,7 +75,7 @@ function Choice({ id, value, options, onChange, changed }:
       onChange={(e) => (e.target.value === "__other" ? setTyping(true) : onChange(e.target.value))}>
       {value === "" && <option value="">Choose</option>}
       {Object.entries(options).map(([k, label]) => <option key={k} value={k}>{label === k ? k : `${label} (${k})`}</option>)}
-      <option value="__other">Other, type it</option>
+      <option value="__other">Other</option>
     </select>
   );
 }
@@ -218,15 +218,15 @@ function KeyRow({ s, onSaved }: { s: Secret; onSaved: (note: string) => void }) 
           {asking && (
             <span className="flex items-center gap-2 text-sm">
               <span className="text-ink-soft">Remove it from the key file?</span>
-              <Button variant="danger" onClick={clear}>Remove {s.label}</Button>
-              <Button variant="quiet" onClick={() => setAsking(false)}>Keep it</Button>
+              <Button variant="danger" onClick={clear}>Remove</Button>
+              <Button variant="quiet" onClick={() => setAsking(false)}>Keep</Button>
             </span>
           )}
         </div>
       </div>
       {editing && (
         <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap items-center gap-2">
-          <label htmlFor={`k-${s.name}`} className="sr-only">New value for {s.label}</label>
+          <label htmlFor={`k-${s.name}`} className="sr-only">New Value</label>
           <span className="relative flex min-w-[18rem] flex-1">
             <input id={`k-${s.name}`} type={seeNew ? "text" : "password"} autoComplete="off" value={val} autoFocus
               onChange={(e) => setVal(e.target.value)} placeholder="Paste the key"
@@ -234,7 +234,7 @@ function KeyRow({ s, onSaved }: { s: Secret; onSaved: (note: string) => void }) 
             <button type="button" onClick={() => setSeeNew((x) => !x)} className="absolute right-1.5 top-1.5 text-ink-soft hover:text-ink"
               aria-label={seeNew ? "Hide what I typed" : "Show what I typed"}><EyeIcon open={seeNew} /></button>
           </span>
-          <Button type="submit" disabled={!val.trim()}>Save key</Button>
+          <Button type="submit" disabled={!val.trim()}>Save</Button>
           <Button type="button" variant="quiet" onClick={() => { setEditing(false); setVal(""); }}>Cancel</Button>
         </form>
       )}
@@ -255,7 +255,7 @@ function Keys() {
         {[...(data || []), ...extra].map((s) => <KeyRow key={s.name} s={s} onSaved={(n) => { setNote(n); reload(); }} />)}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); }} className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        <label htmlFor="newkey" className="text-sm text-ink-soft">Another key</label>
+        <label htmlFor="newkey" className="text-sm text-ink-soft">New Key</label>
         <input id="newkey" value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))}
           placeholder="NAME_OF_KEY" className="rounded-md border border-line px-2 py-1 font-mono text-sm" />
         <span className="text-xs text-ink-muted">Then use it in any setting as {"${NAME_OF_KEY}"}.</span>
@@ -368,7 +368,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
               <span className="text-sm font-medium">{p.label}</span>
               {p.note && <span className="text-xs text-ink-muted">{p.note}</span>}
               <span className="flex flex-wrap gap-2">{p.where.map((w) => <span key={w.provider} className="flex items-center gap-1 text-xs text-ink-muted">{providers[w.provider] || w.provider}: <WhereLabel w={w} /></span>)}</span>
-              <span><Button variant="quiet" onClick={() => fillPreset(p)}>Fill in {p.label}</Button></span>
+              <span><Button variant="quiet" onClick={() => fillPreset(p)}>Apply {p.label}</Button></span>
             </li>
           ))}
         </ul>
@@ -381,7 +381,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
         {avail.loading ? "Asking each server which models it has..." : Object.entries(avail.data || {})
           .map(([p, a]) => `${providers[p] || p}: ${a.error ? "not reachable" : `${a.models.length} models`}`).join("; ")}
       </p>
-      <h3 className="mb-1 text-sm font-semibold">Your models</h3>
+      <h3 className="mb-1 text-sm font-semibold">Models</h3>
       <p className="mb-2 text-xs text-ink-muted">Choose these once; every job below uses one of them unless you give it its own model.</p>
       <ul className="mb-6 divide-y divide-line">
         {SLOTS.map(([k, label]) => {
@@ -394,7 +394,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
                   <ModelPick id={k} spec={{ provider: v.provider, model: v.model }} avail={avail.data || {}} providers={providers} where={where}
                     onChange={(x) => setSlot(k, { ...v, ...x })} />
                   <button className="text-xs text-signal-fail hover:underline" onClick={() => setSlot(k, null)}>Clear</button>
-                </> : <button className="text-sm text-sea hover:underline" onClick={() => setSlot(k, { provider: first, model: "" })}>Choose a model</button>}
+                </> : <button className="text-sm text-sea hover:underline" onClick={() => setSlot(k, { provider: first, model: "" })}>Choose</button>}
               </span>
             </li>
           );
@@ -412,8 +412,8 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
                   onChange={(e) => setJob(job, e.target.value === "custom"
                     ? { provider: edit.slots.everyday?.provider || first, model: edit.slots.everyday?.model || "", options: s.options }
                     : { slot: e.target.value, options: s.options, fallback: s.fallback })}>
-                  {SLOTS.map(([k]) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)} model</option>)}
-                  <option value="custom">A model of its own</option>
+                  {SLOTS.map(([k]) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)} Model</option>)}
+                  <option value="custom">Custom</option>
                 </select>
                 {mode === "custom" && (
                   <ModelPick id={job} spec={{ provider: s.provider || first, model: s.model || "" }} avail={avail.data || {}} providers={providers} where={where}
@@ -433,20 +433,20 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
         })}
       </ul>
       <section aria-label="Backup model" className="mt-4 rounded-md border border-line p-3">
-        <h3 className="text-sm font-semibold">Backup for every job</h3>
+        <h3 className="text-sm font-semibold">Backup Model</h3>
         <p className="mb-2 text-xs text-ink-muted">Tried last, after a job&apos;s own model and its fallback, so work goes on when your main server is off. A job can opt out above.</p>
         {edit.backup ? (
           <span className="flex flex-wrap items-center gap-2">
             <ModelPick id="backup" spec={{ provider: edit.backup.provider, model: edit.backup.model }} avail={avail.data || {}} providers={providers} where={where}
               onChange={(x) => setEdit((e) => ({ ...e, backup: { ...(e.backup || {}), ...x } }))} />
-            <button className="text-xs text-signal-fail hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: null }))}>Remove the backup</button>
+            <button className="text-xs text-signal-fail hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: null }))}>Remove</button>
           </span>
         ) : (
-          <button className="text-xs text-sea hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: { provider: first, model: "" } }))}>Add a backup model</button>
+          <button className="text-xs text-sea hover:underline" onClick={() => setEdit((e) => ({ ...e, backup: { provider: first, model: "" } }))}>Add Backup</button>
         )}
       </section>
       <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
-        <Button onClick={save} disabled={!dirty}>Save changes</Button>
+        <Button onClick={save} disabled={!dirty}>Save</Button>
         <Button variant="quiet" onClick={() => { setEdit(JSON.parse(JSON.stringify(src))); setApplied(null); }} disabled={!dirty}>Discard</Button>
       </div>
       {msg && <div className="mt-3"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
@@ -460,7 +460,7 @@ function Routing({ models, onSaved, choices }: { models: Obj; onSaved: () => voi
    clear each, secrets masked), the connection state where Studio can read it, and the rest folded under "More". ---------- */
 const METHOD_LABEL: Record<string, string> = { api: "API", browser: "Your Chrome", manual: "By hand" };
 const METHOD_ORDER = ["api", "browser", "manual"];
-const GROUP_TITLE: Record<string, string> = { api: "Posted through the platform's API", browser: "Posted through your Chrome (experimental)", manual: "Posted by you" };
+const GROUP_TITLE: Record<string, string> = { api: "API", browser: "Browser (experimental)", manual: "Manual" };
 const isAddress = (k: string, v: Json) => (typeof v === "string" || v === null) && /(^|_)url$/.test(k);
 
 function PlatformKeyRow({ name, label, secret, s, onSaved }: { name: string; label: string; secret: boolean; s?: Secret; onSaved: () => void }) {
@@ -506,7 +506,7 @@ function ConnectionState({ platform }: { platform: string }) {
   const who = res ? (res.channel || res.name || "") : "";
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
-      <Button variant="quiet" onClick={run}>Show connection</Button>
+      <Button variant="quiet" onClick={run}>Check</Button>
       <span className="text-xs text-ink-muted">Reads what Studio holds; nothing is posted. Connect or renew it on the Welcome page.</span>
       {res && <div className="basis-full"><Notice kind={res.connected ? "ok" : "info"}>
         {res.connected ? `Connected${who ? `: ${String(who)}` : ""}.` : res.has_app ? "The app keys are set; not connected yet." : "Not connected: set the app keys first."}
@@ -536,7 +536,7 @@ function LastingPageToken({ onSaved }: { onSaved: () => void }) {
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input type="password" value={tok} onChange={(e) => setTok(e.target.value)} autoComplete="off" aria-label="User token from the Graph API Explorer"
           placeholder="User token from the Graph API Explorer" className="min-w-0 flex-1 rounded-md border border-line px-2 py-1 text-sm" />
-        <Button onClick={go} disabled={busy || !tok.trim()}>{busy ? "Saving..." : "Get the Page token"}</Button>
+        <Button onClick={go} disabled={busy || !tok.trim()}>{busy ? "Saving..." : "Get Token"}</Button>
       </div>
       {res && <div className="mt-2"><Notice kind={res.kind}>{res.text}</Notice></div>}
     </div>
@@ -569,11 +569,11 @@ function PatreonPanel() {
   }
   return (
     <div className="mt-4">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Patreon summary</h4>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Patreon</h4>
       <p className="mt-1 max-w-[70ch] text-xs text-ink-muted">Patreon&apos;s API reads a campaign and its posts but cannot make a post, so posts stay by hand. With paid_pairs set (for example substack: patreon), a paid post shows an issue in Projects until its Patreon copy is planned.</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <Button variant="quiet" onClick={load} disabled={busy}>{busy ? "Reading..." : "Read the campaign"}</Button>
-        <Button variant="quiet" onClick={install}>Add the rule file for Patreon posts</Button>
+        <Button variant="quiet" onClick={load} disabled={busy}>{busy ? "Reading..." : "Read"}</Button>
+        <Button variant="quiet" onClick={install}>Add Rule File</Button>
         {rule && <span className="text-xs text-ink-muted">{rule}</span>}
       </div>
       {res && !res.connected && <p className="mt-2 text-xs text-ink-muted">{res.error || `Not connected: ${res.next_step}`}</p>}
@@ -628,7 +628,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
           )}
           {keys && (
             <div className="mt-4">
-              <h4 className="flex items-baseline gap-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">API keys
+              <h4 className="flex items-baseline gap-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">API Keys
                 {TUTORIAL[p] && <span className="normal-case tracking-normal"><HowToConnect name={TUTORIAL[p]} /></span>}</h4>
               {method !== "api" && <p className="mt-1 text-xs text-ink-muted">Used only when this platform posts through its API.</p>}
               <ul className="divide-y divide-line">
@@ -642,7 +642,7 @@ function PlatformPanel({ p, value, edits, onEdit, choices, secrets, onKeys, open
           {p === "patreon" && <PatreonPanel />}
           {rest.length > 0 && (
             <details className="mt-4" open={moreOpen || undefined}>
-              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">More: account, limits, formats, page parts</summary>
+              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-muted">More</summary>
               {rest.map(([k, v]) => <Field key={k} path={[...base, k]} value={v} edits={edits} onEdit={onEdit} choices={choices} />)}
             </details>
           )}
@@ -673,8 +673,8 @@ function PlatformsPanel({ platforms, edits, onEdit, choices, goTo }:
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a platform" aria-label="Find a platform"
           className="w-56 rounded-md border border-line px-3 py-1.5 text-sm" />
-        <Button variant="quiet" onClick={() => setOpen(new Set(names))}>Open all</Button>
-        <Button variant="quiet" onClick={() => setOpen(new Set())}>Close all</Button>
+        <Button variant="quiet" onClick={() => setOpen(new Set(names))}>Open All</Button>
+        <Button variant="quiet" onClick={() => setOpen(new Set())}>Close All</Button>
       </div>
       {sec.error && <Notice kind="error">{sec.error}</Notice>}
       {groups.filter((g) => g.list.length).map((g) => (
@@ -707,7 +707,7 @@ function RemoteStoragePanel({ onUsed }: { onUsed: () => void }) {
   };
   return (
     <section aria-label="Remote workspace" className="mb-5 rounded-md border border-line p-3">
-      <h3 className="text-sm font-semibold text-ink">Workspace in a bucket or another folder</h3>
+      <h3 className="text-sm font-semibold text-ink">Remote Workspace</h3>
       {!s.configured ? (
         <p className="mt-1 text-xs text-ink-muted">{s.why} Fill in Remote storage below, put the keys{s.key_names.length ? ` (${s.key_names.join(", ")})` : ""} under Keys, then Save. <HowToConnect name="s3-and-spaces" /></p>
       ) : (
@@ -721,15 +721,15 @@ function RemoteStoragePanel({ onUsed }: { onUsed: () => void }) {
               const r = await api<{ ok: boolean; error?: string; sample?: string[] }>("/api/storage/check", { method: "POST" });
               if (!r.ok) throw new Error(r.error || "not reachable");
               return `Reached ${s.label}. ${r.sample?.length ? `First files: ${r.sample.join(", ")}` : "It is empty."}`;
-            })}>{busy === "check" ? "Checking" : "Check connection"}</Button>
+            })}>{busy === "check" ? "Checking" : "Check"}</Button>
             <Button disabled={!!busy} onClick={() => run("pull", async () => {
               const r = await api<{ pulled_count: number; unchanged: number; kept_local: string[]; too_large: string[] }>("/api/storage/pull", { method: "POST" });
               return `Pulled ${r.pulled_count} files, ${r.unchanged} unchanged.${r.kept_local.length ? ` Kept your local changes to ${r.kept_local.length}: ${r.kept_local.slice(0, 5).join(", ")}.` : ""}${r.too_large.length ? ` ${r.too_large.length} too large to pull.` : ""}`;
-            })}>{busy === "pull" ? "Pulling" : "Pull content and images"}</Button>
+            })}>{busy === "pull" ? "Pulling" : "Pull"}</Button>
             {!s.active && <Button variant="quiet" disabled={!!busy} onClick={() => run("use", async () => {
               await api("/api/settings", { method: "PUT", body: JSON.stringify({ app: { workspace: { root: s.cache_dir } } }) });
               onUsed(); return `Files now works on ${s.cache_dir}. Your previous settings file was kept as a backup.`;
-            })}>Work on the pulled copy</Button>}
+            })}>Use Copy</Button>}
           </div>
           <p className="mt-2 text-xs text-ink-muted">Nothing is deleted in the remote. Update live never changes a post that is already live on a platform, only the stored copy.</p>
         </>
@@ -821,7 +821,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" lead="Every value Studio uses lives in your settings files. Change it here and it is saved there, with a backup.">
-        <Button variant="quiet" disabled={exporting} onClick={exportLedger}>{exporting ? "Writing" : "Export records as CSV"}</Button>
+        <Button variant="quiet" disabled={exporting} onClick={exportLedger}>{exporting ? "Writing" : "Export CSV"}</Button>
       </PageHeader>
       {exported && <Notice>{exported}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
@@ -875,7 +875,7 @@ export default function SettingsPage() {
                   onEdit={(p, val) => setEdits((e) => ({ ...e, [p.join(".")]: val }))} />
               ))}
               <div className={`mt-6 flex items-center gap-3 border-t border-line pt-4 ${n ? "sticky bottom-0 -mx-5 -mb-5 rounded-b-lg bg-white px-5 pb-4 shadow-[0_-6px_12px_-10px_rgba(19,36,58,0.35)]" : ""}`}>
-                <Button onClick={save} disabled={!n}>Save changes</Button>
+                <Button onClick={save} disabled={!n}>Save</Button>
                 <Button variant="quiet" onClick={() => setEdits({})} disabled={!n}>Discard</Button>
                 <span className="text-xs text-ink-muted">{n ? `${n} unsaved change${n > 1 ? "s" : ""}` : "No changes"}</span>
               </div>

@@ -76,7 +76,7 @@ export default function CollectionTab({ version, onFile }: { version: number; on
               </li>
             );
           })}
-          <li><button type="button" onClick={() => setFilters(NONE)} className="text-[13px] text-ink-soft underline underline-offset-2 hover:text-ink">Clear all</button></li>
+          <li><button type="button" onClick={() => setFilters(NONE)} className="text-[13px] text-ink-soft underline underline-offset-2 hover:text-ink">Clear All</button></li>
         </ul>
       )}
 
@@ -156,12 +156,12 @@ function FilterPanel({ data, busy, filters, toggle, clear, close }: {
         onKeyDown={(e) => { if (e.key === "Escape") close(); }}
         className="flex h-full w-[min(380px,100vw)] flex-col bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h2 id="filter-title" className="text-[17px] font-semibold">Filter images</h2>
+          <h2 id="filter-title" className="text-[17px] font-semibold">Filters</h2>
           <button ref={closeBtn} type="button" onClick={close} aria-label="Close filters" className="rounded p-1 text-[20px] leading-none text-ink-soft hover:text-ink">×</button>
         </div>
         <div className="flex-1 overflow-y-auto">{(["source", "platform", "project"] as Group[]).map(group)}</div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <button type="button" onClick={clear} className="text-sm text-ink-soft underline underline-offset-2 hover:text-ink">Clear all</button>
+          <button type="button" onClick={clear} className="text-sm text-ink-soft underline underline-offset-2 hover:text-ink">Clear All</button>
           <Button onClick={close} aria-live="polite">{busy ? "Counting" : `Show ${data.total.toLocaleString()} images`}</Button>
         </div>
       </div>
@@ -170,10 +170,10 @@ function FilterPanel({ data, busy, filters, toggle, clear, close }: {
 }
 
 const PROV_ROWS: [string, string][] = [
-  ["prompt", "Prompt"], ["provider_label", "Made by"], ["model", "Model"], ["size", "Shape"], ["created", "Created"],
-  ["source_label", "Found on"], ["title", "Title"], ["page_url", "Source page"], ["image_url", "Image address"],
+  ["prompt", "Prompt"], ["provider_label", "Provider"], ["model", "Model"], ["size", "Shape"], ["created", "Created"],
+  ["source_label", "Source"], ["title", "Title"], ["page_url", "Source Page"], ["image_url", "Image URL"],
   ["licence", "Licence"], ["author", "Author"], ["attribution", "Attribution"], ["retrieved", "Retrieved"],
-  ["original_name", "Original file name"], ["filed_from", "Filed from"], ["chat_url", "Chat in the browser"], ["note", "Note"],
+  ["original_name", "Original Name"], ["filed_from", "Filed From"], ["chat_url", "Chat"], ["note", "Note"],
 ];
 
 function ProvValue({ k, p }: { k: string; p: Provenance }) {
@@ -217,14 +217,14 @@ function Viewer({ item, pos, count, go, close, onFile }: {
           </div>
           <div className="grid gap-4 px-4 py-3 text-[13px]">
             <section aria-label="Where it is saved">
-              <h3 className="font-semibold text-ink">Saved at</h3>
+              <h3 className="font-semibold text-ink">Location</h3>
               <code className="mt-1 block break-all rounded bg-paper px-2 py-1 font-mono text-[12px] text-ink">{item.path}</code>
               {item.where === "workspace" ? (
                 <Link href={filesLink(item.path)} className="mt-2 inline-block text-sea-dark underline decoration-sea/30 underline-offset-2 hover:decoration-current">Open in Files</Link>
               ) : (
                 <div className="mt-2 grid gap-2">
                   <p className="text-ink-muted">In the unfiled collection, outside your projects.</p>
-                  <Button className="w-fit" onClick={() => onFile(item)}>File into a project</Button>
+                  <Button className="w-fit" onClick={() => onFile(item)}>File</Button>
                 </div>
               )}
             </section>

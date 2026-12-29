@@ -197,7 +197,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <span className="text-[15px] font-semibold md:hidden">Farocast</span>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <Link href="/studio/compose" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sea px-3.5 text-sm font-medium text-white hover:bg-sea-dark">
-              <Icon name="plus" size={16} /><span className="hidden sm:inline">New post</span>
+              <Icon name="plus" size={16} /><span className="hidden sm:inline">New Post</span>
             </Link>
             <LiveBadge />
             <UpdateButton />

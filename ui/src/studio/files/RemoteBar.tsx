@@ -45,10 +45,10 @@ export default function RemoteBar({ path, dirty, saveLocal, status, say }:
       <span>Kept in {status.label || "the remote"}.</span>
       <button onClick={() => saveLocal()} disabled={!dirty || busy}
         className="rounded border border-line bg-white px-2 py-0.5 text-ink hover:border-ink-muted disabled:opacity-50"
-        title="Saves on this computer only; the remote stays as it is">Save locally</button>
+        title="Saves on this computer only; the remote stays as it is">Save Locally</button>
       <button onClick={look} disabled={busy}
         className="rounded bg-sea px-2 py-0.5 font-medium text-white hover:bg-sea-dark disabled:opacity-50"
-        title="Shows what will change in the remote, then asks before writing">Update live</button>
+        title="Shows what will change in the remote, then asks before writing">Update Live</button>
       {err && <span role="alert" className="text-signal-fail">{err}</span>}
       {plan && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/20 pt-[10vh]" onMouseDown={() => setPlan(null)}>
@@ -69,7 +69,7 @@ export default function RemoteBar({ path, dirty, saveLocal, status, say }:
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => setPlan(null)} className="rounded-md border border-line px-3 py-1.5 text-[14px] text-ink hover:border-ink-muted">Cancel</button>
               <button onClick={send} disabled={busy || plan.same} autoFocus
-                className="rounded-md bg-sea px-3 py-1.5 text-[14px] font-medium text-white hover:bg-sea-dark disabled:opacity-50">{busy ? "Updating" : "Update live"}</button>
+                className="rounded-md bg-sea px-3 py-1.5 text-[14px] font-medium text-white hover:bg-sea-dark disabled:opacity-50">{busy ? "Updating" : "Update Live"}</button>
             </div>
           </div>
         </div>

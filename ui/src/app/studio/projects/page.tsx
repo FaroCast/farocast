@@ -51,11 +51,11 @@ export default function Projects() {
   }, [projects, q, filter, sort, COLS]);
   const groups = useMemo(() => [
     { id: "stage", label: "Stage", options: Object.keys(STAGES).filter((s) => counts[s]).map((s) => ({ value: s, label: STAGES[s].label, count: counts[s] })) },
-    { id: "missing", label: "Not live yet on", chip: "Not live on", options: COLS.map((c) => ({ value: c, label: platformName(c), icon: <PlatformLogo platform={c} size={16} />,
+    { id: "missing", label: "Not Live On", chip: "Not live on", options: COLS.map((c) => ({ value: c, label: platformName(c), icon: <PlatformLogo platform={c} size={16} />,
       count: projects.filter((p) => !p.platforms[c]?.live).length })) },
-    { id: "live", label: "Live on", chip: "Live on", options: COLS.map((c) => ({ value: c, label: platformName(c), icon: <PlatformLogo platform={c} size={16} />,
+    { id: "live", label: "Live On", chip: "Live on", options: COLS.map((c) => ({ value: c, label: platformName(c), icon: <PlatformLogo platform={c} size={16} />,
       count: projects.filter((p) => p.platforms[c]?.live).length })).filter((o) => o.count) },
-    { id: "record", label: "Record", options: [{ value: "gaps", label: "Has gaps in the record", count: projects.filter((p) => p.issues.length).length }] },
+    { id: "record", label: "Record", options: [{ value: "gaps", label: "Gaps", count: projects.filter((p) => p.issues.length).length }] },
   ], [projects, counts, COLS]);
 
   async function audit() {
@@ -80,8 +80,8 @@ export default function Projects() {
     <>
       <PageHeader title="Projects"
         lead="Every topic folder is a project: its research, images, videos and a post for each platform. Studio reads the folder as it is and checks each project's record.">
-        <Button variant="quiet" onClick={audit} disabled={busy}>{busy ? "Checking..." : "Check all projects now"}</Button>
-        <Button onClick={() => setCreating((x) => !x)}>New project</Button>
+        <Button variant="quiet" onClick={audit} disabled={busy}>{busy ? "Checking..." : "Check All"}</Button>
+        <Button onClick={() => setCreating((x) => !x)}>New Project</Button>
       </PageHeader>
       <SyncPanel onApplied={reload} />
       {creating && (
@@ -91,7 +91,7 @@ export default function Projects() {
             <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus placeholder="What is it about?"
               className="mt-1 block w-full rounded-md border border-line px-2 py-1.5" />
           </label>
-          <Button type="submit" disabled={!title.trim()}>Create the folder</Button>
+          <Button type="submit" disabled={!title.trim()}>Create</Button>
           <p className="w-full text-xs text-ink-muted">Creates the folder with posts, images, videos and pdf for each platform, references and an outline.</p>
         </form>
       )}

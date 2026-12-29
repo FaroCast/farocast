@@ -10,7 +10,7 @@ const fmt = (n: number | null | undefined) => n == null ? "" : Math.abs(n) >= 10
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 function Toggle({ show, set }: { show: boolean; set: (v: boolean) => void }) {
-  return <button onClick={() => set(!show)} className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline">{show ? "Show chart" : "Show table"}</button>;
+  return <button onClick={() => set(!show)} className="text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline">{show ? "Chart" : "Table"}</button>;
 }
 
 export type Spread = { platform: string; metric: string; n: number; median: number | null; q1: number | null; q3: number | null;
@@ -27,7 +27,7 @@ export function SpreadRows({ rows }: { rows: Spread[] }) {
       {table ? (
         <table className="w-full text-xs tabular-nums">
           <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">Platform</th><th className="font-medium">Measure</th><th className="font-medium">Posts</th>
-            <th className="font-medium">Median</th><th className="font-medium">Middle half</th><th className="font-medium">Median likely in</th></tr></thead>
+            <th className="font-medium">Median</th><th className="font-medium">Middle Half</th><th className="font-medium">Median Range</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.platform} className="border-t border-line"><td className="py-1">{platformName(r.platform)}</td><td>{metricName(r.metric)}</td>
             <td>{r.n}</td><td>{fmt(r.median)}</td><td>{r.q1 != null ? `${fmt(r.q1)} to ${fmt(r.q3)}` : ""}</td><td>{r.ci_low != null ? `${fmt(r.ci_low)} to ${fmt(r.ci_high)}` : ""}</td></tr>)}</tbody>
         </table>
@@ -126,7 +126,7 @@ export function GroupBars({ groups, minGroup, best }: { groups: Group[]; minGrou
       <div className="mb-2 flex justify-end"><Toggle show={table} set={setTable} /></div>
       {table ? (
         <table className="w-full text-xs tabular-nums">
-          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">Group</th><th className="font-medium">Times typical (median)</th><th className="font-medium">Posts</th></tr></thead>
+          <thead><tr className="text-left text-ink-muted"><th className="py-1 font-medium">Group</th><th className="font-medium">Times Typical</th><th className="font-medium">Posts</th></tr></thead>
           <tbody>{groups.map((g) => <tr key={g.group} className="border-t border-line"><td className="py-1">{g.group}</td><td>{g.median?.toFixed(2)}</td><td>{g.n}</td></tr>)}</tbody>
         </table>
       ) : (

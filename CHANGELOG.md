@@ -7,6 +7,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Short names across Studio, Best Performing by period and a floating chief.** Every tab, heading, card title, menu
+  item, table header and form label is now a short noun in Title Case ("Identity", "Activities", "Pending Projects",
+  "Statistics", "Sources"), and buttons are short verbs; explanations stay as one muted line under a heading
+  (`DESIGN.md`, Typography). Home's Best Performing card has a period list (7 days to 12 months), served by the new
+  `GET /api/home/best?days=N`. The chief on Home floats at the bottom right, folds to a small button and remembers
+  whether it was open; on a phone it takes the screen width. Insights opens the tab named in `?tab=`, the Agents tabs
+  scroll sideways on a phone, and choosing a job there scrolls to it.
+
 - **Chief skills for clips and numbers.** `clip-posts` picks the clips that may go out this week (permission yes, one
   per interview, nothing posted twice) and lists what you must check; `numbers-review` reviews each platform on its
   own and says "too early to rank" below ten posts. `insights.read` now gives that verdict per platform itself and

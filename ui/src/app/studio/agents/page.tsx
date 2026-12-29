@@ -16,7 +16,7 @@ type Entry = { seq: number; at: string; agent: string; action: string; subject: 
 type Consent = { id: string; person: string; use: string; given_by: string; given_on: string; proof: string; limits: string | null; withdrawn_on: string | null };
 type Found = { read: number; drafts: number; found: { path: string; platform: string; problems: { what: string; quote: string; serious: boolean }[]; repairs: { what: string }[] }[] };
 
-const TABS = ["Jobs", "Who they are", "What they did", "Check old drafts", "Consent"] as const;
+const TABS = ["Jobs", "Identity", "Activities", "Old Drafts", "Consent"] as const;
 const field = "w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-sm";
 const DID: Record<string, string> = { job_started: "started a job", job_ended: "ended a job", step_started: "began a step", step_done: "finished a step", step_failed: "could not finish a step",
   model_asked: "asked a model", text_checked: "checked a text", tool_refused: "was refused a tool", sent_to_approvals: "sent a text to Approvals", maintenance_check: "checked old drafts",
@@ -30,16 +30,16 @@ export default function AgentsPage() {
       <PageHeader title="Agents" lead="One agent per kind of work. They hand their results on, QA checks them, and everything ends as a draft for you. No agent can publish." />
       {error && <Notice kind="error">{error}</Notice>}
       {data?.problems.map((p) => <div key={p} className="mb-3"><Notice kind="error">{p}</Notice></div>)}
-      <div role="tablist" aria-label="Agents" className="mb-5 flex flex-wrap gap-1 border-b border-line">
+      <div role="tablist" aria-label="Agents" className="mb-5 flex gap-1 border-b border-line cf-noscroll overflow-x-auto sm:overflow-visible">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{t}</button>
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-[14px] ${tab === t ? "border-sea font-semibold text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>{t}</button>
         ))}
       </div>
       {tab === "Jobs" && data && <Jobs team={data} />}
-      {tab === "Who they are" && data && <Cards agents={data.agents} />}
-      {tab === "What they did" && data && <LogView agents={data.agents} />}
-      {tab === "Check old drafts" && <Maintenance />}
+      {tab === "Identity" && data && <Cards agents={data.agents} />}
+      {tab === "Activities" && data && <LogView agents={data.agents} />}
+      {tab === "Old Drafts" && <Maintenance />}
       {tab === "Consent" && <Consents />}
     </div>
   );
@@ -67,7 +67,7 @@ function Jobs({ team }: { team: Team }) {
           <ul className="space-y-1.5">
             {jobs?.map((j) => (
               <li key={j.id}>
-                <button onClick={() => setOpen(j.id)} aria-current={open === j.id}
+                <button onClick={() => { setOpen(j.id); if (window.innerWidth < 1024) setTimeout(() => document.getElementById("job-view")?.scrollIntoView({ behavior: "smooth" }), 50); }} aria-current={open === j.id}
                   className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${open === j.id ? "border-sea bg-sea-tint" : "border-line bg-white hover:border-ink-muted"}`}>
                   <span className="flex items-start justify-between gap-2"><span className="font-medium">{j.title}</span><StatusPill status={j.status} /></span>
                   <span className="mt-0.5 block text-xs text-ink-muted">{j.label}, {j.done} of {j.steps} steps, {ago(j.created)}</span>
@@ -77,7 +77,7 @@ function Jobs({ team }: { team: Team }) {
           </ul>
         </section>
       </div>
-      <div className="min-w-0">
+      <div id="job-view" className="min-w-0">
         {open ? <JobView key={open} id={open} names={Object.fromEntries(team.agents.map((a) => [a.agent_id, a.name]))} onChange={reload} />
           : <Notice>Start a job, or choose one to see its steps and texts.</Notice>}
       </div>
@@ -113,21 +113,21 @@ function NewJob({ team, onStart }: { team: Team; onStart: (id: string) => void }
   };
   return (
     <section aria-label="New job" className="space-y-3 rounded-lg border border-line bg-white p-4">
-      <h2 className="text-lg font-semibold">New job</h2>
-      <label className="block text-sm">What do you need?
+      <h2 className="text-lg font-semibold">New Job</h2>
+      <label className="block text-sm">Job Type
         <select value={recipe} onChange={(e) => setRecipe(e.target.value)} className={`mt-1 ${field}`}>{team.recipes.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
       </label>
       <p className="text-xs text-ink-muted">{r.help}</p>
       {r.from === "idea" ? (<>
-        <label className="block text-sm">What is it about?<input value={f.topic} onChange={set("topic")} className={`mt-1 ${field}`} /></label>
-        <label className="block text-sm">Your notes (optional)<textarea value={f.notes} onChange={set("notes")} rows={3} className={`mt-1 ${field}`} /></label>
+        <label className="block text-sm">Topic<input value={f.topic} onChange={set("topic")} className={`mt-1 ${field}`} /></label>
+        <label className="block text-sm">Notes (optional)<textarea value={f.notes} onChange={set("notes")} rows={3} className={`mt-1 ${field}`} /></label>
       </>) : (<>
-        <label className="block text-sm">File in your content folder<input value={f.source_path} onChange={set("source_path")} placeholder="topic/substack/posts/article.md" className={`mt-1 ${field}`} /></label>
-        <label className="block text-sm">or paste the text<textarea value={f.source_text} onChange={set("source_text")} rows={4} className={`mt-1 ${field}`} /></label>
-        <label className="block text-sm">Link of the article (optional)<input value={f.link} onChange={set("link")} placeholder="https://" className={`mt-1 ${field}`} /></label>
+        <label className="block text-sm">File<input value={f.source_path} onChange={set("source_path")} placeholder="topic/substack/posts/article.md" className={`mt-1 ${field}`} /></label>
+        <label className="block text-sm">Text<textarea value={f.source_text} onChange={set("source_text")} placeholder="Or paste the text here" rows={4} className={`mt-1 ${field}`} /></label>
+        <label className="block text-sm">Article Link (optional)<input value={f.link} onChange={set("link")} placeholder="https://" className={`mt-1 ${field}`} /></label>
       </>)}
       {["posts", "article_and_posts"].includes(recipe) && (
-        <fieldset className="text-sm"><legend className="mb-1">For which platforms?</legend>
+        <fieldset className="text-sm"><legend className="mb-1">Platforms</legend>
           {team.targets.map((t) => (
             <label key={t.id} className="mr-4 inline-flex items-center gap-1.5">
               <input type="checkbox" checked={targets.includes(t.id)} onChange={() => setTargets(targets.includes(t.id) ? targets.filter((x) => x !== t.id) : [...targets, t.id])} />{t.label}
@@ -139,15 +139,15 @@ function NewJob({ team, onStart }: { team: Team; onStart: (id: string) => void }
         <div className="space-y-3 border-t border-line pt-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">Language<select value={v.language} onChange={setVideo("language")} className={`mt-1 ${field}`}>{Object.entries(team.languages).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-            <label className="block text-sm">How many shorts?<input type="number" min={1} max={8} value={v.shorts} onChange={setVideo("shorts")} className={`mt-1 ${field}`} /></label>
-            <label className="block text-sm">Look<select value={v.look} onChange={setVideo("look")} className={`mt-1 ${field}`}><option value="pictures">Pictures and slides</option><option value="face">One face to camera</option><option value="podcast">Podcast, faces in turn</option></select></label>
-            <label className="block text-sm">Voice<select value={v.engine} onChange={setVideo("engine")} className={`mt-1 ${field}`}><option value="none">Decide later</option><option value="recorded">I read it myself</option><option value="clone">Cloned voice</option></select></label>
+            <label className="block text-sm">Shorts<input type="number" min={1} max={8} value={v.shorts} onChange={setVideo("shorts")} className={`mt-1 ${field}`} /></label>
+            <label className="block text-sm">Look<select value={v.look} onChange={setVideo("look")} className={`mt-1 ${field}`}><option value="pictures">Slides</option><option value="face">Face to Camera</option><option value="podcast">Podcast</option></select></label>
+            <label className="block text-sm">Voice<select value={v.engine} onChange={setVideo("engine")} className={`mt-1 ${field}`}><option value="none">Later</option><option value="recorded">My Voice</option><option value="clone">Cloned Voice</option></select></label>
           </div>
           {v.engine === "clone" && <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Whose voice?<input value={v.person} onChange={setVideo("person")} className={`mt-1 ${field}`} /></label>
-            <label className="block text-sm">Voice sample (file)<input value={v.sample} onChange={setVideo("sample")} className={`mt-1 ${field}`} /></label></div>}
-          {v.look !== "pictures" && <label className="block text-sm">Who is seen? (names, with commas)<input value={v.people} onChange={setVideo("people")} className={`mt-1 ${field}`} /></label>}
-          <label className="block text-sm">Your own pictures and clips (optional)
+            <label className="block text-sm">Speaker<input value={v.person} onChange={setVideo("person")} className={`mt-1 ${field}`} /></label>
+            <label className="block text-sm">Voice Sample<input value={v.sample} onChange={setVideo("sample")} className={`mt-1 ${field}`} /></label></div>}
+          {v.look !== "pictures" && <label className="block text-sm">People on Screen<input value={v.people} onChange={setVideo("people")} placeholder="Names, with commas" className={`mt-1 ${field}`} /></label>}
+          <label className="block text-sm">Own Media (optional)
             <textarea value={v.images} onChange={setVideo("images")} rows={2} placeholder="photo.jpg | 2 | the harbour | my own   or   library:id-of-an-item | 3" className={`mt-1 ${field}`} />
             <span className="text-xs text-ink-muted">One per line: file, chapter number, what it shows, whose it is, separated by |. A clip by somebody else needs its source.</span></label>
           {(v.engine === "clone" || v.look !== "pictures") && <p className="text-xs text-ink-muted">A cloned voice or a face needs a recorded consent (tab Consent). Without it the scripts are written, and nothing is handed to the renderer.</p>}
@@ -171,7 +171,7 @@ function Cards({ agents }: { agents: Agent[] }) {
             <div className="flex items-baseline justify-between gap-3"><h2 className="font-semibold">{a.name}</h2><span className="text-xs text-ink-muted">version {a.version}</span></div>
             <p className="mt-1 text-sm text-ink-soft">{a.about}</p>
             <p className="mt-2 break-all font-mono text-xs text-ink-muted">{a.did}</p>
-            <details className="mt-2 text-sm"><summary className="cursor-pointer text-sea-dark">What it may do</summary>
+            <details className="mt-2 text-sm"><summary className="cursor-pointer text-sea-dark">Permissions</summary>
               {a.tools.length ? <ul className="mt-1 list-disc pl-5 text-ink-soft">{a.tools.map((t) => <li key={t.name}>{t.does}</li>)}</ul> : <p className="mt-1 text-ink-soft">It runs no jobs.</p>}
               <p className="mt-2 text-xs text-ink-muted">
                 {a.input && `Takes ${a.input}, gives ${a.output}. `}{a.model_job ? `Its model is set in models.yaml under ${a.model_job}. ` : "It uses no model. "}{a.parent && `Answers to: ${agents.find((x) => x.agent_id === a.parent)?.name}. `}
@@ -196,7 +196,7 @@ function LogView({ agents }: { agents: Agent[] }) {
       {check && <Notice kind={check.ok ? "ok" : "error"}>{check.ok ? `All ${check.entries} entries are signed and in order.` : `The log was changed or cut: ${check.problems.join("; ")}`}</Notice>}
       <label className="text-sm">Agent <select value={agent} onChange={(e) => setAgent(e.target.value)} className="ml-1 rounded-md border border-line bg-white px-2 py-1"><option value="">All</option>{agents.map((a) => <option key={a.did} value={a.agent_id}>{a.name}</option>)}</select></label>
       <div className="overflow-x-auto rounded-lg border border-line bg-white">
-        <table className="w-full text-sm"><thead className="bg-paper text-left text-ink-soft"><tr><th className="px-3 py-2 font-medium">No.</th><th className="px-3 py-2 font-medium">When</th><th className="px-3 py-2 font-medium">Who</th><th className="px-3 py-2 font-medium">What</th><th className="px-3 py-2 font-medium">Details</th></tr></thead>
+        <table className="w-full text-sm"><thead className="bg-paper text-left text-ink-soft"><tr><th className="px-3 py-2 font-medium">No.</th><th className="px-3 py-2 font-medium">Time</th><th className="px-3 py-2 font-medium">Agent</th><th className="px-3 py-2 font-medium">Action</th><th className="px-3 py-2 font-medium">Details</th></tr></thead>
           <tbody>{data?.map((e) => (
             <tr key={e.seq} className="border-t border-line align-top"><td className="px-3 py-2 tabular-nums text-ink-muted">{e.seq}</td><td className="whitespace-nowrap px-3 py-2">{fmtDate(e.at, true)}</td><td className="px-3 py-2">{name(e.agent)}</td>
               <td className="px-3 py-2">{DID[e.action] || e.action.replace(/_/g, " ")}</td><td className="px-3 py-2 text-ink-soft">{say(e.data)}</td></tr>))}</tbody></table>
@@ -214,7 +214,7 @@ function Maintenance() {
   return (
     <div className="space-y-4">
       <p className="max-w-[68ch] text-sm text-ink-soft">QA reads your newest unpublished drafts by the rules. No model is used and no file is changed. It cannot tell whether a number is right, because it does not know the source of an old draft.</p>
-      <Button onClick={go} disabled={busy}>{busy ? "Reading drafts" : "Check my drafts"}</Button>
+      <Button onClick={go} disabled={busy}>{busy ? "Reading drafts" : "Check"}</Button>
       {err && <Notice kind="error">{err}</Notice>}
       {r && <p className="text-sm">{r.read} of {r.drafts} drafts read, {r.found.length} with something to look at.</p>}
       {r?.found.map((x) => (
@@ -241,16 +241,16 @@ function Consents() {
       {data?.length ? (
         <ul className="divide-y divide-line rounded-lg border border-line bg-white text-sm">{data.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><span><b>{c.person}</b>, {c.use}. {c.withdrawn_on ? `Taken back on ${c.withdrawn_on}.` : `Said by ${c.given_by} on ${c.given_on}.`} <span className="text-ink-muted">{c.proof}{c.limits ? ` Limits: ${c.limits}` : ""}</span></span>
-            {!c.withdrawn_on && <Button variant="danger" onClick={() => act(`/api/agents/consents/${c.id}/withdraw`)}>Taken back</Button>}</li>))}</ul>
+            {!c.withdrawn_on && <Button variant="danger" onClick={() => act(`/api/agents/consents/${c.id}/withdraw`)}>Withdraw</Button>}</li>))}</ul>
       ) : <Notice>No consent is recorded, so every cloned voice and every face is blocked. This includes your own.</Notice>}
       <form className="grid max-w-3xl gap-3 rounded-lg border border-line bg-white p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); act("/api/agents/consents", { ...f, limits: f.limits || null }); }}>
-        <label className="text-sm">Whose voice or face?<input required value={f.person} onChange={set("person")} className={`mt-1 ${field}`} /></label>
-        <label className="text-sm">For what?<select value={f.use} onChange={set("use")} className={`mt-1 ${field}`}><option value="voice">Voice</option><option value="face">Face</option></select></label>
-        <label className="text-sm">Who said yes?<input required value={f.given_by} onChange={set("given_by")} className={`mt-1 ${field}`} /></label>
-        <label className="text-sm">When?<input required type="date" value={f.given_on} onChange={set("given_on")} className={`mt-1 ${field}`} /></label>
-        <label className="text-sm">Where is the message or paper kept?<input required value={f.proof} onChange={set("proof")} className={`mt-1 ${field}`} /></label>
+        <label className="text-sm">Person<input required value={f.person} onChange={set("person")} className={`mt-1 ${field}`} /></label>
+        <label className="text-sm">Use<select value={f.use} onChange={set("use")} className={`mt-1 ${field}`}><option value="voice">Voice</option><option value="face">Face</option></select></label>
+        <label className="text-sm">Given By<input required value={f.given_by} onChange={set("given_by")} className={`mt-1 ${field}`} /></label>
+        <label className="text-sm">Date<input required type="date" value={f.given_on} onChange={set("given_on")} className={`mt-1 ${field}`} /></label>
+        <label className="text-sm">Proof<input required value={f.proof} onChange={set("proof")} placeholder="Where the message or paper is kept" className={`mt-1 ${field}`} /></label>
         <label className="text-sm">Limits (optional)<input value={f.limits} onChange={set("limits")} className={`mt-1 ${field}`} /></label>
-        <div className="sm:col-span-2">{err && <div className="mb-3"><Notice kind="error">{err}</Notice></div>}<Button type="submit">Record the yes</Button></div>
+        <div className="sm:col-span-2">{err && <div className="mb-3"><Notice kind="error">{err}</Notice></div>}<Button type="submit">Record</Button></div>
       </form>
     </div>
   );

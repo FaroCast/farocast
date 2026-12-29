@@ -98,7 +98,7 @@ export default function RulesEditor() {
           <span className="text-signal-wait-ink">{sel} has unsaved changes.</span>
           <Button onClick={async () => { const to = leaving; setLeaving(null); if (await save()) setSel(to); }}>Save and open {leaving}</Button>
           <Button variant="quiet" onClick={() => { const to = leaving; setLeaving(null); setSel(to); }}>Discard them</Button>
-          <Button variant="quiet" onClick={() => setLeaving(null)}>Stay here</Button>
+          <Button variant="quiet" onClick={() => setLeaving(null)}>Stay</Button>
         </div>
       )}
       <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
@@ -110,7 +110,7 @@ export default function RulesEditor() {
                   className={`block w-full px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea ${sel === f.name ? "bg-sea-tint" : "hover:bg-paper"}`}>
                   <span className="block text-sm font-medium">{f.title}</span>
                   <span className="block text-xs text-ink-muted">
-                    {f.applies_to.length ? (f.applies_to.includes("all") ? "All platforms" : f.applies_to.map(platformName).join(", ")) : "Not applied"}
+                    {f.applies_to.length ? (f.applies_to.includes("all") ? "All Platforms" : f.applies_to.map(platformName).join(", ")) : "Unused"}
                     {f.used_by.length ? `; ${f.used_by.map((j) => JOBS[j] || j).join(", ")}` : ""}
                   </span>
                 </button>
@@ -125,7 +125,7 @@ export default function RulesEditor() {
             </li>
           </ul>
           <form onSubmit={(e) => { e.preventDefault(); create(); }} className="space-y-2">
-            <label htmlFor="newrule" className="block text-sm font-medium">Add a rule file</label>
+            <label htmlFor="newrule" className="block text-sm font-medium">New Rule File</label>
             <div className="flex gap-2">
               <input id="newrule" value={newName.replace(/\.md$/, "")} onChange={(e) => setNewName(e.target.value)}
                 placeholder="for example, tiktok" className="min-w-0 flex-1 rounded-md border border-line bg-white px-2 py-1.5 text-sm" />
@@ -143,7 +143,7 @@ export default function RulesEditor() {
         <section aria-label="Editor" className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">{sel === "lint.yaml" ? "Automatic checks" : current?.title || sel}</h2>
+              <h2 className="text-lg font-semibold">{sel === "lint.yaml" ? "Automatic Checks" : current?.title || sel}</h2>
               <p className="text-xs text-ink-muted">{sel}{current ? `, changed ${fmtDate(current.updated, true)}` : ""}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -151,13 +151,13 @@ export default function RulesEditor() {
                 <Button variant="quiet" onClick={() => setRenaming(sel.replace(/\.md$/, ""))}>Rename</Button>
                 <Button variant="danger" onClick={() => setRemoving(true)}>Remove</Button>
               </>}
-              <Button variant="quiet" disabled={!dirty || saving} onClick={() => setText(original ?? "")}>Undo changes</Button>
+              <Button variant="quiet" disabled={!dirty || saving} onClick={() => setText(original ?? "")}>Discard</Button>
               <Button disabled={!dirty || saving} onClick={save}>{saving ? "Saving..." : "Save"}</Button>
             </div>
           </div>
           {renaming !== null && (
             <form onSubmit={(e) => { e.preventDefault(); rename(); }} className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm">
-              <label htmlFor="rename-rule">New name</label>
+              <label htmlFor="rename-rule">New Name</label>
               <input id="rename-rule" autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)}
                 className="rounded-md border border-line px-2 py-1 font-mono text-sm" />
               <span className="text-ink-muted">.md</span>
@@ -168,8 +168,8 @@ export default function RulesEditor() {
           {removing && (
             <div role="alertdialog" aria-label="Remove rule file" className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-signal-fail/30 bg-signal-fail/5 px-3 py-2 text-sm">
               <span>Remove {current?.title || sel}? The agents stop using it; a copy is kept in the backups folder.</span>
-              <Button variant="danger" onClick={remove}>Remove it</Button>
-              <Button variant="quiet" onClick={() => setRemoving(false)}>Keep it</Button>
+              <Button variant="danger" onClick={remove}>Remove</Button>
+              <Button variant="quiet" onClick={() => setRemoving(false)}>Keep</Button>
             </div>
           )}
           {sel !== "lint.yaml" && (

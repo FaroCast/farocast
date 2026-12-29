@@ -9,7 +9,7 @@ import { Button, PageHeader, platformName, StatusPill, useApi } from "@/studio/u
 
 // what a calendar item is, in the words the chips and the filter use
 const stateOf = (x: Item) => x.kind === "live" ? "live" : x.e.status === "planned" ? "approval" : x.e.status === "failed" ? "failed" : "approved";
-const STATE_LABEL: Record<string, string> = { live: "Live", approval: "Needs your approval", approved: "Approved, going out", failed: "Failed" };
+const STATE_LABEL: Record<string, string> = { live: "Live", approval: "Pending", approved: "Approved", failed: "Failed" };
 
 type View = "month" | "fortnight";
 type Item =
@@ -120,7 +120,7 @@ export default function Calendar() {
             {(["month", "fortnight"] as View[]).map((v) => (
               <button key={v} onClick={() => pickView(v)} aria-pressed={view === v}
                 className={`rounded px-2.5 py-1 text-sm ${view === v ? "bg-sea text-white" : "text-ink-soft hover:bg-paper"}`}>
-                {v === "month" ? "Month" : "Two weeks"}
+                {v === "month" ? "Month" : "Two Weeks"}
               </button>
             ))}
           </div>
@@ -204,7 +204,7 @@ export default function Calendar() {
                         <p className="mt-1 flex flex-wrap gap-3 text-xs">
                           {!dateOnly(x.p.at) && <span className="text-ink-muted">{time(x.at)}</span>}
                           <a href={x.p.url} target="_blank" rel="noreferrer" className="text-sea-dark hover:underline">Open on {platformName(x.platform)}</a>
-                          {x.p.path && <Link href={filesLink(x.p.path)} className="text-sea-dark hover:underline">Edit the file</Link>}
+                          {x.p.path && <Link href={filesLink(x.p.path)} className="text-sea-dark hover:underline">Edit File</Link>}
                           {x.p.topic && <Link href={`/studio/project?slug=${encodeURIComponent(x.p.topic)}`} className="text-sea-dark hover:underline">Project</Link>}
                         </p>
                       </>
@@ -214,7 +214,7 @@ export default function Calendar() {
                         <p className="mt-1 flex flex-wrap gap-3 text-xs">
                           <span className="text-ink-muted">{time(x.at)}</span>
                           {x.e.topic && <Link href={`/studio/project?slug=${encodeURIComponent(x.e.topic)}`} className="text-sea-dark hover:underline">Project</Link>}
-                          <Link href="/studio/approvals" className="text-sea-dark hover:underline">Review in full</Link>
+                          <Link href="/studio/approvals" className="text-sea-dark hover:underline">Review</Link>
                         </p>
                         {x.e.error && <p className="mt-1 text-xs text-signal-fail">{x.e.error}</p>}
                         {x.e.status === "planned" && (

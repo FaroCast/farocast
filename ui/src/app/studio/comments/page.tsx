@@ -49,7 +49,7 @@ function PostText({ text }: { text: string }) {
   return (
     <div className="px-5 pb-3">
       <p className={`whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink ${!open && long ? "line-clamp-6" : ""}`}>{clean}</p>
-      {long && <button onClick={() => setOpen(!open)} className="mt-1 text-[13px] font-medium text-ink-muted hover:text-ink hover:underline">{open ? "See less" : "See more"}</button>}
+      {long && <button onClick={() => setOpen(!open)} className="mt-1 text-[13px] font-medium text-ink-muted hover:text-ink hover:underline">{open ? "Less" : "More"}</button>}
     </div>
   );
 }
@@ -117,8 +117,8 @@ function CommentRow({ c, me, onChange }: { c: Comment; me: string; onChange: (pa
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 px-2">
           {draft == null && <button className={action} onClick={() => setDraft("")}>Reply</button>}
-          <button className={action} onClick={makeDraft} disabled={!!busy}>{busy === "draft" ? "Writing a draft" : draft ? "Draft again" : "Draft a reply"}</button>
-          {c.status === "new" && <button className={action} onClick={() => setStatus("seen")}>Mark as read</button>}
+          <button className={action} onClick={makeDraft} disabled={!!busy}>{busy === "draft" ? "Writing a draft" : draft ? "Redraft" : "Draft"}</button>
+          {c.status === "new" && <button className={action} onClick={() => setStatus("seen")}>Mark Read</button>}
           {c.status !== "flagged" ? <button className={action} onClick={() => setStatus("flagged")}>Flag</button> : <button className={action} onClick={() => setStatus("seen")}>Unflag</button>}
           {c.status !== "ignored" && <button className={action} onClick={() => setStatus("ignored")}>Ignore</button>}
           {c.url && <a className={action} href={c.url} target="_blank" rel="noreferrer">Open on {platformName(c.platform)}</a>}
@@ -152,8 +152,8 @@ function CommentRow({ c, me, onChange }: { c: Comment; me: string; onChange: (pa
                 <span className={`text-xs tabular-nums ${n > limit ? "text-signal-fail" : "text-ink-muted"}`}>{n} / {limit}</span>
                 <button onClick={() => { setDraft(null); setFindings([]); }} className="ml-auto text-[13px] text-ink-muted hover:text-ink">Cancel</button>
                 {canReply ? <>
-                  <Button variant="quiet" onClick={() => send(false)} disabled={!!busy || !draft.trim()}>{busy === "rehearse" ? "Practising" : "Practice run"}</Button>
-                  <Button onClick={() => setConfirm(true)} disabled={!!busy || !draft.trim() || n > limit}>{busy === "post" ? "Posting" : "Post reply"}</Button>
+                  <Button variant="quiet" onClick={() => send(false)} disabled={!!busy || !draft.trim()}>{busy === "rehearse" ? "Practising" : "Rehearse"}</Button>
+                  <Button onClick={() => setConfirm(true)} disabled={!!busy || !draft.trim() || n > limit}>{busy === "post" ? "Posting" : "Post"}</Button>
                 </> : <span className="text-xs text-ink-muted">Replies on {platformName(c.platform)} are posted there by you; copy the text.</span>}
               </div>
             </div>
@@ -163,8 +163,8 @@ function CommentRow({ c, me, onChange }: { c: Comment; me: string; onChange: (pa
           <div role="alertdialog" aria-label="Post reply" className="mt-2 rounded-lg border border-signal-wait/40 bg-signal-wait/10 p-3 text-sm">
             <p>Post this reply to {c.author_name || "this comment"} on {platformName(c.platform)} now? It goes live under your name.</p>
             <div className="mt-2 flex gap-2">
-              <Button onClick={() => send(true)} disabled={!!busy}>Yes, post it</Button>
-              <Button variant="quiet" onClick={() => setConfirm(false)}>Not yet</Button>
+              <Button onClick={() => send(true)} disabled={!!busy}>Post</Button>
+              <Button variant="quiet" onClick={() => setConfirm(false)}>Cancel</Button>
             </div>
           </div>
         )}
@@ -198,7 +198,7 @@ function PostCard({ post, comments, me, update }: { post: Post; comments: Commen
           <span>read {ago(nums.read_at)}</span>
         </> : <span>No numbers read for this post yet</span>}
         <span className="ml-auto flex gap-3">
-          {post.path && <Link href={filesLink(post.path)} className="hover:text-ink hover:underline">Open the file</Link>}
+          {post.path && <Link href={filesLink(post.path)} className="hover:text-ink hover:underline">Open File</Link>}
           <a href={post.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-ink hover:underline">Open on {platformName(post.platform)}<Icon name="external" size={12} /></a>
         </span>
       </div>
@@ -273,7 +273,7 @@ export default function Comments() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Comments" lead="Comments under your live posts, shown with the post they belong to. Reply here; nothing is posted until you confirm.">
         <Button variant="quiet" onClick={read} disabled={!!status?.running}>
-          <span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={status?.running ? "animate-spin" : ""} />{status?.running ? "Checking" : "Check for new comments"}</span>
+          <span className="inline-flex items-center gap-1.5"><Icon name="refresh" size={15} className={status?.running ? "animate-spin" : ""} />{status?.running ? "Checking" : "Check"}</span>
         </Button>
       </PageHeader>
       <div>
