@@ -1,0 +1,276 @@
+"""Recorded footage: a speaker's own take becomes a clean cut, retakes and dead air out, every word whole.
+
+    words()       the word list of a transcript (faster-whisper words.json: segments with words w, s, e)
+    candidates()  places worth a look: "sorry" restarts, a run of words said twice, long pauses
+    paper_edit()  the cuts a person (or a model) chose, as word numbers, read back as text so they can be checked
+    spans()       the parts of the recording that stay, each cut placed in the quietest moment near the word boundary
+    render()      one ffmpeg pass: picture from the film, sound from the film or a mastered voice, a 30 ms fade at each cut
+
+The paper edit is a JSON file kept beside the topic, so the same cut can be made again, by hand or by a small model:
+    {"film": "...mp4", "words": "...words.json", "voice": "...flac", "pause": 0.6,
+     "cuts": [{"from": 52, "to": 60, "why": "retake"}], "holds": [{"after": 1288, "hold": 1.0}]}
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import subprocess
+import wave
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+Word = Tuple[str, float, float]
+_NORM = re.compile(r"[^\w']+")
+
+
+def words(path: pathlib.Path) -> List[Word]:
+    d = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    return [(x["w"].strip(), float(x["s"]), float(x["e"])) for s in d["segments"] for x in s.get("words", [])]
+
+
+def _n(w: str) -> str:
+    return _NORM.sub("", w.lower())
+
+
+def candidates(ws: Sequence[Word], longest: int = 8, pause: float = 3.0) -> List[Dict[str, Any]]:
+    """Where a retake probably is. Only a list to look at: the choice of what to cut stays with a person."""
+    out: List[Dict[str, Any]] = []
+    t = [_n(w) for w, _, _ in ws]
+    for i, w in enumerate(t):
+        if w == "sorry":
+            out.append({"at": i, "time": ws[i][1], "kind": "sorry"})
+        if i and ws[i][1] - ws[i - 1][2] > pause:
+            out.append({"at": i, "time": ws[i][1], "kind": "pause", "seconds": round(ws[i][1] - ws[i - 1][2], 1)})
+    i = 0
+    while i < len(t):  # the same 1 to 8 words said twice in a row
+        for n in range(longest, 0, -1):
+            if t[i:i + n] == t[i + n:i + 2 * n] and all(t[i:i + n]):
+                out.append({"at": i, "time": ws[i][1], "kind": "repeat", "words": " ".join(w for w, _, _ in ws[i:i + n])})
+                i += n - 1
+                break
+        i += 1
+    return sorted(out, key=lambda x: x["at"])
+
+
+def paper_edit(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]], around: int = 6) -> List[Dict[str, Any]]:
+    """Each cut read back: what goes, and how the sentence reads once it is gone."""
+    gone = _gone(ws, cuts)
+    rows = []
+    for c in sorted(cuts, key=lambda c: c["from"]):
+        a, b = c["from"], c["to"]
+        before = [w for w, *_ in ws[max(0, a - around):a]]
+        after = [ws[j][0] for j in range(b + 1, min(len(ws), b + 1 + around * 2)) if j not in gone][:around]
+        rows.append({"from": a, "to": b, "time": round(ws[a][1], 1), "why": c.get("why", ""),
+                     "cut": " ".join(w for w, *_ in ws[a:b + 1]), "reads": " ".join(before) + " | " + " ".join(after)})
+    return rows
+
+
+def _gone(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]]) -> set:
+    g = set()
+    for c in cuts:
+        if not (0 <= c["from"] <= c["to"] < len(ws)):
+            raise ValueError(f"cut {c} is outside the {len(ws)} words")
+        g.update(range(c["from"], c["to"] + 1))
+    return g
+
+
+def loudness(wav: pathlib.Path, step: float = 0.01) -> List[float]:
+    """Mean absolute level per 10 ms of a 16-bit mono WAV, for finding the quietest moment at a cut."""
+    import numpy as np
+    with wave.open(str(wav)) as f:
+        rate, a = f.getframerate(), np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16)
+    k = int(rate * step)
+    a = np.abs(a[: len(a) // k * k].astype(np.float32)).reshape(-1, k).mean(axis=1)
+    return a.tolist()
+
+
+def _quiet(level: Optional[List[float]], lo: float, hi: float, step: float = 0.01) -> float:
+    """The quietest 10 ms between lo and hi (seconds); the middle if no level was given."""
+    if not level or hi - lo < 2 * step:
+        return (lo + hi) / 2
+    i, j = max(0, int(lo / step)), min(len(level), int(hi / step))
+    if j <= i:
+        return (lo + hi) / 2
+    k = min(range(i, j), key=lambda x: level[x])
+    return k * step + step / 2
+
+
+def spans(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]], end: float, pause: float = 0.6,
+          holds: Sequence[Dict[str, Any]] = (), level: Optional[List[float]] = None,
+          lead: float = 0.35, tail: float = 1.0) -> List[Tuple[float, float]]:
+    """Parts of the recording that stay, in order. Between two kept words the silence is at most `pause` seconds
+    (or the hold given after that word); a cut sits in the quietest moment of the silence, never inside a word."""
+    gone, hold = _gone(ws, cuts), {h["after"]: float(h["hold"]) for h in holds}
+    keep = [i for i in range(len(ws)) if i not in gone]
+    if not keep:
+        return []
+    out: List[List[float]] = [[max(0.0, ws[keep[0]][1] - lead), 0.0]]
+    for i, j in zip(keep, keep[1:]):
+        a_end, b_start = ws[i][2], ws[j][1]
+        room = hold.get(i, pause)
+        if j == i + 1 and b_start - a_end <= room:
+            continue  # spoken on, nothing to cut
+        # the next word said after word i (kept or not) and the last word said before word j bound the silences we may use
+        nxt, prv = ws[i + 1][1] if i + 1 < len(ws) else end, ws[j - 1][2]
+        half = room / 2
+        out[-1][1] = _quiet(level, a_end + 0.04, min(nxt, a_end + max(half, 0.08) + 0.15)) if nxt - a_end > 0.12 else a_end + 0.02
+        out[-1][1] = max(out[-1][1], a_end + 0.02)
+        s = _quiet(level, max(prv, b_start - max(half, 0.08) - 0.15), b_start - 0.04) if b_start - prv > 0.12 else b_start - 0.02
+        out.append([min(s, b_start - 0.02), 0.0])
+        if out[-1][0] < out[-2][1]:  # the two words were too close for a gap: join them where they meet
+            out[-2][1] = out[-1][0] = (out[-2][1] + out[-1][0]) / 2
+    out[-1][1] = min(end, ws[keep[-1]][2] + tail)
+    return [(round(a, 3), round(b, 3)) for a, b in out if b - a > 0.05]
+
+
+def tighten(parts: Sequence[Tuple[float, float]], level: List[float], lead: float = 0.25, tail: float = 0.3,
+            floor: float = 25.0, peak: float = 100.0, shortest: float = 0.08, step: float = 0.01,
+            kept: Sequence[Tuple[float, float]] = (), removed: Sequence[Tuple[float, float]] = ()) -> List[Tuple[float, float]]:
+    """Cut by the sound itself. A transcript stretches the first word after a pause over the silence before it, so a part
+    can begin with seconds of dead air or a breath. Inside each part, speech is a run above `floor` that lasts `shortest`
+    and peaks above `peak` (a breath or a click does not). Given the kept words (`kept`, start and end), a run counts
+    when it falls in the last half second of one of them, or when it is loud, lies in a kept word and touches no removed
+    word (`removed`): a quiet sentence ending stays, a breath or a scrap of a removed retake before a stretched word goes.
+    Silence between runs is cut to lead + tail."""
+    import bisect
+    cores = sorted((max(s, e - 0.5), e) for s, e in kept)  # a stretched word is stretched at its start, not its end
+    starts = [c[0] for c in cores]
+
+    def hits(spans_: List[Tuple[float, float]], firsts: List[float], a: float, b: float) -> bool:
+        i = bisect.bisect_right(firsts, b) - 1
+        return any(spans_[j][1] >= a for j in range(max(0, i - 3), i + 1))
+
+    whole, gone_ = sorted(kept), sorted(removed)
+    wfirst, gfirst = [s for s, _ in whole], [s for s, _ in gone_]
+
+    def in_kept_word(a: float, b: float) -> bool:
+        if hits(cores, starts, a, b):
+            return True
+        loud = max(level[int(a / step):int(b / step) + 1] or [0.0]) > peak
+        return loud and hits(whole, wfirst, a, b) and not hits(gone_, gfirst, a, b)
+
+    out: List[Tuple[float, float]] = []
+    k = max(1, int(round(shortest / step)))
+    for a, b in parts:
+        i, j = int(a / step), min(len(level), int(b / step))
+        runs, s = [], None
+        for x in range(i, j + 1):
+            loud = x < j and level[x] > floor
+            if loud and s is None:
+                s = x
+            elif not loud and s is not None:
+                if x - s >= k and (in_kept_word(s * step, x * step) if cores else max(level[s:x]) > peak):
+                    runs.append([s * step, x * step])
+                s = None
+        merged: List[List[float]] = []
+        for r in runs:  # runs closer than the gap we would leave anyway stay together
+            if merged and r[0] - merged[-1][1] <= lead + tail + 0.1:
+                merged[-1][1] = r[1]
+            else:
+                merged.append(r)
+        out += [(round(max(a, on - lead), 3), round(min(b, off + tail), 3)) for on, off in merged]
+    if out and parts:  # the room after the last word stays as spans() left it (a whole ending, then about a second)
+        out[-1] = (out[-1][0], max(out[-1][1], parts[-1][1]))
+    return out
+
+
+def hold(parts: Sequence[Tuple[float, float]], ws: Sequence[Word], holds: Sequence[Dict[str, Any]], level: List[float],
+         floor: float = 25.0, step: float = 0.01) -> List[Tuple[float, float]]:
+    """A pause that carries meaning keeps its length: after word `after`, the part runs on in silence until the pause
+    lasts `hold` seconds, never into the next sound (so a removed retake cannot come back)."""
+    out = [list(p) for p in parts]
+    for h in holds:
+        t = ws[h["after"]][2]
+        k = next((k for k, (a, b) in enumerate(out) if a <= t <= b + 0.5), None)
+        if k is None or k + 1 >= len(out):
+            continue
+        gap = out[k + 1][0] - out[k][1] if out[k + 1][0] > out[k][1] else 0.0
+        want = float(h["hold"]) - (out[k][1] - t) - min(gap, 0.25)  # silence already kept on both sides counts
+        x = int(out[k][1] / step)
+        while want > 0 and x < len(level) and level[x] <= floor and x * step < out[k + 1][0]:
+            x, want = x + 1, want - step
+        out[k][1] = round(x * step, 3)
+    return [tuple(p) for p in out]
+
+
+def on_frames(parts: Sequence[Tuple[float, float]], fps: float = 30.0) -> List[Tuple[float, float]]:
+    """Each part starts and ends on a frame, so picture and sound are cut at the same instants and cannot drift apart."""
+    q = [(round(a * fps) / fps, round(b * fps) / fps) for a, b in parts]
+    return [(a, b) for a, b in q if b > a]
+
+
+def cut_sound(src: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathlib.Path, rate: int = 48000, fade: float = 0.03) -> pathlib.Path:
+    """The kept parts of a sound file joined sample-exact, with a short fade on both sides of every join (no clicks)."""
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(src), "-f", "f32le", "-ac", "1", "-ar", str(rate), "-"],
+                         check=True, capture_output=True).stdout
+    a, n = np.frombuffer(raw, dtype=np.float32), int(rate * fade)
+    ramp = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    pieces = []
+    for s, e in parts:
+        x = a[int(round(s * rate)):int(round(e * rate))].copy()
+        if len(x) > 2 * n:
+            x[:n] *= ramp
+            x[-n:] *= ramp[::-1]
+        pieces.append(x)
+    y = np.clip(np.concatenate(pieces), -1.0, 1.0)
+    with wave.open(str(out), "wb") as f:
+        f.setnchannels(1), f.setsampwidth(2), f.setframerate(rate)
+        f.writeframes((y * 32767).astype("<i2").tobytes())
+    return out
+
+
+def render(film: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathlib.Path, voice: Optional[pathlib.Path] = None,
+           height: int = 1080, crf: int = 18, preset: str = "medium", fps: float = 30.0) -> pathlib.Path:
+    """Picture: the kept frames of the film in one pass (select). Sound: the same instants of the voice (or the film's sound).
+    A trim per part would make ffmpeg hold every later part in memory; select streams through once."""
+    out, parts = pathlib.Path(out), on_frames(parts, fps)
+    wav = cut_sound(voice or film, parts, out.with_suffix(".sound.wav"))
+    keep = "+".join(f"between(t,{a:.4f},{b - 0.5 / fps:.4f})" for a, b in parts)
+    scale = f",scale=-2:{height}" if height != 1080 else ""
+    script = out.with_suffix(".filters.txt")
+    script.write_text(f"[0:v]select='{keep}',setpts=N/({fps}*TB){scale},format=yuv420p[v]", encoding="utf-8")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(wav), "-filter_complex_script", str(script),
+                    "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-r", str(fps),
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(out)], check=True)
+    wav.unlink()
+    return out
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    import argparse
+    p = argparse.ArgumentParser(prog="python -m videokit.footage", description=__doc__.split("\n")[0])
+    p.add_argument("command", choices=["candidates", "read", "spans", "render"])
+    p.add_argument("edit", help="the paper edit .json (for candidates: the words.json)")
+    p.add_argument("--out", help="the film to write (render)")
+    p.add_argument("--height", type=int, default=1080)
+    p.add_argument("--preset", default="medium")
+    a = p.parse_args(argv)
+    if a.command == "candidates":
+        print(json.dumps(candidates(words(pathlib.Path(a.edit))), indent=1))
+        return 0
+    e = json.loads(pathlib.Path(a.edit).read_text(encoding="utf-8"))
+    base = pathlib.Path(a.edit).parent
+    f = lambda k: (base / e[k]).resolve() if e.get(k) else None  # noqa: E731
+    ws = words(f("words"))
+    if a.command == "read":
+        print(json.dumps(paper_edit(ws, e["cuts"]), indent=1, ensure_ascii=False))
+        return 0
+    from videokit.jobs import duration
+    level = loudness(f("level")) if e.get("level") else None
+    parts = spans(ws, e["cuts"], duration(f("film")), e.get("pause", 0.6), e.get("holds", ()), level)
+    if level:
+        gone = _gone(ws, e["cuts"])
+        kept = [(s, t) for i, (_, s, t) in enumerate(ws) if i not in gone]
+        removed = [(s, t) for i, (_, s, t) in enumerate(ws) if i in gone]
+        parts = hold(tighten(parts, level, kept=kept, removed=removed), ws, e.get("holds", ()), level)
+    if a.command == "spans":
+        print(json.dumps({"parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1), "spans": parts}))
+        return 0
+    render(f("film"), parts, pathlib.Path(a.out), f("voice"), a.height, preset=a.preset)
+    print(json.dumps({"film": a.out, "parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1)}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

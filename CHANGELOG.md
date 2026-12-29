@@ -7,6 +7,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Cutting a long recording by its words** (`core/videokit/footage.py`, `python -m videokit.footage candidates|read|spans|render`).
+  From a word-timed transcript and a paper edit of cuts by word index: lists likely retakes (words said twice, "sorry",
+  long pauses), reads each cut back as the sentence that remains, trims every kept stretch to where the voice really is
+  (speech recognisers stretch a word over the silence before it), holds chosen pauses for a set length, and renders the
+  picture and a sample-exact sound join as H.264 4:2:0. Needs ffmpeg and numpy.
+
 - **Short names across Studio, Best Performing by period and a floating chief.** Every tab, heading, card title, menu
   item, table header and form label is now a short noun in Title Case ("Identity", "Activities", "Pending Projects",
   "Statistics", "Sources"), and buttons are short verbs; explanations stay as one muted line under a heading
