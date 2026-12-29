@@ -268,6 +268,7 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Smaller faults from the Studio audit.** `farocast start` keeps a browser worker that was started by hand instead of launching a second one that dies on its port. The project scan behind Home is about twice as fast. QA counts a rule as broken only by what the rule's own words forbid. A placeholder such as "[SUBSTACK LINK]" in an unpublished article is no link, and QA catches it in a draft. Job titles come from the file's front-matter title, and a draft of another job is titled after that job. The browser tests skip when the Playwright package is missing, and `core/requirements.txt` and the video guide now say to install it. The unused `WatchBoard` component is gone.
 - **Posts tell the article instead of listing it.** The LinkedIn, newsletter, X and caption agents are told to write the way the writer tells a colleague (why it mattered, what happened, what they found), to carry one or two points, and to leave out features, settings, version numbers, code and file names. A job started from a file is now titled by the file's first heading rather than its path or slug.
 - **The chief finds a file by its path.** A path that starts with the workspace folder's own name is found, and a query
   that names a file rather than a topic gives that topic as the project, with its main article.

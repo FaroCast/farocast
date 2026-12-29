@@ -258,3 +258,24 @@ def test_a_file_named_as_topic_reads_as_its_heading(tmp_path):
     assert _title("2026-12-05-why-machines.md", tmp_path) == "Why I Want Machines"
     assert _title("/gone/2026-12-12-a-publishing-desk.md", None) == "A publishing desk"
     assert _title("Goodhart's law in AI benchmarks", None) == "Goodhart's law in AI benchmarks"
+
+
+def test_front_matter_title_comes_first(tmp_path):
+    from team.orchestrator import _title
+    (tmp_path / "a.md").write_text('---\ntitle: "Why I Want Meaning"\ndate: 2026-12-05\n---\nNo heading here', encoding="utf-8")
+    assert _title(str(tmp_path / "a.md"), None) == "Why I Want Meaning"
+
+
+def test_a_draft_of_another_job_carries_that_jobs_title(world):
+    first = O.create(world.sf, JobRequest(recipe="posts", source_path="a.md", options={"platforms": ["linkedin"]}), world.ws)
+    draft = f"/home/x/.local/share/farocast/agents/jobs/{first}/linkedin.md"
+    second = O.create(world.sf, JobRequest(recipe="posts", source_path="a.md", topic=draft, options={"platforms": ["linkedin"]}), world.ws)
+    assert world.job(second).title == f"{world.job(first).title}, linkedin"
+    third = O.create(world.sf, JobRequest(recipe="posts", source_text="Two crews went out.", options={"platforms": ["linkedin"], "made_from": draft}), world.ws)
+    assert world.job(third).title == f"{world.job(first).title}, linkedin"
+
+
+def test_a_placeholder_is_no_link():
+    from team.orchestrator import _real_link
+    assert _real_link("[SUBSTACK LINK]", "https://x.substack.com/p/a") == "https://x.substack.com/p/a"
+    assert _real_link(None, "[MEDIUM LINK]") is None

@@ -69,7 +69,10 @@ case "$cmd" in
     fi
     launch api "$repo/core" "$py" -m uvicorn studio_api.app:app --host "$HOST" --port "$PORT"
     if [ "$BROWSER" = 1 ] || [ "${1:-}" = "--browser" ]; then
-      if [ -d "$repo/core/worker/node_modules" ]; then launch browser-worker "$repo/core/worker" node worker.mjs
+      # a worker started by hand keeps its port; a second one would die on it, so it is kept and none is started
+      other=""; for p in $(pgrep -f "node worker.mjs" || true); do [ "$(readlink "/proc/$p/cwd" 2>/dev/null)" = "$repo/core/worker" ] && other="$p"; done
+      if [ -n "$other" ] && ! alive browser-worker; then echo "  browser-worker already running (pid $other, started by hand), kept"
+      elif [ -d "$repo/core/worker/node_modules" ]; then launch browser-worker "$repo/core/worker" node worker.mjs
       else echo "  browser mode is on for a platform, but the worker is not installed: ./install.sh --browser"; fi
     fi
     if wait_api; then echo; echo "Farocast $version is running: $url/studio/"

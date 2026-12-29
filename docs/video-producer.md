@@ -12,7 +12,7 @@ videokit:
   enabled: true
 ```
 
-It needs ffmpeg, Pillow and a headless Chromium from Playwright (`python -m playwright install chromium`). Your own
+It needs ffmpeg, Pillow and a headless Chromium from Playwright (`pip install playwright`, then `python -m playwright install chromium`). Your own
 browser is never used for rendering.
 
 ## Asking for it
