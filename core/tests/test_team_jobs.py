@@ -249,3 +249,12 @@ def test_an_outline_job_leaves_files_and_research_keeps_to_the_topic(world, monk
     assert (folder / "outline.md").read_text().startswith("# Two crews are enough\n\nAngle: Small crews")
     assert "[1]. [1]" not in (folder / "outline.md").read_text()
     assert "1. Crews on wind farms (2021, paper) https://doi.org/10.1/x" in (folder / "research.md").read_text()
+
+
+def test_a_file_named_as_topic_reads_as_its_heading(tmp_path):
+    from team.orchestrator import _title
+    (tmp_path / "2026-12-05-why-machines.md").write_text("---\nx: 1\n---\n# Why I Want Machines\n\nText", encoding="utf-8")
+    assert _title(str(tmp_path / "2026-12-05-why-machines.md"), None) == "Why I Want Machines"
+    assert _title("2026-12-05-why-machines.md", tmp_path) == "Why I Want Machines"
+    assert _title("/gone/2026-12-12-a-publishing-desk.md", None) == "A publishing desk"
+    assert _title("Goodhart's law in AI benchmarks", None) == "Goodhart's law in AI benchmarks"

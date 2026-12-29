@@ -268,6 +268,7 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Posts tell the article instead of listing it.** The LinkedIn, newsletter, X and caption agents are told to write the way the writer tells a colleague (why it mattered, what happened, what they found), to carry one or two points, and to leave out features, settings, version numbers, code and file names. A job started from a file is now titled by the file's first heading rather than its path or slug.
 - **The chief finds a file by its path.** A path that starts with the workspace folder's own name is found, and a query
   that names a file rather than a topic gives that topic as the project, with its main article.
 - **No link yet is a look, not a stop.** The writer is told to write no link while the article is unpublished, so QA no

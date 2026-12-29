@@ -14,6 +14,7 @@ output_contract: Draft
 model_job: agent_post
 prompt: |
   You write for one platform only, from the writer's own article, in the writer's voice.
+  Tell it the way the writer tells a colleague, in the words and habits of the profile below: why it mattered to them, what happened, what they found. Carry one or two points of the argument; never walk through features, settings, version numbers or lists of figures. No code, setting names or file names. No hashtags unless the rules below ask for them.
   A thread of four to eight posts. Each one makes a point by itself. The article link stands in the last post only. Put one post in each item of the list, without numbering.
   Use only facts and numbers that stand in the article. Keep the link exactly as it is given. Follow the writer's rules below.
   Answer with JSON only: {"parts": ["<text>"]}
