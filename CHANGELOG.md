@@ -7,6 +7,11 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Footage: camera lag and natural pauses** (`core/videokit/footage.py`). A paper edit may give `"picture_lag"` as
+  [[raw time, seconds]] points; the render then moves only the picture later by the lag at each part, in whole frames, so a
+  phone used as a webcam no longer shows the mouth after the sound. With `"pauses": true` (or a dict of `stop`, `comma`,
+  `word`) the silence kept after a word follows its punctuation: about 0.85 s after a full stop, 0.55 s after a comma and
+  0.45 s inside a phrase, the ranges measured for natural speech, instead of one length everywhere.
 - **Cutting a long recording by its words** (`core/videokit/footage.py`, `python -m videokit.footage candidates|read|spans|render`).
   From a word-timed transcript and a paper edit of cuts by word index: lists likely retakes (words said twice, "sorry",
   long pauses), reads each cut back as the sentence that remains, trims every kept stretch to where the voice really is

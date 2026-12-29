@@ -52,10 +52,11 @@ def test_render_loses_no_frame_over_many_parts(tmp_path):
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=30:duration=20", "-f", "lavfi",
                     "-i", "sine=f=440:duration=20", "-shortest", "-pix_fmt", "yuv420p", str(film)], check=True)
     parts = [(round(i * 0.37 * 30) / 30, round((i * 0.37 + 0.2) * 30) / 30) for i in range(50)]
-    out = F.render(film, parts, tmp_path / "out.mp4", height=120, preset="ultrafast")
-    n = json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries",
-                                   "stream=nb_read_frames", "-of", "json", str(out)], check=True, capture_output=True).stdout)
-    assert int(n["streams"][0]["nb_read_frames"]) == round(sum(b - a for a, b in parts) * 30)
+    for lag in ((), [[0, 0.1], [20, 0.4]]):  # with a lagging camera the picture moves, the frame count must not
+        out = F.render(film, parts, tmp_path / "out.mp4", height=120, preset="ultrafast", lag=lag)
+        n = json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries",
+                                       "stream=nb_read_frames", "-of", "json", str(out)], check=True, capture_output=True).stdout)
+        assert int(n["streams"][0]["nb_read_frames"]) == round(sum(b - a for a, b in parts) * 30)
 
 
 def test_tighten_drops_dead_air_and_breaths_but_keeps_speech():
@@ -110,3 +111,26 @@ def test_a_word_stretched_at_its_end_keeps_its_sound_and_a_retake_scrap_does_not
 
 def test_drop_takes_a_raw_range_out_of_the_parts():
     assert F.drop([(0.0, 5.0), (6.0, 8.0)], [{"from": 2.0, "to": 3.0}, {"from": 7.0, "to": 9.0}]) == [(0.0, 2.0), (3.0, 5.0), (6.0, 7.0)]
+
+
+def test_shift_moves_only_the_picture_by_whole_frames_and_stops_at_the_end():
+    parts = [(1.0, 2.0), (5.0, 6.5), (9.0, 9.9)]
+    got = F.shift(parts, [[0, 0.1], [10, 0.3]], fps=30, end=10.0)
+    for (a, b), (c, d) in zip(parts, got):
+        assert abs((d - c) - (b - a)) < 1e-9  # same length, so picture and sound keep their frame count
+        assert abs(round((c - a) * 30) - (c - a) * 30) < 1e-6  # whole frames
+    assert abs((got[0][0] - 1.0) - 0.1333) < 0.02 and got[1][0] - 5.0 > got[0][0] - 1.0  # later moment, longer lag
+    assert got[2][1] <= 10.0  # capped at the film's end
+    assert F.shift(parts, []) == parts
+
+
+def test_a_sentence_end_keeps_more_room_than_a_word_in_mid_phrase():
+    assert F.room_after("me.", F.PAUSES, 0.6) > F.room_after("me,", F.PAUSES, 0.6) > F.room_after("me", F.PAUSES, 0.6)
+    assert F.room_after('said."', F.PAUSES, 0.6) == F.PAUSES["stop"] and F.room_after("me.", None, 0.6) == 0.6
+    level = [0.0] * 1000  # 10 s at 10 ms: two words, a two-second silence after each
+    for a, b in ((100, 150), (350, 400), (600, 650)):
+        level[a:b] = [500.0] * (b - a)
+    kept = [(1.0, 1.5), (3.5, 4.0), (6.0, 6.5)]
+    stop = F.tighten([(0.0, 9.0)], level, kept=kept, rooms=[(1.5, 0.85), (4.0, 0.45)])
+    heard = [(stop[0][1] - 1.5) + (3.5 - stop[1][0]), (stop[1][1] - 4.0) + (6.0 - stop[2][0])]  # silence kept either side of each cut
+    assert abs(heard[0] - 0.85) < 0.02 and abs(heard[1] - 0.55) < 0.02  # after the full stop; after a plain word lead + tail

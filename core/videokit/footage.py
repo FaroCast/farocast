@@ -97,9 +97,10 @@ def _quiet(level: Optional[List[float]], lo: float, hi: float, step: float = 0.0
 
 def spans(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]], end: float, pause: float = 0.6,
           holds: Sequence[Dict[str, Any]] = (), level: Optional[List[float]] = None,
-          lead: float = 0.35, tail: float = 1.0) -> List[Tuple[float, float]]:
-    """Parts of the recording that stay, in order. Between two kept words the silence is at most `pause` seconds
-    (or the hold given after that word); a cut sits in the quietest moment of the silence, never inside a word."""
+          lead: float = 0.35, tail: float = 1.0, pauses: Optional[Dict[str, float]] = None) -> List[Tuple[float, float]]:
+    """Parts of the recording that stay, in order. Between two kept words the silence is at most `pause` seconds, or with
+    `pauses` the length for the word's punctuation (see `room`), or the hold given after that word; a cut sits in the quietest
+    moment of the silence, never inside a word."""
     gone, hold = _gone(ws, cuts), {h["after"]: float(h["hold"]) for h in holds}
     keep = [i for i in range(len(ws)) if i not in gone]
     if not keep:
@@ -107,7 +108,7 @@ def spans(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]], end: float, pause:
     out: List[List[float]] = [[max(0.0, ws[keep[0]][1] - lead), 0.0]]
     for i, j in zip(keep, keep[1:]):
         a_end, b_start = ws[i][2], ws[j][1]
-        room = hold.get(i, pause)
+        room = hold.get(i, room_after(ws[i][0], pauses, pause))
         if j == i + 1 and b_start - a_end <= room:
             continue  # spoken on, nothing to cut
         # the next word said after word i (kept or not) and the last word said before word j bound the silences we may use
@@ -123,15 +124,28 @@ def spans(ws: Sequence[Word], cuts: Sequence[Dict[str, Any]], end: float, pause:
     return [(round(a, 3), round(b, 3)) for a, b in out if b - a > 0.05]
 
 
+PAUSES = {"stop": 0.85, "comma": 0.55, "word": 0.45}  # longest silence kept after a full stop, a comma, a word (natural speech, pauses/findings.md)
+
+
+def room_after(word: str, pauses: Optional[Dict[str, float]], default: float) -> float:
+    """The longest silence after this word: a sentence end breathes longer than a comma, a comma longer than a word in mid-phrase."""
+    if not pauses:
+        return default
+    w = word.rstrip("\"')]")
+    return pauses["stop"] if w.endswith((".", "?", "!")) else pauses["comma"] if w.endswith((",", ";", ":")) else pauses["word"]
+
+
 def tighten(parts: Sequence[Tuple[float, float]], level: List[float], lead: float = 0.25, tail: float = 0.3,
             floor: float = 25.0, peak: float = 100.0, shortest: float = 0.08, step: float = 0.01,
-            kept: Sequence[Tuple[float, float]] = (), removed: Sequence[Tuple[float, float]] = ()) -> List[Tuple[float, float]]:
+            kept: Sequence[Tuple[float, float]] = (), removed: Sequence[Tuple[float, float]] = (),
+            rooms: Sequence[Tuple[float, float]] = ()) -> List[Tuple[float, float]]:
     """Cut by the sound itself. A transcript stretches the first word after a pause over the silence before it, so a part
     can begin with seconds of dead air or a breath. Inside each part, speech is a run above `floor` that lasts `shortest`
     and peaks above `peak` (a breath or a click does not). Given the kept words (`kept`, start and end), a run counts
     when it falls in the last half second of one of them, or when it is loud, lies in a kept word and touches no removed
     word (`removed`): a quiet sentence ending stays, a breath or a scrap of a removed retake before a stretched word goes.
-    Silence between runs is cut to lead + tail."""
+    Silence between runs is cut to lead + tail, or with `rooms` ([(end of a kept word, longest silence after it)]) to the
+    silence that word's punctuation allows, so a sentence end keeps more room than a word in mid-phrase."""
     import bisect
     cores = sorted((max(s, e - 0.5), e) for s, e in kept)  # a stretched word is stretched at its start, not its end
     starts = [c[0] for c in cores]
@@ -149,6 +163,12 @@ def tighten(parts: Sequence[Tuple[float, float]], level: List[float], lead: floa
         loud = max(level[int(a / step):int(b / step) + 1] or [0.0]) > peak
         return loud and hits(whole, wfirst, a, b) and not hits(gone_, gfirst, a, b)
 
+    room_at, room_len = [e for e, _ in sorted(rooms)], [r for _, r in sorted(rooms)]
+
+    def room(off: float) -> float:  # the kept word that ends nearest before this sound stops sets the silence after it
+        i = bisect.bisect_right(room_at, off + 0.3) - 1
+        return room_len[i] if i >= 0 and off - room_at[i] < 0.8 else lead + tail
+
     out: List[Tuple[float, float]] = []
     k = max(1, int(round(shortest / step)))
     for a, b in parts:
@@ -164,11 +184,11 @@ def tighten(parts: Sequence[Tuple[float, float]], level: List[float], lead: floa
                 s = None
         merged: List[List[float]] = []
         for r in runs:  # runs closer than the gap we would leave anyway stay together
-            if merged and r[0] - merged[-1][1] <= lead + tail + 0.1:
+            if merged and r[0] - merged[-1][1] <= room(merged[-1][1]) + 0.1:
                 merged[-1][1] = r[1]
             else:
                 merged.append(r)
-        out += [(round(max(a, on - lead), 3), round(min(b, off + tail), 3)) for on, off in merged]
+        out += [(round(max(a, on - lead), 3), round(min(b, off + max(tail, room(off) - lead)), 3)) for on, off in merged]
     if out and parts:  # the room after the last word stays as spans() left it (a whole ending, then about a second)
         out[-1] = (out[-1][0], max(out[-1][1], parts[-1][1]))
     return out
@@ -208,6 +228,24 @@ def on_frames(parts: Sequence[Tuple[float, float]], fps: float = 30.0) -> List[T
     return [(a, b) for a, b in q if b > a]
 
 
+def shift(parts: Sequence[Tuple[float, float]], lag: Sequence[Sequence[float]], fps: float = 30.0,
+          end: Optional[float] = None) -> List[Tuple[float, float]]:
+    """Picture parts moved later by the camera's lag at that moment ([[t, seconds], ...], straight between points), in whole frames,
+    so the lips meet the sound. The sound stays cut on its words; only the picture moves. A phone used as a webcam lags, and drifts."""
+    if not lag:
+        return list(parts)
+    import math
+    import numpy as np
+    t, s = zip(*sorted(lag))
+    out = []
+    for a, b in parts:
+        d = round(float(np.interp((a + b) / 2, t, s)) * fps) / fps
+        if end is not None:
+            d = min(d, math.floor((end - b) * fps + 1e-6) / fps)  # never past the film's last frame
+        out.append((a + d, b + d))
+    return out
+
+
 def cut_sound(src: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathlib.Path, rate: int = 48000, fade: float = 0.03) -> pathlib.Path:
     """The kept parts of a sound file joined sample-exact, with a short fade on both sides of every join (no clicks)."""
     import numpy as np
@@ -230,11 +268,16 @@ def cut_sound(src: pathlib.Path, parts: Sequence[Tuple[float, float]], out: path
 
 
 def render(film: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathlib.Path, voice: Optional[pathlib.Path] = None,
-           height: int = 1080, crf: int = 18, preset: str = "medium", fps: float = 30.0) -> pathlib.Path:
+           height: int = 1080, crf: int = 18, preset: str = "medium", fps: float = 30.0,
+           lag: Sequence[Sequence[float]] = ()) -> pathlib.Path:
     """Picture: the kept frames of the film in one pass (select). Sound: the same instants of the voice (or the film's sound).
     A trim per part would make ffmpeg hold every later part in memory; select streams through once."""
     out, parts = pathlib.Path(out), on_frames(parts, fps)
     wav = cut_sound(voice or film, parts, out.with_suffix(".sound.wav"))
+    if lag:
+        end = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(film)],
+                                   check=True, capture_output=True, text=True).stdout)
+        parts = shift(parts, lag, fps, end)
     # half a frame either side: a frame's time can sit a hair below the part start it equals, and would be lost
     keep = "+".join(f"between(t,{a - 0.5 / fps:.4f},{b - 0.5 / fps:.4f})" for a, b in parts)
     scale = f",scale=-2:{height}" if height != 1080 else ""
@@ -273,17 +316,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
     from videokit.jobs import duration
     level = loudness(f("level")) if e.get("level") else None
-    parts = spans(ws, e["cuts"], duration(f("film")), e.get("pause", 0.6), e.get("holds", ()), level)
+    pauses = {**PAUSES, **e["pauses"]} if isinstance(e.get("pauses"), dict) else PAUSES if e.get("pauses") else None
+    parts = spans(ws, e["cuts"], duration(f("film")), e.get("pause", 0.6), e.get("holds", ()), level, pauses=pauses)
     if level:
         gone = _gone(ws, e["cuts"])
         kept = [(s, t) for i, (_, s, t) in enumerate(ws) if i not in gone]
         removed = [(s, t) for i, (_, s, t) in enumerate(ws) if i in gone]
-        parts = hold(tighten(parts, level, kept=kept, removed=removed), ws, e.get("holds", ()), level)
+        rooms = [(t, room_after(w, pauses, 0.55)) for i, (w, _, t) in enumerate(ws) if i not in gone] if pauses else ()
+        parts = hold(tighten(parts, level, kept=kept, removed=removed, rooms=rooms), ws, e.get("holds", ()), level)
     parts = drop(parts, e.get("drop", ()))
     if a.command == "spans":
-        print(json.dumps({"parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1), "spans": parts}))
+        print(json.dumps({"parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1), "spans": parts,
+                          "picture_lag": e.get("picture_lag", [])}))
         return 0
-    render(f("film"), parts, pathlib.Path(a.out), f("voice"), a.height, preset=a.preset)
+    render(f("film"), parts, pathlib.Path(a.out), f("voice"), a.height, preset=a.preset, lag=e.get("picture_lag", ()))
     print(json.dumps({"film": a.out, "parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1)}))
     return 0
 
