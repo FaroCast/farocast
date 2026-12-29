@@ -62,6 +62,9 @@ def check(d: Draft, source: str, lint_cfg, *, source_count: int = 0, private_wor
         # a thread carries its link once, in the last post; a link we know is looked for below, so it is not asked for twice
         for f in lint_text(p, d.platform, lint_cfg, general=general or bool(d.link) or (thread and i < len(d.parts) - 1)):
             kind = {"length": "length", "missing-link": "link", "dead-link": "link"}.get(f.rule, "rule")
+            if f.rule == "missing-link" and not d.link:   # the article is not out yet and the writer was told to write no link
+                out.append(Problem(kind="link", what="no article link yet: add it once the article is published", serious=False, part=i))
+                continue
             out.append(Problem(kind=kind, what=f.message, quote=f.excerpt or "", serious=f.severity == "error", part=i))
         for m in _PLACE.finditer(p):
             out.append(Problem(kind="citation", what="something is still missing here", quote=p[m.start():m.start() + 120].split("\n")[0], serious=True, part=i))

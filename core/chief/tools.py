@@ -91,7 +91,7 @@ def resolve(args: Dict[str, Any], results: Dict[int, Dict[str, Any]]) -> Dict[st
             raise ValueError(f"{v}: step {n} has no result")
         got = results[n].get(field)
         if got is None:
-            raise ValueError(f"{v}: step {n} gave no {field} (it gave: {', '.join(k for k in results[n] if k != 'summary')})")
+            raise ValueError(f"{v}: step {n} gave no {field} (it gave: {', '.join(k for k, x in results[n].items() if k != 'summary' and x not in (None, [], '')) or 'nothing usable'})")
         if i is not None:
             if not isinstance(got, list) or int(i) >= len(got):
                 raise ValueError(f"{v}: step {n} gave {len(got) if isinstance(got, list) else 'no list of'} {field}")
@@ -341,7 +341,9 @@ def _topics(root: pathlib.Path, cfg: Dict[str, Any]) -> List[str]:
 def workspace_find(c: Ctx, a: FindArgs) -> ToolResult:
     if not c.root or not c.root.is_dir():
         return fail("no_workspace", "No content folder is linked. Set it in Settings > Workspace.")
-    words = [w for w in re.split(r"[^a-z0-9]+", a.query.lower()) if len(w) > 1]
+    q = a.query.strip().lower()
+    q = q[len(c.root.name) + 1:] if q.startswith(c.root.name.lower() + "/") else q   # a path may start with the workspace folder itself
+    words = [w for w in re.split(r"[^a-z0-9]+", q) if len(w) > 1]
     names = [w for w in words if w not in _NOT_NAME] or words
     projects = []
     for name in _topics(c.root, c.cfg):  # a project is a topic folder; the query may name it in words or as its slug
@@ -354,6 +356,10 @@ def workspace_find(c: Ctx, a: FindArgs) -> ToolResult:
         rel = str(f.relative_to(c.root))
         if all(w in rel.lower() for w in words) or any(rel.startswith(p["name"] + "/") and all(w in rel.lower() for w in words if w in _NOT_NAME) for p in projects[:3]):
             hits.append(rel)
+    if not projects:   # the query named a file, not a topic: its topic folder is the project
+        for name in dict.fromkeys(h.split("/")[0] for h in hits):
+            art = main_article(c.root, name, c.cfg)
+            projects.append({"name": name, "main_article": art["path"] if art else None, "from": art["platform"] if art else None})
     mains = [p["main_article"] for p in projects[:3] if p["main_article"]]
     hits = (mains + [h for h in hits if h not in mains])[: a.limit]
     head = "; ".join(f"Project {p['name']}: main article ({p['from'].capitalize()}) {p['main_article']}" if p["main_article"] else f"Project {p['name']}: no article yet"

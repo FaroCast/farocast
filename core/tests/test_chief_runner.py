@@ -382,3 +382,10 @@ def test_every_error_code_a_tool_gives_has_a_doctor_entry():
         t = f.read_text(encoding="utf-8")
         given |= set(re.findall(r'error_code=(?:None if [^"\n]+ else )?"([a-z_]+)"', t)) | set(re.findall(r'\bfail\("([a-z_]+)"', t))
     assert given and given <= set(doctor.table())
+
+
+def test_report_paths_that_do_not_exist_are_named(tmp_path):
+    from chief.runner import wrong_paths
+    real = tmp_path / "revise-text.md"; real.write_text("x")
+    assert wrong_paths(f"The text is in {real}.") == ""
+    assert "do not exist: /nowhere/job/revise-text.md." in wrong_paths("Final text: /nowhere/job/revise-text.md.")
