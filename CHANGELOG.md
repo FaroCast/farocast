@@ -12,7 +12,8 @@ the project uses [Semantic Versioning](https://semver.org/).
   long pauses), reads each cut back as the sentence that remains, trims every kept stretch to where the voice really is
   (speech recognisers stretch a word over the silence before it), holds chosen pauses for a set length, and renders the
   picture and a sample-exact sound join as H.264 4:2:0. Needs ffmpeg and numpy. The render refuses to hand over a film whose picture and
-  sound lengths differ by more than a frame.
+  sound lengths differ by more than a frame. A paper edit may also `drop` raw-time ranges, for retakes the
+  transcript never wrote down.
 
 - **Short names across Studio, Best Performing by period and a floating chief.** Every tab, heading, card title, menu
   item, table header and form label is now a short noun in Title Case ("Identity", "Activities", "Pending Projects",

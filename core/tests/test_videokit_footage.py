@@ -106,3 +106,7 @@ def test_a_word_stretched_at_its_end_keeps_its_sound_and_a_retake_scrap_does_not
         level[x] = 300.0  # the next kept word, 4.5-5.0 s
     parts = F.tighten([(0.8, 5.3)], level, kept=[(1.0, 3.5), (4.5, 5.0)], removed=[(3.6, 3.95)])
     assert any(a <= 1.2 <= b for a, b in parts) and not any(a <= 3.85 <= b for a, b in parts)
+
+
+def test_drop_takes_a_raw_range_out_of_the_parts():
+    assert F.drop([(0.0, 5.0), (6.0, 8.0)], [{"from": 2.0, "to": 3.0}, {"from": 7.0, "to": 9.0}]) == [(0.0, 2.0), (3.0, 5.0), (6.0, 7.0)]

@@ -193,6 +193,15 @@ def hold(parts: Sequence[Tuple[float, float]], ws: Sequence[Word], holds: Sequen
     return [tuple(p) for p in out]
 
 
+def drop(parts: Sequence[Tuple[float, float]], ranges: Sequence[Dict[str, Any]]) -> List[Tuple[float, float]]:
+    """Take raw-time ranges out of the parts ({"from": s, "to": s}): retakes the transcript never wrote down have no word to cut by."""
+    out = list(parts)
+    for r in sorted(ranges, key=lambda r: r["from"]):
+        lo, hi = float(r["from"]), float(r["to"])
+        out = [q for a, b in out for q in ((a, min(b, lo)), (max(a, hi), b)) if q[1] - q[0] > 0.04]
+    return out
+
+
 def on_frames(parts: Sequence[Tuple[float, float]], fps: float = 30.0) -> List[Tuple[float, float]]:
     """Each part starts and ends on a frame, so picture and sound are cut at the same instants and cannot drift apart."""
     q = [(round(a * fps) / fps, round(b * fps) / fps) for a, b in parts]
@@ -270,6 +279,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         kept = [(s, t) for i, (_, s, t) in enumerate(ws) if i not in gone]
         removed = [(s, t) for i, (_, s, t) in enumerate(ws) if i in gone]
         parts = hold(tighten(parts, level, kept=kept, removed=removed), ws, e.get("holds", ()), level)
+    parts = drop(parts, e.get("drop", ()))
     if a.command == "spans":
         print(json.dumps({"parts": len(parts), "seconds": round(sum(b - x for x, b in parts), 1), "spans": parts}))
         return 0
