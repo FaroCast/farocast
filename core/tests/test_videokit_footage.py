@@ -47,6 +47,17 @@ def test_render_keeps_picture_and_sound_together(tmp_path):
     assert abs(lengths["video"] - 2.0) < 0.07 and abs(lengths["audio"] - 2.0) < 0.07
 
 
+def test_render_loses_no_frame_over_many_parts(tmp_path):
+    film = tmp_path / "in.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=30:duration=20", "-f", "lavfi",
+                    "-i", "sine=f=440:duration=20", "-shortest", "-pix_fmt", "yuv420p", str(film)], check=True)
+    parts = [(round(i * 0.37 * 30) / 30, round((i * 0.37 + 0.2) * 30) / 30) for i in range(50)]
+    out = F.render(film, parts, tmp_path / "out.mp4", height=120, preset="ultrafast")
+    n = json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries",
+                                   "stream=nb_read_frames", "-of", "json", str(out)], check=True, capture_output=True).stdout)
+    assert int(n["streams"][0]["nb_read_frames"]) == round(sum(b - a for a, b in parts) * 30)
+
+
 def test_tighten_drops_dead_air_and_breaths_but_keeps_speech():
     level = [2.0] * 600  # 6 s of room tone
     for x in range(100, 150):

@@ -226,14 +226,20 @@ def render(film: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathli
     A trim per part would make ffmpeg hold every later part in memory; select streams through once."""
     out, parts = pathlib.Path(out), on_frames(parts, fps)
     wav = cut_sound(voice or film, parts, out.with_suffix(".sound.wav"))
-    keep = "+".join(f"between(t,{a:.4f},{b - 0.5 / fps:.4f})" for a, b in parts)
+    # half a frame either side: a frame's time can sit a hair below the part start it equals, and would be lost
+    keep = "+".join(f"between(t,{a - 0.5 / fps:.4f},{b - 0.5 / fps:.4f})" for a, b in parts)
     scale = f",scale=-2:{height}" if height != 1080 else ""
     script = out.with_suffix(".filters.txt")
     script.write_text(f"[0:v]select='{keep}',setpts=N/({fps}*TB){scale},format=yuv420p[v]", encoding="utf-8")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(wav), "-filter_complex_script", str(script),
                     "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-r", str(fps),
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", str(out)], check=True)
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
     wav.unlink()
+    got = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(out)],
+                                    check=True, capture_output=True, text=True).stdout)["streams"]
+    lengths = {s["codec_type"]: float(s["duration"]) for s in got}
+    if abs(lengths.get("video", 0) - lengths.get("audio", 0)) > 1.5 / fps:  # never hand over a film whose lips drift
+        raise RuntimeError(f"picture {lengths.get('video')} s and sound {lengths.get('audio')} s differ: {out}")
     return out
 
 
