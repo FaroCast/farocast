@@ -169,3 +169,49 @@ def test_reach_cuts_in_the_valley_when_the_next_word_is_cut():
     level = [200.0] * 102 + [40.0] * 2 + [200.0] * 96
     (_, b), = F.reach([(0.0, 1.0)], level, [("tim", 0.0, 1.0), ("tim", 1.04, 1.5)])
     assert 1.01 <= b <= 1.04
+
+
+def _base(tmp_path, seconds=10):
+    base, new = tmp_path / "base.mp4", tmp_path / "new.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=s=320x180:r=30:d={seconds}", "-f", "lavfi", "-i",
+                    f"sine=f=440:d={seconds}", "-c:v", "libx264", "-g", "60", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart",
+                    str(base)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=320x180:r=30:d=1", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(new)], check=True)
+    return base, new
+
+
+def _mean(film, first, n):
+    from videokit import check as C
+    return [tuple(int(v) for v in f.reshape(-1, 3).mean(0)) for f in C._decode(film, 16, 9, first, n, 30.0, "rgb24")]
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_splice_encodes_only_the_changed_group_of_pictures(tmp_path):
+    base, new = _base(tmp_path)
+    plan = F.splice_plan(base, [{"from": 100, "to": 130, "file": str(new)}])
+    assert plan["runs"] == [{"from": 60, "to": 180, "changes": [{"from": 100, "to": 130, "file": str(new)}]}] and plan["sound_from"] == 3
+    rep = F.splice(base, [{"from": 100, "to": 130, "file": str(new)}], tmp_path / "out.mp4")
+    out = tmp_path / "out.mp4"
+    assert rep["frames"] == 300 and rep["encoded_frames"] == 120 and rep["copied_frames"] == 180
+    got, was = _mean(out, 98, 34), _mean(base, 98, 34)
+    near = lambda x, y: all(abs(a - b) <= 4 for p, q in zip(x, y) for a, b in zip(p, q))  # noqa: E731  (encoded again, so not bit-equal)
+    assert near(got[:2], was[:2]) and near(got[-2:], was[-2:])      # the frames either side are the film's own
+    assert all(r > 200 and g < 40 for r, g, _ in got[2:32])         # frames 100 to 129 are the new picture, no more, no less
+    assert _mean(out, 0, 5) == _mean(base, 0, 5)                    # copied, not encoded again
+    assert not (tmp_path / "out.mp4.parts").exists()
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_splice_with_a_new_length_needs_the_new_sound_and_checks_the_frame_count(tmp_path):
+    base, new = _base(tmp_path)
+    ch = [{"from": 100, "to": 110, "file": str(new)}]                 # 10 frames become 30
+    with pytest.raises(ValueError, match="new sound"):
+        F.splice(base, ch, tmp_path / "out.mp4")
+    snd = tmp_path / "tail.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=660:d=7.667", str(snd)], check=True)
+    rep = F.splice(base, ch, tmp_path / "out.mp4", sound=snd, sound_from=3)
+    assert rep["frames"] == 320 and rep["sound_from"] == 3.0
+    with pytest.raises(RuntimeError, match="the plan has 999"):
+        F.splice(base, ch, tmp_path / "bad.mp4", sound=snd, sound_from=3, frames=999)
+    assert not (tmp_path / "bad.mp4").exists() and (tmp_path / "bad.part.mp4").exists()   # a failed film never takes the name

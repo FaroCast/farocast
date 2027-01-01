@@ -356,16 +356,161 @@ def render(film: pathlib.Path, parts: Sequence[Tuple[float, float]], out: pathli
     scale = f",scale=-2:{height}" if height != 1080 else ""
     script = out.with_suffix(".filters.txt")
     script.write_text(f"[0:v]select='{keep}',setpts=N/({fps}*TB){scale},format=yuv420p[v]", encoding="utf-8")
+    part = out.with_name(out.stem + ".part" + out.suffix)   # a render stopped halfway never sits under the film's name
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(film), "-i", str(wav), "-filter_complex_script", str(script),
                     "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-r", str(fps),
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(part)], check=True)
     wav.unlink()
-    got = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(out)],
+    got = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(part)],
                                     check=True, capture_output=True, text=True).stdout)["streams"]
     lengths = {s["codec_type"]: float(s["duration"]) for s in got}
     if abs(lengths.get("video", 0) - lengths.get("audio", 0)) > 1.5 / fps:  # never hand over a film whose lips drift
-        raise RuntimeError(f"picture {lengths.get('video')} s and sound {lengths.get('audio')} s differ: {out}")
+        raise RuntimeError(f"picture {lengths.get('video')} s and sound {lengths.get('audio')} s differ: {part}")
+    part.replace(out)
     return out
+
+
+# ---------- smart render: only the changed stretches are encoded again ----------
+
+def keyframes(film: pathlib.Path) -> Tuple[List[int], int]:
+    """The frames that start a group of pictures (where a film can be split without encoding), and the number of frames."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts,flags", "-of", "csv=p=0", str(film)],
+                       check=True, capture_output=True, text=True, timeout=1800)
+    pk = sorted((int(a), "K" in b) for a, _, b in (ln.partition(",") for ln in r.stdout.split()) if a.lstrip("-").isdigit())
+    return [i for i, (_, k) in enumerate(pk) if k], len(pk)
+
+
+def splice_plan(film: pathlib.Path, changes: Sequence[Dict[str, Any]], fps: float = 30.0) -> Dict[str, Any]:
+    """Which stretches of the film are encoded again for these changes ({"from": frame, "to": frame, "file": new picture}, the new
+    picture replacing frames from..to-1, at any length) and from which second the sound must be mixed again. Each stretch runs
+    from the keyframe at or before a change to the keyframe at or after it; the rest of the film is copied as it is."""
+    keys, n = keyframes(film)
+    if not keys:
+        raise RuntimeError(f"{film}: no keyframes found")
+    ch = sorted(changes, key=lambda c: c["from"])
+    for c, nx in zip(ch, ch[1:] + [None]):
+        if not (isinstance(c["from"], int) and isinstance(c["to"], int) and 0 <= c["from"] <= c["to"] <= n):
+            raise ValueError(f"change {c}: from and to are whole frames inside the film's {n}")
+        if nx and nx["from"] < c["to"]:
+            raise ValueError(f"changes {c} and {nx} overlap")
+    import bisect
+    runs: List[Dict[str, Any]] = []
+    for c in ch:
+        a = keys[bisect.bisect_right(keys, c["from"]) - 1]
+        k = bisect.bisect_left(keys, max(c["to"], c["from"] + 1))
+        b = keys[k] if k < len(keys) else n
+        if runs and a <= runs[-1]["to"]:
+            runs[-1]["to"] = max(runs[-1]["to"], b)
+            runs[-1]["changes"].append(c)
+        else:
+            runs.append({"from": a, "to": b, "changes": [c]})
+    import math
+    return {"frames": n, "keyframes": len(keys), "runs": runs, "sound_from": math.floor(ch[0]["from"] / fps) if ch else None,
+            "encoded": sum(r["to"] - r["from"] for r in runs)}
+
+
+def _enc_args(film: pathlib.Path) -> List[str]:
+    v = next(s for s in json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(film)], check=True,
+                                                  capture_output=True, text=True).stdout)["streams"] if s["codec_type"] == "video")
+    prof = {"High": "high", "Main": "main", "Constrained Baseline": "baseline", "Baseline": "baseline"}.get(v.get("profile"), "high")
+    lvl = v.get("level") or 40
+    return ["-c:v", "libx264", "-profile:v", prof, "-level", f"{lvl / 10:.1f}", "-pix_fmt", "yuv420p", "-s", f"{v['width']}x{v['height']}"]
+
+
+def splice(film: pathlib.Path, changes: Sequence[Dict[str, Any]], out: pathlib.Path, sound: Optional[pathlib.Path] = None,
+           sound_from: Optional[float] = None, frames: Optional[int] = None, fps: Optional[float] = None,
+           crf: int = 18, preset: str = "medium") -> Dict[str, Any]:
+    """The film again with only its changed stretches encoded (see splice_plan); the rest is copied. The sound is the film's own,
+    or with `sound` the film's own up to `sound_from` s and the new mix from there (the new file starts at that second), so only
+    the sound after the first change is mixed again. Scratch lives beside `out` (<out>.parts), not in /tmp, and a stopped
+    splice picks up the stretches it finished. Checked before it takes the name `out`: the frame count (`frames`, else the count
+    the changes give), a clean decode, picture and sound of the same length."""
+    from videokit.jobs import fps_of, frame_count, playable
+    film, out = pathlib.Path(film), pathlib.Path(out)
+    fps = fps or fps_of(film)
+    pl = splice_plan(film, changes, fps)
+    want = frames if frames is not None else pl["frames"] + sum(frame_count(pathlib.Path(c["file"])) - (c["to"] - c["from"]) for c in changes)
+    if sound is None and want != pl["frames"]:
+        raise ValueError("the film's length changes, so give the new sound (sound, sound_from)")
+    work = out.with_name(out.name + ".parts")
+    work.mkdir(parents=True, exist_ok=True)
+    enc = _enc_args(film)
+    # the pieces are MPEG-TS, which carry their own stream headers, so copied and encoded pieces join cleanly
+    cut_at = sorted({x for r in pl["runs"] for x in (r["from"], r["to"])} - {0, pl["frames"]})
+    copied = work / "copy.done"
+    if not copied.is_file():
+        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(film), "-map", "0:v:0", "-c", "copy", "-f", "segment",
+                        *(["-segment_frames", ",".join(map(str, cut_at))] if cut_at else []), "-segment_format", "mpegts",
+                        "-reset_timestamps", "1", str(work / "seg%04d.ts")], check=True, timeout=7200)
+        copied.write_text("ok\n")
+    bounds = [0] + cut_at + [pl["frames"]]
+    pieces = []
+    for k, (a, b) in enumerate(zip(bounds, bounds[1:])):
+        run = next((r for r in pl["runs"] if r["from"] == a), None)
+        seg = work / f"seg{k:04d}.ts"
+        if not run:
+            pieces.append(seg)
+            continue
+        new = work / f"new{k:04d}.ts"
+        key = json.dumps([run, crf, preset], sort_keys=True, default=str)
+        if not (new.is_file() and new.with_suffix(".key").is_file() and new.with_suffix(".key").read_text() == key):
+            ins, chain, labels, at, j = ["-i", str(seg)], [], [], 0, 0
+            for c in run["changes"]:
+                ins += ["-i", str(c["file"])]
+                j += 1
+                if c["from"] > a + at:
+                    chain.append(f"[0:v]trim=start_frame={at}:end_frame={c['from'] - a},setpts=PTS-STARTPTS[o{j}]")
+                    labels.append(f"[o{j}]")
+                w, h = enc[enc.index("-s") + 1].split("x")
+                chain.append(f"[{j}:v]fps={fps},scale={w}:{h},setsar=1,format=yuv420p,setpts=PTS-STARTPTS[n{j}]")
+                labels.append(f"[n{j}]")
+                at = c["to"] - a
+            if b - a > at:
+                chain.append(f"[0:v]trim=start_frame={at}:end_frame={b - a},setpts=PTS-STARTPTS[o{j + 1}]")
+                labels.append(f"[o{j + 1}]")
+            split = [x for x in chain if x.startswith("[0:v]")]
+            if len(split) > 1:  # the old stretch feeds more than one piece
+                names = [f"[s{i}]" for i in range(len(split))]
+                chain = [f"[0:v]split={len(split)}{''.join(names)}"] + [x.replace("[0:v]", names[split.index(x)], 1) if x in split else x
+                                                                      for x in chain]
+            chain.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[v]")
+            tmp = new.with_name(new.stem + ".part.ts")
+            subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", *ins, "-filter_complex", ";".join(chain), "-map", "[v]", *enc,
+                            "-preset", preset, "-crf", str(crf), "-r", str(fps), "-f", "mpegts", str(tmp)], check=True, timeout=7200)
+            tmp.replace(new)
+            new.with_suffix(".key").write_text(key)
+        pieces.append(new)
+    (work / "list.txt").write_text("".join(f"file '{p.name}'\n" for p in pieces))
+    pic = work / "picture.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "concat", "-safe", "0", "-i", str(work / "list.txt"), "-c", "copy",
+                    "-r", str(fps), str(pic)], check=True, timeout=7200)
+    part = out.with_name(out.stem + ".part" + out.suffix)
+    if sound is None:
+        snd = ["-i", str(film), "-map", "0:v", "-map", "1:a", "-c:a", "copy"]
+    else:
+        t = float(sound_from if sound_from is not None else pl["sound_from"] or 0)
+        snd = ["-i", str(film), "-i", str(sound), "-filter_complex",
+               f"[1:a]aresample=48000,atrim=0:{t:.6f},asetpts=PTS-STARTPTS[a];[2:a]aresample=48000,asetpts=PTS-STARTPTS[b];"
+               "[a][b]concat=n=2:v=0:a=1[s]", "-map", "0:v", "-map", "[s]", "-c:a", "aac", "-b:a", "192k"]
+    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(pic), *snd, "-c:v", "copy", "-shortest", "-movflags", "+faststart",
+                    str(part)], check=True, timeout=7200)
+    got = frame_count(part)
+    bad = [] if got == want else [f"{got} frames, the plan has {want}"]
+    dec = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(part), "-f", "null", "-"], capture_output=True, text=True, timeout=7200)
+    bad += [f"decode: {x}" for x in dec.stderr.strip().splitlines()[:5]]
+    bad += playable(part)
+    lengths = {s["codec_type"]: float(s.get("duration") or 0) for s in json.loads(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(part)],
+        check=True, capture_output=True, text=True).stdout)["streams"]}
+    if abs(lengths.get("video", 0) - lengths.get("audio", 0)) > 0.1:
+        bad.append(f"picture {lengths.get('video')} s and sound {lengths.get('audio')} s differ")
+    if bad:
+        raise RuntimeError(f"the spliced film fails its check, kept as {part}: " + "; ".join(bad))
+    part.replace(out)
+    import shutil
+    shutil.rmtree(work, ignore_errors=True)
+    return {"film": str(out), "frames": got, "encoded_frames": pl["encoded"], "copied_frames": pl["frames"] - sum(r["to"] - r["from"] for r in pl["runs"]),
+            "runs": [[r["from"], r["to"]] for r in pl["runs"]], "sound_from": None if sound is None else float(sound_from if sound_from is not None else pl["sound_from"])}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
