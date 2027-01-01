@@ -24,3 +24,6 @@ google-genai>=0.8,<1.0
 
 # Images (media uploads, carousel slides)
 pillow>=10.0
+
+# Video checks and the footage cutter (core/videokit/check.py, footage.py): frame differences, sound levels
+numpy>=1.26

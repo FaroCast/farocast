@@ -1253,5 +1253,21 @@ videokit:
     closing_seconds: 3.5
     room_after_last_word: 1.0              # seconds of quiet before the closing slide (whole thoughts, whole words)
     loudness: -14                          # LUFS of the finished film
+  voice_note: ""                           # a line for the description about the voice (a synthetic or cloned voice), written with each cut
+  # Checks on the finished film and on a film plan (python -m videokit qa, plan; videokit/check.py). All numbers are whole frames
+  # or seconds of the finished file, never of the plan.
+  check:
+    short_shot: 0.5                        # every shot shorter than this (s) gets a frame strip
+    cut_level: 12                          # change of a 64x36 grey frame (0 to 255) that starts a shot when it stands out from the motion around it
+    hard_cut: 40                           # a change this big is a cut whatever moves around it
+    flash_novelty: 18                      # a short shot this far from both neighbours, and no blend of them, is a flash
+    face_only: 20                          # plan: seconds of the speaker alone before the stretch is flagged for a picture
+    face_between: 2.0                      # plan: the speaker never comes back between two pictures for less than this (s)
+    subtitles: {line: 42, lines: 2, cps: 20, shortest: 0.833, longest: 7.0, gap_frames: 2, match: 0.5}
+    ocr:
+      every: 2.0                           # seconds between the frames that are read
+      allow_addresses: []                  # web addresses every film may show; a show's own banner goes in qa --allow
+      banned: []                           # words or phrases never on screen (whole words, any case)
+      speaker: []                          # the speaker's names: "<name>'s", "as <name> remembers" on screen are third-person labels
   # Where the chief looks for a lesson or a video by its name or number (video.find), inside the content folder.
   find_globs: ["**/videos/*/script.md", "**/youtube/posts/*.md"]

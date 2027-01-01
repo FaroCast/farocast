@@ -206,6 +206,41 @@ def browser(cfg: Optional[Dict[str, Any]] = None) -> Iterator[Any]:
             b.close()
 
 
+# ---------- whole frames ----------
+# Every insert, cut and seek is a whole frame number, never a time in seconds: a picture placed between two frames shows
+# one frame early or late, and the layer under it flashes through (a film of 2027 flashed faces and titles this way).
+
+def to_frame(t: float, fps: float = 30.0) -> int:
+    """The frame a time falls on (the nearest one)."""
+    return int(round(float(t) * fps + 1e-9))
+
+
+def frame_time(n: int, fps: float = 30.0) -> float:
+    return int(n) / fps
+
+
+def seek(n: int, fps: float = 30.0) -> List[str]:
+    """ffmpeg input options that start decoding on frame n exactly: half a frame before it, so a time rounded a hair low or
+    high can neither drop frame n nor keep frame n - 1."""
+    return ["-ss", f"{(int(n) - 0.5) / fps:.6f}"] if int(n) > 0 else []
+
+
+def fps_of(path: pathlib.Path) -> float:
+    v = next((s for s in probe(path).get("streams") or [] if s.get("codec_type") == "video"), {})
+    a, _, b = str(v.get("r_frame_rate") or "30/1").partition("/")
+    return float(a) / float(b or 1) if float(b or 1) else 30.0
+
+
+def frame_count(path: pathlib.Path) -> int:
+    """The picture's frames, counted from its packets (exact, and fast: nothing is decoded)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets",
+                        "-of", "csv=p=0", str(path)], capture_output=True, text=True, timeout=1800)
+    try:
+        return int(r.stdout.strip().split(",")[0])
+    except ValueError:
+        return 0
+
+
 # ---------- media checks ----------
 
 def probe(path: pathlib.Path) -> Dict[str, Any]:
@@ -295,3 +330,77 @@ def frame_sheet(video: pathlib.Path, out: pathlib.Path, count: int = 8, width: i
         ImageDraw.Draw(sheet).text((x + 5, y + 4), f"{int(t // 60)}:{t % 60:04.1f}", fill=(255, 255, 255))
     sheet.save(out, quality=88)
     return out
+
+
+# ---------- description inputs ----------
+
+def description_inputs(d: pathlib.Path, chapters: Optional[List[Dict[str, Any]]] = None, voice_note: str = "",
+                       out: Optional[pathlib.Path] = None) -> Dict[str, Any]:
+    """What the video description needs, written with the film (edit/description-inputs.md and .json): chapters (first at
+    0:00, at least three, ten seconds apart, as YouTube asks), a credit line for every third-party source with its owner,
+    a note for each AI-made picture (credit `ai: true`, or licence or kind "ai") and the voice note."""
+    rows = credits(d)
+    ai = [e for e in rows if e.get("ai") or str(e.get("licence") or "").lower() in ("ai", "ai-generated") or e.get("kind") == "ai"]
+    lines = [credit_line(e) for e in rows if credit_line(e) and e not in ai]
+    problems = [f"{e.get('file') or e.get('title')}: no owner or author for the credit" for e in rows
+                if e.get("licence") != "own" and e not in ai and not e.get("author")]
+    ch = sorted(({"at": float(c["at"]), "title": str(c["title"]).strip()} for c in chapters or []), key=lambda c: c["at"])
+    if ch:
+        if ch[0]["at"] > 0:
+            problems.append("the first chapter must start at 0:00")
+        if len(ch) < 3:
+            problems.append("YouTube shows chapters only when there are at least three")
+        problems += [f"chapter \"{b['title']}\" starts {b['at'] - a['at']:.0f} s after the one before (10 s at least)"
+                     for a, b in zip(ch, ch[1:]) if b["at"] - a["at"] < 10]
+    stamp = lambda t: (f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{int(t % 60):02d}" if t >= 3600 else f"{int(t // 60)}:{int(t % 60):02d}")  # noqa: E731
+    notes = [f"AI-generated picture: {e.get('title') or e.get('file')}" + (f" ({e['note']})" if e.get("note") else "") for e in ai]
+    rep = {"chapters": [f"{stamp(c['at'])} {c['title']}" for c in ch], "credits": lines, "ai": notes,
+           "voice": voice_note.strip(), "problems": problems, "ok": not problems}
+    md = ["# Description inputs", ""]
+    for head, key in (("Chapters", "chapters"), ("Credits", "credits"), ("AI-made pictures", "ai")):
+        if rep[key]:
+            md += [f"## {head}", ""] + [x if key == "chapters" else f"- {x}" for x in rep[key]] + [""]
+    if rep["voice"]:
+        md += ["## Voice", "", rep["voice"], ""]
+    if problems:
+        md += ["## To fix", ""] + [f"- {x}" for x in problems] + [""]
+    out = out or d / "edit" / "description-inputs.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(md), encoding="utf-8")
+    write_json(out.with_suffix(".json"), rep)
+    return rep
+
+
+# ---------- clearing old runs ----------
+
+def clear_runs(folder: pathlib.Path, keep: str, report: pathlib.Path, inputs: tuple = (), yes: bool = False) -> Dict[str, Any]:
+    """Old runs go once the current run has passed its check. `keep` names the current run's film (its name carries the run
+    number, "film-run15.mp4"); every file or folder in `folder` named like it with a lower number goes ("film-run14.mp4",
+    "film-run14.srt", "film-run13/"), never the current run, never a name in `inputs`. `report` is the check of the current
+    run (python -m videokit qa): it must say ok and carry the film's SHA-256. Without yes, only the list is given."""
+    folder = pathlib.Path(folder).resolve()
+    film = folder / keep
+    m = re.search(r"(\d+)(?!.*\d)", pathlib.Path(keep).stem)
+    if not m or not film.is_file():
+        raise VideoKitError(f"{keep}: name the current run's film in {folder}, with its run number in the name")
+    rep = read_json(pathlib.Path(report), {}) or {}
+    if not rep.get("ok"):
+        raise VideoKitError(f"{report}: the current run has not passed its check, so nothing is cleared")
+    if rep.get("sha256") != sha256(film):
+        raise VideoKitError(f"{report} is the check of another file, not of {keep}")
+    stem = pathlib.Path(keep).stem
+    pat = re.compile(re.escape(stem[:m.start()]) + r"(\d+)" + re.escape(stem[m.end():]) + r"(?=$|[._-])")
+    gone, freed = [], 0
+    for p in sorted(folder.iterdir()):
+        hit = pat.match(p.name)
+        if not hit or int(hit.group(1)) >= int(m.group(1)) or p.name in inputs:
+            continue
+        size = p.lstat().st_size if p.is_symlink() or p.is_file() else sum(f.stat().st_size for f in p.rglob("*") if f.is_file() and not f.is_symlink())
+        gone.append({"path": str(p), "bytes": size})
+        freed += size
+        if yes:
+            if p.is_dir() and not p.is_symlink():
+                shutil.rmtree(p)
+            else:
+                p.unlink()
+    return {"kept": str(film), "removed" if yes else "would_remove": gone, "bytes": freed}
