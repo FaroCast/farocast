@@ -5,16 +5,20 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-
-- **Footage: no more clipped word ends** (`core/videokit/footage.py`). Parts were cut at the transcript's word times, which
-  end early and stretch the next word back over a pause, so the last sound of a word was lost at many joins. A new last
-  step, `reach`, lets each part end where the voice really falls quiet (plus a short fade) and begin where it really starts,
-  never into a cut word or the next part, and cuts in the quietest moment between two words when they run together;
-  `close_gaps` joins parts less than 0.1 s apart, whose cut only made the voice dip and the picture jump. On a 100-minute
-  recording the joins that cut sound fell from 249 of 833 to 57 of 693.
-
 ### Added
+
+- **Checks on the finished film** (`core/videokit/check.py`, `python -m videokit qa|plan`). Short shots and flashes found
+  from every decoded frame, whatever the picture shows, each on a frame strip; subtitles checked for order, overlaps, a cue
+  that ends before it starts, length, lines and reading speed, and against the word times of the finished film; on-screen
+  text read by tesseract for web addresses outside a per-show allow list, banned and internal words and third-person labels
+  about the speaker; a plan check in whole frames for long stretches of the speaker alone, short returns between two pictures
+  and film or game excerpts (no original sound unless marked, the line as text, the source on screen). Off unless run.
+- **Smart render** (`python -m videokit splice`). Only the groups of pictures that hold a change are encoded again; the
+  sound is mixed again only from the first changed second; frame count, decode, play and length checks before the result
+  takes its name.
+- **Whole-frame helpers, description inputs, clearing old runs** (`core/videokit/jobs.py`, `python -m videokit describe|clear`).
+  A cut's rows sit on frame boundaries; each cut writes its chapters, credits, AI and voice notes; older runs are removed only
+  after the current run's check passed for that very file.
 
 - **Footage: camera lag and natural pauses** (`core/videokit/footage.py`). A paper edit may give `"picture_lag"` as
   [[raw time, seconds]] points; the render then moves only the picture later by the lag at each part, in whole frames, so a
@@ -242,6 +246,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A cut resumes after a stop** (`core/videokit/edit.py`). Its parts keep a key and stay until the cut passes its check,
+  so a run stopped halfway renders only what is missing; films and parts are written under a `.part` name first. Subtitle
+  cues now keep two frames apart.
+
 - Settings files are parsed once (with libyaml when installed) and again only when they change, and the model
   vendor SDKs are imported when a provider is first built, so the Studio API starts faster and most requests answer
   in tens of milliseconds.
@@ -289,6 +297,16 @@ the project uses [Semantic Versioning](https://semver.org/).
   quit from the tray menu. `desktop.keep_server_running: false` brings back the old behaviour.
 
 ### Fixed
+
+- **numpy is listed** in `core/requirements.txt`; the footage cutter already needed it.
+
+
+- **Footage: no more clipped word ends** (`core/videokit/footage.py`). Parts were cut at the transcript's word times, which
+  end early and stretch the next word back over a pause, so the last sound of a word was lost at many joins. A new last
+  step, `reach`, lets each part end where the voice really falls quiet (plus a short fade) and begin where it really starts,
+  never into a cut word or the next part, and cuts in the quietest moment between two words when they run together;
+  `close_gaps` joins parts less than 0.1 s apart, whose cut only made the voice dip and the picture jump. On a 100-minute
+  recording the joins that cut sound fell from 249 of 833 to 57 of 693.
 
 - **Smaller faults from the Studio audit.** `farocast start` keeps a browser worker that was started by hand instead of launching a second one that dies on its port. The project scan behind Home is about twice as fast. QA counts a rule as broken only by what the rule's own words forbid. A placeholder such as "[SUBSTACK LINK]" in an unpublished article is no link, and QA catches it in a draft. Job titles come from the file's front-matter title, and a draft of another job is titled after that job. The browser tests skip when the Playwright package is missing, and `core/requirements.txt` and the video guide now say to install it. The unused `WatchBoard` component is gone.
 - **Posts tell the article instead of listing it.** The LinkedIn, newsletter, X and caption agents are told to write the way the writer tells a colleague (why it mattered, what happened, what they found), to carry one or two points, and to leave out features, settings, version numbers, code and file names. A job started from a file is now titled by the file's first heading rather than its path or slug.

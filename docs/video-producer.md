@@ -62,6 +62,55 @@ the text when it does not (`videokit.contrast_rounds`). A cut is checked for who
 the last word and loudness. `python -m videokit check <films>` tells whether common players can show a film. A look
 you record with `python -m videokit look` marks a design or cut as seen; the work queue lists the ones still to look at.
 
+## Checks on the finished film
+
+These read the rendered file, never the plan: a plan can be right while the render is not (a picture placed between two
+frames lets the layer under it show for one frame). They need ffmpeg and numpy; the on-screen text check needs tesseract.
+Settings: `videokit.check`. Code: `core/videokit/check.py`.
+
+```bash
+cd core
+python -m videokit qa film.mp4 --out qa/ --srt film.srt --words words.json --ocr --allow news.example.tv   # qa/report.json
+python -m videokit plan film-plan.json                                               # before the render
+python -m videokit splice film.mp4 --change 1200:1290:new-card.mp4 --dry-run          # what a smart render would encode
+python -m videokit splice film.mp4 --change 1200:1290:new-card.mp4 --out film-run2.mp4
+python -m videokit clear renders/ --keep film-run2.mp4 --report qa/report.json        # a list first; --yes removes
+python -m videokit describe my-job --chapters chapters.json --voice-note "The voice is synthetic."
+```
+
+- **Short shots and flashes.** Every frame is decoded and every change of shot found, whatever the picture shows. Each shot
+  under `short_shot` seconds is shown on a frame strip (each frame with its number and time). One to three frames unlike both
+  neighbours, and no blend of them, is a flash and fails, as does a one- or two-frame shot that is not a blend. Longer short
+  shots, fades and wipes are listed to look at. `--designed 100-130` passes an effect chosen on purpose.
+- **Subtitles.** Numbering, order, overlaps, a cue that ends before it starts (players refuse the file), shown too briefly or
+  too long, too many lines, lines over 42 characters, over 20 characters a second, and less than two frames between cues. With
+  the word times of the finished film (`--words`), a cue whose words are said elsewhere, or that ends before its last word is
+  said. A cut's own subtitles go through the same check.
+- **On-screen text** (`--ocr`). One frame every `ocr.every` seconds is read. A web address fails unless it is in
+  `ocr.allow_addresses` or the show's own `--allow`; so do the words in `ocr.banned`, internal words (file names, TODO, draft,
+  placeholder) and labels that speak of the speaker in the third person ("<name>'s", "as <name> remembers", "his own words";
+  names in `ocr.speaker`). Each hit keeps its frame, and frames already read are not read again.
+- **The plan.** A recording with pictures over it, in whole frames:
+  `{"fps": 30, "frames": 5400, "inserts": [{"from": 0, "to": 90, "kind": "photo", "file": "...", "source": "..."}]}`. A time
+  that is not a whole frame fails. A stretch of the speaker alone for `face_only` seconds is flagged for a picture, and the
+  speaker coming back between two pictures for less than `face_between` seconds fails. An insert of kind `film` or `game`
+  fails when it plays its own sound (unless `exception` gives the reason), when the line it stands for is not on screen as
+  text (`line`), without its `source`, or when it is sped up, mirrored or pitch-shifted. `"overlay": true` (a lower third)
+  leaves the speaker visible.
+- **Smart render** (`splice`). Only the groups of pictures that hold a change are encoded again; the rest of the film is
+  copied. The sound stays the film's own, or the new mix from the first changed second (`--sound`, `--sound-from`; the dry
+  run gives that second). The result takes its name only after its frame count, a clean decode, the play check and equal
+  picture and sound lengths pass. Its scratch sits beside the film, not in `/tmp`, and a stopped splice picks up where it was.
+- **Whole frames.** `to_frame`, `seek` (decoding starts on frame n exactly) and `frame_count` in `core/videokit/jobs.py`. A
+  cut's rows are placed on frame boundaries counted from the start, so rounding never drifts against the words.
+- **Description inputs.** With every cut (and `describe`): `edit/description-inputs.md` with chapters checked against
+  YouTube's rules, a credit line for every third-party source with its owner, a note for each AI-made picture (credit
+  `ai: true`) and `videokit.voice_note`.
+- **After a stop.** A cut's parts stay in `edit/parts/` with a key each until the cut passes, so a stopped run renders only
+  what is missing; films and parts are written under a `.part` name and renamed when whole.
+- **Old runs** (`clear`). Once the current run's `report.json` says ok and carries that film's SHA-256, older runs named like
+  it (`film-run1.mp4`, `film-run1.srt`, `film-run0/`) can go; the current run and `--inputs` stay.
+
 ## On a smaller computer
 
 Renders run at a low priority (`videokit.nice`). With `machine_profile: light`, or `jobs.one_at_a_time: true`, a
