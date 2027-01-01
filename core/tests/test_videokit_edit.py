@@ -132,3 +132,15 @@ def test_covers_from_the_chief_keep_the_videos_own_line_and_picture(tmp_path, mo
     CT.video_covers(Ctx(sf=None, cfg=cfg, root=None, folder=P.Path(tmp_path)), CT.CoversArgs(job=d.name, title="Download Ubuntu and check it"))
     a = seen["args"]
     assert a[a.index("--line") + 1] == "Which file to take" and a[a.index("--image") + 1] == "P03"
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_a_part_already_rendered_is_not_rendered_again(tmp_path):
+    cfg = _cfg(tmp_path)
+    d = J.job(cfg, "x")
+    out = tmp_path / "001.mp4"
+    row = {"n": 1, "say": "A row.", "seconds": 1.0}
+    assert E.render_part(cfg, d, row, 0, 1.0, out, "") and out.is_file()
+    assert not E.render_part(cfg, d, row, 0, 1.0, out, "")                 # after a stop: the finished part stays
+    assert E.render_part(cfg, d, {**row, "say": "Another row."}, 0, 1.0, out, "")
+    assert not list(tmp_path.glob("*.part.mp4"))

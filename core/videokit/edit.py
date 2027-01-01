@@ -26,8 +26,8 @@ from PIL import Image
 from videokit import brief as B
 from videokit import motion as M
 from videokit.assets import topic
-from videokit.jobs import (VideoKitError, add_credit, conf, credits, duration, frame_sheet, jobs_root, note_step, playable, read_json,
-                           run, slug, write_json)
+from videokit.jobs import (VideoKitError, add_credit, conf, credits, description_inputs, duration, frame_sheet, jobs_root, note_step, playable, read_json,
+                           run, slug, to_frame, write_json)
 
 W, H = 1920, 1080
 ARABIC = re.compile(r"[\u0600-\u06FF]")
@@ -302,7 +302,24 @@ def render_row(cfg: Dict[str, Any], d: pathlib.Path, r: Dict[str, Any], i: int, 
     else:
         chain += ";[base]format=yuv420p[out]"
         last = "[out]"
-    run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", chain, "-map", last, *_enc(out, n, fps)], f"row {r['n']}", cfg, timeout=1200)
+    tmp = out.with_name(out.stem + ".part.mp4")   # a stopped render never leaves half a part under the part's name
+    run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", chain, "-map", last, *_enc(tmp, n, fps)], f"row {r['n']}", cfg, timeout=1200)
+    tmp.replace(out)
+
+
+def render_part(cfg: Dict[str, Any], d: pathlib.Path, r: Dict[str, Any], i: int, secs: float, out: pathlib.Path, font: str) -> bool:
+    """render_row, unless the part is already there from a run that stopped (a reboot): the same row, length, pictures and
+    settings leave the same key beside it. Returns whether it rendered."""
+    import hashlib
+    files = [d / x["file"] for x in (r.get("visual"), r.get("overlay")) if x and x.get("file")]
+    stat = [[str(f), f.stat().st_size, f.stat().st_mtime_ns] for f in files if f.is_file()]
+    key = hashlib.sha256(json.dumps([r, i, round(secs, 4), conf(cfg).get("fps", 30), font, stat], sort_keys=True, default=str).encode()).hexdigest()
+    k = out.with_suffix(".key")
+    if out.is_file() and k.is_file() and k.read_text() == key:
+        return False
+    render_row(cfg, d, r, i, secs, out, font)
+    k.write_text(key)
+    return True
 
 
 # ---------- music ----------
@@ -415,15 +432,11 @@ def srt(rows: List[Dict[str, Any]]) -> Tuple[str, List[str]]:
         t = r["start"]
         for c in chunks:
             dur = r["seconds"] * len(c) / total
-            cues.append((t, t + dur - 0.04, _balance(c)))
-            if len(c) / max(dur, 0.1) > 20:
-                problems.append(f"row {r['n']}: {len(c) / dur:.0f} characters a second (at most 20)")
+            cues.append((t, t + dur - 0.07, _balance(c)))   # two frames of gap before the next cue
             t += dur
     text = "\n".join(f"{i}\n{_ts(a)} --> {_ts(b)}\n" + "\n".join(lines) + "\n" for i, (a, b, lines) in enumerate(cues, 1))
-    for i, (_, _, lines) in enumerate(cues, 1):
-        if len(lines) > 2 or any(len(x) > 42 for x in lines):
-            problems.append(f"cue {i}: more than two lines of 42")
-    return text, problems
+    from videokit.check import subtitles
+    return text, problems + subtitles(text)["problems"]   # the same check as on any finished file: order, length, lines, speed
 
 
 # ---------- the whole cut ----------
@@ -445,26 +458,28 @@ def build(cfg: Dict[str, Any], d: pathlib.Path, source: str = "", mood: str = ""
     closing = next((m for m in _motion_pieces(d) if m["kind"] == "closing"), None)
     if closing is None:
         closing = M.make(cfg, d, "closing", {"title": plan.get("closing") or plan["title"], "seconds": float(bcfg.get("closing_seconds", 3.5))}, name="closing")
-    parts = d / "edit" / "parts"
-    if parts.exists():
-        shutil.rmtree(parts)
-    parts.mkdir(parents=True)
+    parts = d / "edit" / "parts"   # kept until the cut passes, so a run stopped by a reboot renders only what is missing
+    parts.mkdir(parents=True, exist_ok=True)
     font = _font(cfg)
     files = []
+    fps = float(conf(cfg).get("fps", 30))
     for i, r in enumerate(plan["rows"]):
         out = parts / f"{i + 1:03d}.mp4"
         log(f"row {r['n']}: {(r.get('visual') or {}).get('file', 'ground')} for {r['seconds']:.1f} s")
+        # whole frames from the start of the film, so rounding each row's length never adds up to a drift against the words
+        f0, f1 = to_frame(r.get("start", 0), fps), to_frame(r.get("start", 0) + r["seconds"], fps)
+        secs = (f1 - f0) / fps
         if r.get("after"):
-            a = float(r["after"]["at"])
-            render_row(cfg, d, {**r, "overlay": None}, i, a, out, font)
+            a = to_frame(float(r["after"]["at"]), fps) / fps
+            render_part(cfg, d, {**r, "overlay": None}, i, a, out, font)
             out2 = parts / f"{i + 1:03d}b.mp4"
-            render_row(cfg, d, {**r, "visual": r["after"]}, i, r["seconds"] - a, out2, font)
+            render_part(cfg, d, {**r, "visual": r["after"]}, i, secs - a, out2, font)
             files += [out, out2]
             continue
-        render_row(cfg, d, r, i, r["seconds"], out, font)
+        render_part(cfg, d, r, i, secs, out, font)
         files.append(out)
     cl = parts / "closing.mp4"
-    render_row(cfg, d, {"n": "closing", "visual": {"file": closing["file"], "type": "motion"}}, 0, closing["seconds"], cl, font)
+    render_part(cfg, d, {"n": "closing", "visual": {"file": closing["file"], "type": "motion"}}, 0, closing["seconds"], cl, font)
     files.append(cl)
     (parts / "list.txt").write_text("".join(f"file '{f.name}'\n" for f in files))
     picture = d / "edit" / "picture.mp4"
@@ -516,7 +531,10 @@ def build(cfg: Dict[str, Any], d: pathlib.Path, source: str = "", mood: str = ""
            "music": {"title": music["title"], "mood": music["mood"], "bed_lu": music["bed"]} if music else None, "shown": shown,
            "problems": problems, "look": "to do",
            "note": "" if vpath else "B-roll cut at the speaking pace, music at its bed level; give the voice to lay it under the pictures"}
+    desc = description_inputs(d, plan.get("chapters") or [], str(conf(cfg).get("voice_note") or ""))
+    rep["description"] = {"file": "edit/description-inputs.md", "problems": desc["problems"]}
     write_json(d / "edit" / "edit.json", rep)
     note_step(d, "edit", ok=not problems, film=rep["film"], problems=problems)
-    shutil.rmtree(parts, ignore_errors=True)
+    if not problems:   # the scratch goes once the cut has passed its check
+        shutil.rmtree(parts, ignore_errors=True)
     return rep
