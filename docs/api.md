@@ -61,8 +61,9 @@ your project:
 > `X-Farocast-Token` header on every POST, PUT, PATCH and DELETE, with `X-Farocast-Client: claude-code`. Do not
 > approve, publish or approve anyway unless I ask you to in this conversation.
 
-The agent then works through the same checks as Studio: your automatic checks and the model review run on every
-post, an approval is recorded with the agent's client name, and "approve anyway" still needs a reason. Treat the
+The full guide for agents, from the machine check to publishing and reporting bugs, is
+[coding-agents.md](coding-agents.md). The agent then works through the same checks as Studio: your automatic checks
+and the model review run on every post, an approval is recorded with the agent's client name, and "approve anyway" still needs a reason. Treat the
 token like a password: anyone who has it can publish as you.
 
 ## Approve anyway through the API

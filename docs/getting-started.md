@@ -18,6 +18,8 @@ finished steps are skipped. Its log is `~/.local/share/farocast/logs/install.log
 
 To have `farocast` on your path, link it once: `ln -s "$PWD/farocast" ~/.local/bin/farocast`.
 
+A coding agent (Claude Code, Codex, OpenCode) can do all of this for you: see [coding-agents.md](coding-agents.md).
+
 ## The setup wizard
 
 The first time you open Studio it shows a short wizard. Every step saves on its own, so you can leave and come back,

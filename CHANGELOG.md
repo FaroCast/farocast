@@ -7,6 +7,21 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Use it with a coding agent** (`AGENTS.md`, `CLAUDE.md`, the `farocast` skill in `.claude/skills/` and
+  `.agents/skills/`, docs/coding-agents.md). A step-by-step guide for Claude Code, Codex, OpenCode and similar agents:
+  check the computer, install, ask which platforms the person uses and help connect each one, run the work from an
+  idea to posts, videos and clips, handle errors, and report Farocast's own bugs. The person does every sign-in and
+  says yes before anything is published or filed.
+- **Machine report** (`farocast doctor --machine`, `--json`, `core/machine.py`). System, CPU, memory, free disk, GPUs and
+  their memory, the tools Farocast uses, what is installed, which local model servers answer and their models, the
+  names of the keys that are set (never values), and model slots that fit the machine. `--no-probe` makes no network
+  call.
+- **Issue drafts** (`farocast report`). Writes a bug report with the version, the machine report and recent warning and
+  error lines, with keys, tokens, e-mail addresses, private addresses and the home folder removed; `--fix` and `--diff`
+  add a fix. It never sends anything.
+- Issue and pull request templates ask who found a bug (a person or an agent), for the machine report and a proposed
+  fix; CONTRIBUTING.md welcomes agent-made fixes with tests and a person who reviewed them.
+
 - **Sound check and repair** (`python -m videokit sound|repair`). Clipping, dropouts, clicks, hum, the noise floor of raw
   recordings, level jumps and breaths at cuts, loudness and true peak, each fault with its time, a short clip and a fix;
   repair writes a new file (short holes filled, declip, declick, denoise, level ride). Off unless run.

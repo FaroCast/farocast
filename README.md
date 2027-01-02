@@ -22,6 +22,7 @@
   <a href="docs/getting-started.md">Docs</a> ·
   <a href="docs/platforms.md">Platforms</a> ·
   <a href="docs/models.md">Models</a> ·
+  <a href="docs/coding-agents.md">Coding agents</a> ·
   <a href="https://github.com/FaroCast/farocast/discussions">Discussions</a>
 </p>
 
@@ -76,6 +77,19 @@ API token. The setup wizard walks you through five steps:
 3. **Platforms.** Turn on the places you publish and choose how each one posts.
 4. **Safety.** Quiet hours, daily caps and whether checks run on their own (they are off by default).
 5. **Notifications.** Desktop pop-ups, off by default; when on, only warnings, errors and posts going out.
+
+### Use it with your coding agent
+
+Farocast has many screens, and you do not have to learn them first. Open a terminal in the Farocast folder, start
+Claude Code, Codex, OpenCode or a similar coding agent, and say:
+
+> Read AGENTS.md and set up Farocast for me.
+
+The agent checks what your computer can run (`farocast doctor --json`), installs Farocast, asks which platforms you
+use and walks you through connecting each one, then helps from an idea to published posts, videos and clips. You do
+every sign-in yourself, and nothing is published without your yes. When the agent meets a bug in Farocast, it drafts
+an issue for you to read (`farocast report`) and files it only if you agree. The full guide is
+[docs/coding-agents.md](docs/coding-agents.md). Studio works just the same alongside it.
 
 ### Web or desktop, your choice
 
@@ -190,7 +204,8 @@ farocast start | stop | restart | status | open
 farocast desktop [--install | --uninstall]
 farocast logs [api|browser-worker]
 farocast activity [-f] [--now]
-farocast doctor
+farocast doctor [--machine | --json]
+farocast report [--title ... --what ... --steps ... --fix ... --diff --agent NAME]
 farocast build-ui
 farocast library search | show | add | import | scan | look | rebuild | export
 farocast video new | plan | check | approve | build | studio FOLDER
