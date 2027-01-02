@@ -18,6 +18,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: core/requirements.txt
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg tesseract-ocr
       - run: pip install -r core/requirements.txt pytest ruff
       - run: ruff check .
       - run: python -m pytest core/tests shared/tests -q

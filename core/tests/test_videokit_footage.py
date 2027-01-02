@@ -47,6 +47,7 @@ def test_render_keeps_picture_and_sound_together(tmp_path):
     assert abs(lengths["video"] - 2.0) < 0.07 and abs(lengths["audio"] - 2.0) < 0.07
 
 
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 def test_render_loses_no_frame_over_many_parts(tmp_path):
     film = tmp_path / "in.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=30:duration=20", "-f", "lavfi",
