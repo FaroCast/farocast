@@ -21,8 +21,9 @@ TEMPLATES = Literal["thumbnail", "short_cover", "post_wide", "post_tall", "artic
 MOTION = Literal["title", "lower_third", "jargon", "source", "diagram", "closing"]
 
 
-def _cli(c: Ctx, args: List[str], what: str, heavy: bool = True, timeout: float = 3600) -> Dict[str, Any]:
-    """Run `python -m videokit ...` and read its one JSON answer."""
+def _cli(c: Ctx, args: List[str], what: str, heavy: bool = True, timeout: float = 3600, report: bool = False) -> Dict[str, Any]:
+    """Run `python -m videokit ...` and read its one JSON answer. With `report`, a check that found problems is an answer,
+    not a failure; only a check that could not run raises."""
     from agent.heavy import gate
     cmd = [sys.executable, "-m", "videokit", *args]
     import contextlib
@@ -32,7 +33,7 @@ def _cli(c: Ctx, args: List[str], what: str, heavy: bool = True, timeout: float 
         out = json.loads(r.stdout or "{}")
     except ValueError:
         out = {"ok": False, "error": (r.stderr or r.stdout or "no answer").strip()[-600:]}
-    if not out.get("ok"):
+    if not out.get("ok") and not (report and "problems" in out and "error" not in out):
         raise RuntimeError(out.get("error") or (r.stderr or "").strip()[-600:] or f"{what} failed")
     return out
 
@@ -344,6 +345,91 @@ def brand_check(c: Ctx, a: BrandCheckArgs) -> ToolResult:
     return ToolResult(ok=True, result=got | {"summary": said})
 
 
+# ---------- checks: the plan before the render, the finished film, its sound and music ----------
+
+class PlanArgs(_Args):
+    plan: str = Field(min_length=2, max_length=600)    # the film plan JSON (whole frames)
+
+
+class QaArgs(_Args):
+    film: str = Field(min_length=2, max_length=600)
+    plan: str = Field("", max_length=600)
+    srt: str = Field("", max_length=600)
+    words: str = Field("", max_length=600)            # the word times of the finished voice (Whisper JSON)
+    ocr: bool = True
+    allow: str = Field("", max_length=400)            # web addresses the film may show, comma separated
+    host: str = Field("", max_length=20)              # the host of this version: rumble, vimeo, substack get the end-box check
+
+
+class SoundArgs(_Args):
+    path: str = Field(min_length=2, max_length=600)
+    plan: str = Field("", max_length=600)             # the plan, for level jumps and breaths at its cuts
+    raw: bool = False                                 # a raw recording: the noise floor counts too
+
+
+class RepairArgs(_Args):
+    path: str = Field(min_length=2, max_length=600)
+    fix: List[Literal["dropouts", "declip", "declick", "denoise", "ride"]] = ["dropouts", "declip", "declick"]
+
+
+class MusicArgs(_Args):
+    mood: str = Field("", max_length=20)
+    text: str = Field("", max_length=600)             # a script or transcript file; the mood comes from its words
+    theme: str = Field("", max_length=40)             # a fixed theme by kind of episode
+    seconds: float = Field(60, ge=5, le=7200)
+
+
+def _said(kind: str, got: Dict[str, Any], n: int = 6) -> str:
+    probs = got.get("problems") or []
+    return f"{kind}: " + ("passed" if not probs else f"{len(probs)} problems: " + "; ".join(
+        (p if isinstance(p, str) else f"{p.get('at')} s {p.get('what')} (fix: {p.get('fix')})") for p in probs[:n]) + (" ..." if len(probs) > n else ""))
+
+
+def video_plan_check(c: Ctx, a: PlanArgs) -> ToolResult:
+    got = _cli(c, ["plan", str(media_file(c, a.plan))], "a plan check", heavy=False, report=True)
+    said = _said("Plan", got) + (f"; to cover: {'; '.join(got['flags'][:4])}" if got.get("flags") else "")
+    return ToolResult(ok=not got.get("problems"), result=got | {"summary": said}, error_code="plan_problems" if got.get("problems") else None,
+                      detail=said)
+
+
+def video_qa(c: Ctx, a: QaArgs) -> ToolResult:
+    film = media_file(c, a.film)
+    out = c.folder / f"qa-{film.stem}"
+    args = ["qa", str(film), "--out", str(out)] + (["--ocr"] if a.ocr else []) + (["--allow", a.allow] if a.allow else []) \
+        + [x for k, v in (("--plan", a.plan), ("--srt", a.srt), ("--words", a.words)) if v for x in (k, str(media_file(c, v)))] \
+        + (["--host", a.host] if a.host else [])
+    got = _cli(c, args, "a film check", report=True)
+    said = _said("Film check", got, 8) + f". Report: {out / 'report.json'}. A second check by another agent, who did not make the film, comes before the writer sees it."
+    return ToolResult(ok=bool(got.get("ok")), result=got | {"files": [str(out / "report.json")], "summary": said},
+                      error_code=None if got.get("ok") else "qa_problems", detail="" if got.get("ok") else said)
+
+
+def audio_check(c: Ctx, a: SoundArgs) -> ToolResult:
+    src = media_file(c, a.path)
+    out = c.folder / f"sound-{src.stem}"
+    got = _cli(c, ["sound", str(src), "--out", str(out)] + (["--plan", str(media_file(c, a.plan))] if a.plan else []) + (["--raw"] if a.raw else []),
+               "a sound check", report=True)
+    said = _said("Sound check", got, 8) + f". Clips of each fault: {out / 'clips'}."
+    return ToolResult(ok=bool(got.get("ok")), result=got | {"files": [str(out / "sound-report.json")], "summary": said},
+                      error_code=None if got.get("ok") else "sound_problems", detail="" if got.get("ok") else said)
+
+
+def audio_repair(c: Ctx, a: RepairArgs) -> ToolResult:
+    src = media_file(c, a.path)
+    dst = c.folder / f"{src.stem}-repaired{src.suffix}"
+    got = _cli(c, ["repair", str(src), "--out", str(dst), "--fix", ",".join(a.fix)], "a sound repair")
+    said = f"{dst.name}: {', '.join(a.fix)} applied, the original kept" + (f"; {got['note']} ({got['lost_sound_at']})" if got.get("note") else "")
+    return ToolResult(ok=True, result=got | {"files": [str(dst)], "summary": said + ". Check it again with audio.check and listen."})
+
+
+def music_pick(c: Ctx, a: MusicArgs) -> ToolResult:
+    args = ["music", "pick", "--seconds", str(a.seconds)] + (["--mood", a.mood] if a.mood else []) + (["--theme", a.theme] if a.theme else []) \
+        + (["--text", str(media_file(c, a.text))] if a.text else [])
+    got = _cli(c, args, "a music choice", heavy=False)
+    t = got.get("track") or got
+    return ToolResult(ok=True, result=got | {"summary": f"Music: {t.get('title') or t.get('id')} ({got.get('mood') or got.get('theme')}); credit: {t.get('credit')}"})
+
+
 def tools() -> List[Tool]:
     return [
         Tool("video.find", "find a lesson or video script by number or words (\"lesson 0.2\"): its file, title, what is said, words for pictures", "read",
@@ -367,6 +453,18 @@ def tools() -> List[Tool]:
              AudioArgs, audio_measure, label="Measure the sound", gives=("lufs", "pauses")),
         Tool("audio.clean", "a new copy of a recording with no pause longer than max_pause and the loudness on target; a video keeps its picture "
              "and timing, only its loudness changes", "local", CleanArgs, audio_clean, label="Clean the sound", gives=("files",)),
+        Tool("video.plan_check", "check a film plan before the render: whole frames, pictures tied to the words, short returns of the face, "
+             "film and show excerpts, trims, end-screen boxes, the change log", "read", PlanArgs, video_plan_check, label="Check the plan",
+             gives=("problems", "flags")),
+        Tool("video.qa", "check a finished film: playback, flashes and short shots on frame strips, subtitles against the words, on-screen "
+             "text by OCR, frame count and first frames against the plan, words at every cut, end boxes", "local", QaArgs, video_qa,
+             label="Check the film", gives=("problems", "files")),
+        Tool("audio.check", "the sound check of a recording or a film: clipping, dropouts, clicks, hum, noise, level jumps and breaths at cuts, "
+             "loudness; a short clip and a fix for each fault", "local", SoundArgs, audio_check, label="Check the sound", gives=("problems", "files")),
+        Tool("audio.repair", "a repaired copy of a recording (dropouts, declip, declick, denoise, ride); the original stays", "local",
+             RepairArgs, audio_repair, label="Repair the sound", gives=("files",)),
+        Tool("music.pick", "choose the music: a fixed theme by kind of episode, or the least used cleared track of the mood of what is said",
+             "read", MusicArgs, music_pick, label="Choose the music", gives=("file", "credit")),
         Tool("brand.kit", "read the brand of the settings: colours, fonts, logo, and what is missing or too faint to read", "read",
              _Args, brand_kit, label="Read the brand", gives=("colours", "fonts")),
         Tool("brand.check", "check an image against the brand: its size for a format and how much is in the brand's colours", "read",

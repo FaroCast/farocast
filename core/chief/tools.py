@@ -671,7 +671,7 @@ CATALOGUE: Dict[str, Tool] = _tools()
 
 # Tools that need an optional part: the settings section whose `enabled` must be true for the chief to see them.
 NEEDS = {"library.": "library", "clips.": "clips", "team.": "agents", "queue.": "work_queue",
-         "video.": "videokit", "audio.": "videokit", "brand.": "videokit"}
+         "video.": "videokit", "audio.": "videokit", "brand.": "videokit", "music.": "videokit"}
 
 
 def catalogue(cfg: Dict[str, Any]) -> Dict[str, Tool]:
