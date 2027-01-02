@@ -81,6 +81,15 @@ codes:
   account_error:
     next: report
     say: "The check of {platform} was refused ({detail})."
+  plan_problems:
+    next: report
+    say: "The film plan has faults ({detail}). Fix them in the plan (retime or replace for times and pieces) and check it again before any render."
+  qa_problems:
+    next: report
+    say: "The check of the finished film found faults ({detail}). Each has its time and frame strip in the report; fix them, render only the changed stretch, and check again."
+  sound_problems:
+    next: report
+    say: "The sound check found faults ({detail}). Each has its time, a short clip and a fix; repair into a new file and check again, and listen to each mended word."
   off_target:
     next: report
     say: "The cleaned sound did not land on its loudness target ({detail}). The new file is kept; listen to it before it is used."
