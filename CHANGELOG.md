@@ -7,6 +7,22 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Sound check and repair** (`python -m videokit sound|repair`). Clipping, dropouts, clicks, hum, the noise floor of raw
+  recordings, level jumps and breaths at cuts, loudness and true peak, each fault with its time, a short clip and a fix;
+  repair writes a new file (short holes filled, declip, declick, denoise, level ride). Off unless run.
+- **Music as a step** (`python -m videokit music pick|check|themes`). Mood from the words, only tracks of your cleared list,
+  fixed themes (empty by default), no music under heavy speech.
+- **Voice model registry and correction clips** (`core/videokit/voice.py`, `python -m videokit voice|patch`). Versions with
+  data manifests by SHA-256, language, scores, promotion only when better; clean speech gathered from new footage; a
+  correction clip says only the words that were said, is fitted and checked, logged, and sets the synthetic flag in the
+  description inputs. Off until `videokit.voice.registry` is set.
+- **Plan checks and one timing authority** (`python -m videokit retime|replace`, `qa --plan`, `qa --host`). Show clips with
+  host and logo, trims with a reason, end-screen boxes filled for hosts without end screens, the change log; the film's frame
+  count against the plan, motion pieces from their first frame, every cut at a quiet moment and, with faster-whisper, no word
+  cut or doubled; replaced pieces kept for shorts.
+- **Chief tools and stage skills** (`video.qa`, `video.plan_check`, `audio.check`, `audio.repair`, `music.pick`; skills
+  video-planning, screenplay, asset-research, motion-design, video-qa, music-and-voice). Shown only with `videokit.enabled`.
+
 - **Checks on the finished film** (`core/videokit/check.py`, `python -m videokit qa|plan`). Short shots and flashes found
   from every decoded frame, whatever the picture shows, each on a frame strip; subtitles checked for order, overlaps, a cue
   that ends before it starts, length, lines and reading speed, and against the word times of the finished film; on-screen

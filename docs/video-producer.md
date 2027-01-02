@@ -76,6 +76,9 @@ python -m videokit splice film.mp4 --change 1200:1290:new-card.mp4 --dry-run    
 python -m videokit splice film.mp4 --change 1200:1290:new-card.mp4 --out film-run2.mp4
 python -m videokit clear renders/ --keep film-run2.mp4 --report qa/report.json        # a list first; --yes removes
 python -m videokit describe my-job --chapters chapters.json --voice-note "The voice is synthetic."
+python -m videokit qa film.mp4 --out qa/ --plan film-plan.json --host vimeo         # frame count, first frames, cuts, end boxes
+python -m videokit retime film-plan.json --id card3 --from 1200 --to 1290 --why "room for the title" --step turns
+python -m videokit replace film-plan.json --id card3 --file card3-v2.mp4 --why "the title was wrong"
 ```
 
 - **Short shots and flashes.** Every frame is decoded and every change of shot found, whatever the picture shows. Each shot
@@ -96,7 +99,19 @@ python -m videokit describe my-job --chapters chapters.json --voice-note "The vo
   speaker coming back between two pictures for less than `face_between` seconds fails. An insert of kind `film` or `game`
   fails when it plays its own sound (unless `exception` gives the reason), when the line it stands for is not on screen as
   text (`line`), without its `source`, or when it is sped up, mirrored or pitch-shifted. `"overlay": true` (a lower third)
-  leaves the speaker visible.
+  leaves the speaker visible. A show clip (kind `show`) needs `host: true` (the host with the guest), `logo: true` and
+  `source`. A piece that starts later than its first frame (`trim`) needs `trim_why`. End-screen boxes
+  (`end_screen.boxes`) need `fill` when the plan's `hosts` include one in `check.no_end_screens`. Every entry of `changes`
+  names its step and reason. Effects chosen on purpose stand in `designed` (frame ranges).
+- **One timing authority** (`retime`, `replace`). A step changes a time or a piece only through these, which write it back
+  into the plan with the step and the reason; `replace` keeps the old piece in `shorts-pieces/` with an index. `qa --plan`
+  fails when the film's frame count differs from the plan's.
+- **Pieces from their first frame** (`qa --plan`). Each full-frame motion piece (kind `motion` or `full_frame: true`) is
+  compared at its `from` frame with its own first frame (or `trim`).
+- **Every cut by ear** (`qa --plan` with `cuts` in frames). The cut must sit at the quietest moment within 150 ms, and, when
+  faster-whisper is installed (`check.whisper_model`), no word runs across it and no word is said twice over it. Without it
+  only the level is checked, and the report says `whisper: false`.
+- **End boxes on the film** (`qa --plan --host vimeo`). Each box is read one second into the end screen; a flat box is empty.
 - **Smart render** (`splice`). Only the groups of pictures that hold a change are encoded again; the rest of the film is
   copied. The sound stays the film's own, or the new mix from the first changed second (`--sound`, `--sound-from`; the dry
   run gives that second). The result takes its name only after its frame count, a clean decode, the play check and equal
@@ -110,6 +125,44 @@ python -m videokit describe my-job --chapters chapters.json --voice-note "The vo
   what is missing; films and parts are written under a `.part` name and renamed when whole.
 - **Old runs** (`clear`). Once the current run's `report.json` says ok and carries that film's SHA-256, older runs named like
   it (`film-run1.mp4`, `film-run1.srt`, `film-run0/`) can go; the current run and `--inputs` stay.
+
+## Sound, music and a voice model
+
+Code: `core/videokit/finish.py` (sound, repair, music) and `core/videokit/voice.py`; settings in `videokit.music` and
+`videokit.voice`. With `videokit.enabled`, the chief has `audio.check`, `audio.repair`, `music.pick`, `video.qa` and
+`video.plan_check`, and stage skills in `core/chief/skills/` (video-planning, screenplay, asset-research, motion-design,
+video-qa, music-and-voice).
+
+```bash
+python -m videokit sound raw.wav --out sound/ --raw                  # a raw recording, before the first cut
+python -m videokit repair raw.wav --out raw-fixed.wav --fix dropouts,declip,declick,denoise,ride
+python -m videokit sound film.mp4 --out sound/ --plan film-plan.json  # the finished film, with level jumps at its cuts
+python -m videokit music pick --text script.md --seconds 90          # mood from the words, least used cleared track
+python -m videokit music check --plan film-plan.json --voice voice.wav --music bed.wav
+python -m videokit voice list
+python -m videokit voice gather --recording raw-fixed.wav --words words.json --out set/ --language en --speaker Sam
+python -m videokit voice manifest --folder set/clips --out voice/sam-en-2027-01.jsonl --language en
+python -m videokit voice promote --id sam-en-v2                      # only when it scores better than the current one
+python -m videokit patch film.mp4 --at 612.40 --to 613.10 --words "the ship" --said words.json --why "clipped" --out p1.wav
+```
+
+- **Sound check** (`sound`). Clipping, dropouts to digital silence inside sound, clicks and pops, hum at 50 or 60 Hz, the
+  noise floor (raw recordings only), level jumps at a cut, a breath right at a cut, loudness and true peak. Each fault has
+  its time, a short clip in `clips/` and a fix step.
+- **Repair** (`repair`). A new file, never over the original. Short holes are filled with the length kept; longer ones are
+  listed in `lost_sound_at`. Then declip, declick, light denoise and a slow level ride.
+- **Music** (`music`). Tracks come only from your cleared list (`videokit.music.library`, a JSON of your own folder and its
+  tracks with their credits); fixed tracks by kind of episode go in `videokit.music.themes`, empty by default. The mood comes
+  from the words (`mood_words`). `check` fails a track outside the list, a comic track under another mood, the same track
+  twice in a row, a bed less than 18 dB under the voice, and music under ten seconds of speech without a pause.
+- **Voice model registry** (`voice`). Off until `videokit.voice.registry` is set. One entry per version: data manifests
+  (paths and SHA-256, never audio), language (each code, and mixed speech, kept apart), base model, date, where it lives and
+  its scores (similarity, word or letter error rate, the test script, a note). `promote` needs a better score on the same
+  script. `train` only prints `train_command`.
+- **Correction clips** (`patch`). For your own voice, or one whose owner agreed in writing. Only the words said in that slot
+  (checked against `--said`), fitted to the slot, brought to the loudness around it, heard back by Whisper and scored by
+  `similarity_command`. Each clip is logged; a job's `edit/patches.json` makes the description inputs ask for the voice note
+  and set `synthetic`, which a YouTube upload sends as the altered or synthetic content flag.
 
 ## On a smaller computer
 
