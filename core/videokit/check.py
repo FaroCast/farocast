@@ -340,6 +340,30 @@ def plan(p: Dict[str, Any], cfg: Optional[Dict[str, Any]] = None) -> Dict[str, A
                 problems.append(f"{name}: the source is not on screen (source)")
             if x.get("mirror") or x.get("pitch") or float(x.get("speed") or 1) != 1:
                 problems.append(f"{name}: sped up, mirrored or pitch-shifted; excerpts play as they are")
+        if x.get("kind") == "show":   # a show clip shows the host with the guest, and the show's own logo and line
+            if not x.get("host"):
+                problems.append(f"{name}: a show clip shows the host with the guest, never the guest alone (host: true)")
+            if not x.get("logo"):
+                problems.append(f"{name}: the show's logo and news line stay in the clip (logo: true)")
+            if not str(x.get("source") or "").strip():
+                problems.append(f"{name}: the source is not on screen (source)")
+        trim = x.get("trim", 0)
+        if not isinstance(trim, int) or trim < 0:
+            problems.append(f"{name}: trim is {trim!r}, not a whole number of frames")
+        elif trim and not str(x.get("trim_why") or "").strip():
+            problems.append(f"{name}: starts {trim} frames into the piece; a piece plays from its first frame unless trim_why says why")
+    ids = [x["id"] for x in ins if x.get("id")]
+    problems += [f"insert id {i} is used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    for ch in p.get("changes") or []:   # one timing authority: every change of a time or a piece says who made it and why
+        if not str(ch.get("why") or "").strip() or not str(ch.get("step") or "").strip():
+            problems.append(f"change of {ch.get('id')} ({ch.get('field')}) has no step or no reason; use retime or replace")
+        if ch.get("field") == "file" and ch.get("old") and not ch.get("kept"):
+            problems.append(f"{ch.get('old')} was replaced without being kept for shorts; use replace")
+    es = p.get("end_screen") or {}
+    bare = set(c.get("no_end_screens") or ["rumble", "vimeo", "substack"]) & {str(h).lower() for h in p.get("hosts") or []}
+    if es and bare:
+        problems += [f"end-screen box {k + 1} is empty, and {', '.join(sorted(bare))} draw no end screen over it; fill it"
+                     for k, b in enumerate(es.get("boxes") or []) if not b.get("fill")]
     if problems:
         return {"ok": False, "problems": problems, "flags": flags}
     cover = []
@@ -361,3 +385,98 @@ def plan(p: Dict[str, Any], cfg: Optional[Dict[str, Any]] = None) -> Dict[str, A
             problems.append(f"{_hms(a, fps)}: the speaker comes back for {(b - a) / fps:.2f} s between two pictures "
                             f"(at least {between / fps:.1f} s, or join the pictures)")
     return {"ok": not problems, "problems": problems, "flags": flags}
+
+
+# ---------- the finished film against its plan ----------
+
+def first_frames(film: pathlib.Path, p: Dict[str, Any], base: pathlib.Path, fps: float, limit: float = 20.0) -> List[str]:
+    """Each full-frame motion piece (kind "motion", or "full_frame": true) must show its own first frame (or frame `trim`)
+    where the plan places it: a piece whose opening was skipped starts late and leaves an empty gap."""
+    import numpy as np
+    out = []
+    for x in p.get("inserts") or []:
+        if x.get("overlay") or not (x.get("kind") == "motion" or x.get("full_frame")) or not x.get("file"):
+            continue
+        f = (base / x["file"]) if not pathlib.Path(x["file"]).is_absolute() else pathlib.Path(x["file"])
+        if not f.is_file():
+            out.append(f"{x['file']}: the piece is not there to compare")
+            continue
+        a = next(iter(_decode(film, SW, SH, int(x["from"]), 1, fps)), None)
+        b = next(iter(_decode(f, SW, SH, int(x.get("trim") or 0), 1, fps_of(f))), None)
+        if a is None or b is None:
+            continue
+        d = float(np.abs(a.astype(np.int16) - b.astype(np.int16)).mean())
+        if d > limit:
+            out.append(f"{_hms(int(x['from']), fps)}: {x['file']} does not start on its frame {int(x.get('trim') or 0)} (difference {d:.0f})")
+    return out
+
+
+def end_boxes(film: pathlib.Path, p: Dict[str, Any], fps: float, flat: float = 6.0) -> List[str]:
+    """On a host that draws no end screen, the end-screen boxes must not be empty: each box (x, y, w, h in pixels of
+    plan["size"], default 1920x1080, or as fractions) is read one second into the end screen; a flat box is empty."""
+    import numpy as np
+    es = p.get("end_screen") or {}
+    if not es.get("boxes"):
+        return []
+    W, H = p.get("size") or [1920, 1080]
+    fr = next(iter(_decode(film, 480, 270, int(es.get("from", 0)) + int(fps), 1, fps)), None)
+    if fr is None:
+        return ["the end screen could not be read"]
+    out = []
+    for k, b in enumerate(es["boxes"]):
+        sx, sy = (480, 270) if max(b["x"], b["y"], b["w"], b["h"]) <= 1 else (480 / W, 270 / H)
+        x0, y0 = int(b["x"] * sx), int(b["y"] * sy)
+        box = fr[y0:y0 + max(1, int(b["h"] * sy)), x0:x0 + max(1, int(b["w"] * sx))]
+        if box.size and float(np.std(box)) < flat:
+            out.append(f"end-screen box {k + 1} is empty on the film; fill it for hosts without end screens")
+    return out
+
+
+def _level(film: pathlib.Path, start: float, seconds: float, rate: int = 16000):
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, start):.3f}", "-t", f"{seconds:.3f}", "-i", str(film),
+                          "-vn", "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"], capture_output=True).stdout
+    return np.frombuffer(raw, np.int16)
+
+
+def cuts_heard(film: pathlib.Path, frames: Sequence[int], fps: float, cfg: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Every cut of the finished film, by its sound: it sits at the quietest moment near it (within 150 ms), and, with
+    faster-whisper installed, no word runs across it and no word is said twice over it. Without faster-whisper only the
+    sound level is checked, and the report says so."""
+    import numpy as np
+    c = _c(cfg)
+    ratio, floor = float(c.get("cut_ratio", 4)), float(c.get("cut_floor", 300))
+    model = None
+    if c.get("whisper", True):
+        try:
+            from faster_whisper import WhisperModel
+            model = WhisperModel(str(c.get("whisper_model") or "small"), device="cpu", compute_type="int8")
+        except Exception:  # not installed, or no model: the level check alone
+            model = None
+    problems = []
+    for f in frames:
+        t = int(f) / fps
+        start = max(0.0, t - 2.0)
+        a = _level(film, start, 4.0)
+        if not len(a):
+            continue
+        k = 160
+        lv = np.abs(a[: len(a) // k * k].astype(np.float32)).reshape(-1, k).mean(axis=1)   # per 10 ms
+        i = int(round((t - start) * 100))
+        if 0 <= i < len(lv):
+            near = lv[max(0, i - 15):i + 16]
+            here = float(lv[max(0, i - 1):i + 2].mean())
+            if here > floor and here > ratio * float(near.min()):
+                q = (int(np.argmin(near)) + max(0, i - 15) - i) * 10
+                problems.append(f"{_hms(int(f), fps)}: the cut is not at the quietest moment (level {here:.0f}, {near.min():.0f} at {q:+d} ms)")
+        if model is None:
+            continue
+        segs, _ = model.transcribe(a.astype(np.float32) / 32768, word_timestamps=True, vad_filter=False)
+        ws = [(_nw(w.word), w.start + start, w.end + start, w.word.strip()) for s in segs for w in (s.words or [])]
+        for w, s, e, raw in ws:
+            if s < t - 0.08 and e > t + 0.08:
+                problems.append(f"{_hms(int(f), fps)}: the cut falls inside the word \"{raw}\"")
+        for (w1, _, e1, raw), (w2, s2, _, _) in zip(ws, ws[1:]):
+            if w1 and w1 == w2 and e1 <= t + 0.1 and s2 >= t - 0.1:
+                problems.append(f"{_hms(int(f), fps)}: \"{raw}\" is said twice over the cut")
+    return {"ok": not problems, "cuts": len(frames), "whisper": model is not None, "problems": problems}

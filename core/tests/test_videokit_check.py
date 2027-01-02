@@ -169,3 +169,61 @@ def test_old_runs_go_only_after_the_current_run_passed(tmp_path):
     assert (tmp_path / "film-run13.mp4").exists()
     J.clear_runs(tmp_path, "film-run15.mp4", rep, yes=True)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["film-run15.mp4", "film-run15.srt", "film-run16.mp4", "inputs.json", "report.json"]
+
+
+def test_plan_show_clips_trims_end_boxes_and_the_change_log():
+    base = {"frames": 900, "inserts": [{"id": "s1", "from": 0, "to": 300, "kind": "show", "source": "A Show, a channel"}]}
+    p = C.plan(base)["problems"]
+    assert any("host with the guest" in x for x in p) and any("logo" in x for x in p)
+    base["inserts"][0].update(host=True, logo=True, trim=12)
+    assert any("trim_why" in x for x in C.plan(base)["problems"])
+    base["inserts"][0]["trim_why"] = "the piece opens on an empty ground"
+    assert C.plan(base)["ok"]
+    box = {"end_screen": {"from": 600, "boxes": [{"x": 100, "y": 100, "w": 400, "h": 225}]}}
+    assert C.plan({**base, **box, "hosts": ["youtube"]})["ok"]                    # YouTube draws its own end screen
+    assert any("box 1 is empty" in x for x in C.plan({**base, **box, "hosts": ["youtube", "vimeo"]})["problems"])
+    bad = {**base, "changes": [{"id": "s1", "field": "time", "why": ""}, {"id": "s1", "field": "file", "old": "a.mp4", "why": "x", "step": "y"}]}
+    p = C.plan(bad)["problems"]
+    assert any("no step or no reason" in x for x in p) and any("kept for shorts" in x for x in p)
+
+
+def test_retime_and_replace_write_back_to_the_plan_and_keep_the_old_piece(tmp_path):
+    plan = tmp_path / "plan.json"
+    (tmp_path / "card.mp4").write_text("old piece")
+    plan.write_text(json.dumps({"frames": 900, "inserts": [{"id": "c1", "from": 30, "to": 120, "kind": "motion", "file": "card.mp4"}]}))
+    with pytest.raises(J.VideoKitError):
+        J.retime(plan, "c1", 30, 150, "", "turns")
+    J.retime(plan, "c1", 30, 150, "the card needs room for its title", "turns")
+    J.replace(plan, "c1", "card-v2.mp4", "the title was wrong")
+    p = json.loads(plan.read_text())
+    assert p["inserts"][0] == {"id": "c1", "from": 30, "to": 150, "kind": "motion", "file": "card-v2.mp4"}
+    assert [c["field"] for c in p["changes"]] == ["time", "file"] and C.plan(p)["ok"]
+    idx = json.loads((tmp_path / "shorts-pieces" / "index.json").read_text())
+    assert idx[0]["was"] == "card.mp4" and (tmp_path / "shorts-pieces" / idx[0]["file"]).read_text() == "old piece"
+
+
+@ff
+def test_a_piece_must_start_on_its_first_frame_and_end_boxes_must_not_be_empty(tmp_path):
+    _film(tmp_path / "piece.mp4", ";".join([_colour("red", 15, "a"), _colour("blue", 45, "b"), "[a][b]concat=n=2:v=1:a=0"]))
+    late = _film(tmp_path / "late.mp4", ";".join([_colour("green", 30, "a"), _colour("blue", 60, "b"), "[a][b]concat=n=2:v=1:a=0"]))
+    good = _film(tmp_path / "good.mp4", ";".join([_colour("green", 30, "a"), _colour("red", 15, "b"), _colour("blue", 45, "c"),
+                                                 "[a][b][c]concat=n=3:v=1:a=0"]))
+    p = {"inserts": [{"from": 30, "to": 90, "kind": "motion", "file": "piece.mp4"}]}
+    assert C.first_frames(good, p, tmp_path, 30.0) == []
+    assert "does not start on its frame 0" in C.first_frames(late, p, tmp_path, 30.0)[0]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=3", "-vf",
+                    "drawbox=x=0:y=0:w=160:h=90:color=0x103945:t=fill", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(tmp_path / "end.mp4")], check=True)
+    es = {"size": [320, 180], "end_screen": {"from": 0, "boxes": [{"x": 10, "y": 10, "w": 120, "h": 60}, {"x": 180, "y": 100, "w": 120, "h": 60}]}}
+    assert C.end_boxes(tmp_path / "end.mp4", es, 30.0) == ["end-screen box 1 is empty on the film; fill it for hosts without end screens"]
+
+
+@ff
+def test_a_cut_in_running_sound_is_found_and_one_at_a_pause_passes(tmp_path):
+    film = tmp_path / "talk.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=160x90:r=30:d=4", "-f", "lavfi", "-i",
+                    "aevalsrc='if(between(t,1.9,2.0),0,0.5*sin(2*PI*220*t))':s=16000:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-shortest", str(film)], check=True)
+    off = {"videokit": {"check": {"whisper": False}}}
+    assert C.cuts_heard(film, [58], 30.0, off)["ok"]                        # 1.93 s, inside the pause
+    bad = C.cuts_heard(film, [62], 30.0, off)                               # 2.07 s, in the tone, 70 ms after the pause
+    assert not bad["ok"] and "not at the quietest moment" in bad["problems"][0] and bad["whisper"] is False

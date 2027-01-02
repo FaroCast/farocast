@@ -354,14 +354,20 @@ def description_inputs(d: pathlib.Path, chapters: Optional[List[Dict[str, Any]]]
                      for a, b in zip(ch, ch[1:]) if b["at"] - a["at"] < 10]
     stamp = lambda t: (f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{int(t % 60):02d}" if t >= 3600 else f"{int(t // 60)}:{int(t % 60):02d}")  # noqa: E731
     notes = [f"AI-generated picture: {e.get('title') or e.get('file')}" + (f" ({e['note']})" if e.get("note") else "") for e in ai]
+    patched = [r for r in (read_json(d / "edit" / "patches.json", []) or []) if r.get("clip")]   # correction clips (voice.patch)
+    voice = voice_note.strip()
+    if patched and not voice:
+        problems.append(f"{len(patched)} correction clips are in the film: the description needs the voice note")
     rep = {"chapters": [f"{stamp(c['at'])} {c['title']}" for c in ch], "credits": lines, "ai": notes,
-           "voice": voice_note.strip(), "problems": problems, "ok": not problems}
+           "voice": voice, "synthetic": bool(patched), "patches": len(patched), "problems": problems, "ok": not problems}
     md = ["# Description inputs", ""]
     for head, key in (("Chapters", "chapters"), ("Credits", "credits"), ("AI-made pictures", "ai")):
         if rep[key]:
             md += [f"## {head}", ""] + [x if key == "chapters" else f"- {x}" for x in rep[key]] + [""]
     if rep["voice"]:
         md += ["## Voice", "", rep["voice"], ""]
+    if patched:
+        md += [f"Set the upload's synthetic-content flag: {len(patched)} words or phrases were said again with the voice model.", ""]
     if problems:
         md += ["## To fix", ""] + [f"- {x}" for x in problems] + [""]
     out = out or d / "edit" / "description-inputs.md"
@@ -404,3 +410,61 @@ def clear_runs(folder: pathlib.Path, keep: str, report: pathlib.Path, inputs: tu
             else:
                 p.unlink()
     return {"kept": str(film), "removed" if yes else "would_remove": gone, "bytes": freed}
+
+
+# ---------- the film plan: one timing authority ----------
+
+def _insert(plan: Dict[str, Any], iid: str) -> Dict[str, Any]:
+    x = next((x for x in plan.get("inserts") or [] if str(x.get("id")) == str(iid)), None)
+    if x is None:
+        raise VideoKitError(f"no insert with id {iid} in the plan")
+    return x
+
+
+def retime(plan_file: pathlib.Path, iid: str, start: int, end: int, why: str, step: str) -> Dict[str, Any]:
+    """The only way a step changes a time: the insert's frames are written back into the plan file, with the step and the reason
+    in plan["changes"], so no second script can set a length the plan does not know (a chapter card was once stretched that way)."""
+    if not why.strip() or not step.strip():
+        raise VideoKitError("a change of time needs the step that makes it and the reason")
+    if not (isinstance(start, int) and isinstance(end, int) and 0 <= start < end):
+        raise VideoKitError("from and to are whole frames, from before to")
+    plan = read_json(pathlib.Path(plan_file), None)
+    if plan is None:
+        raise VideoKitError(f"{plan_file} is not a plan file")
+    x = _insert(plan, iid)
+    plan.setdefault("changes", []).append({"id": iid, "field": "time", "old": [x.get("from"), x.get("to")], "new": [start, end],
+                                           "why": why, "step": step, "at": now()})
+    x["from"], x["to"] = start, end
+    write_json(pathlib.Path(plan_file), plan)
+    return {"id": iid, "from": start, "to": end, "changes": len(plan["changes"])}
+
+
+def replace(plan_file: pathlib.Path, iid: str, new_file: str, why: str, step: str = "replace") -> Dict[str, Any]:
+    """Swap an insert's piece. The old piece is copied into the plan's shorts folder (plan["shorts_pieces"], default
+    shorts-pieces/ beside the plan) with a line in its index, since a replaced piece often makes a good short."""
+    plan_file = pathlib.Path(plan_file)
+    plan = read_json(plan_file, None)
+    if plan is None:
+        raise VideoKitError(f"{plan_file} is not a plan file")
+    if not why.strip():
+        raise VideoKitError("a replaced piece needs the reason")
+    x = _insert(plan, iid)
+    base = plan_file.parent
+    old = base / str(x.get("file") or "")
+    keep = base / str(plan.get("shorts_pieces") or "shorts-pieces")
+    kept = None
+    if x.get("file") and old.is_file():
+        keep.mkdir(parents=True, exist_ok=True)
+        kept = keep / f"{slug(str(iid), 4)}-{old.name}"
+        shutil.copy2(old, kept)
+        index = read_json(keep / "index.json", []) or []
+        index.append({"file": kept.name, "was": str(x["file"]), "insert": iid, "frames": [x.get("from"), x.get("to")],
+                      "kind": x.get("kind"), "why_replaced": why, "at": now(), "sha256": sha256(kept)})
+        write_json(keep / "index.json", index)
+        (keep / "index.md").write_text("# Replaced pieces, kept for shorts\n\n| File | Was | Insert | Why replaced |\n|---|---|---|---|\n" +
+                                       "".join(f"| {e['file']} | {e['was']} | {e['insert']} | {e['why_replaced']} |\n" for e in index), encoding="utf-8")
+    plan.setdefault("changes", []).append({"id": iid, "field": "file", "old": x.get("file"), "new": new_file, "why": why, "step": step,
+                                           "at": now(), "kept": str(kept.relative_to(base)) if kept else None})
+    x["file"] = new_file
+    write_json(plan_file, plan)
+    return {"id": iid, "file": new_file, "kept_for_shorts": str(kept) if kept else None}
