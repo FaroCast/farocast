@@ -227,3 +227,23 @@ def test_a_cut_in_running_sound_is_found_and_one_at_a_pause_passes(tmp_path):
     assert C.cuts_heard(film, [58], 30.0, off)["ok"]                        # 1.93 s, inside the pause
     bad = C.cuts_heard(film, [62], 30.0, off)                               # 2.07 s, in the tone, 70 ms after the pause
     assert not bad["ok"] and "not at the quietest moment" in bad["problems"][0] and bad["whisper"] is False
+
+
+def test_plan_visual_rules_sources_why_and_word_caps():
+    on = {"videokit": {"check": {"visual_rules": True, "text_words": 12, "long_words": 30}}}
+    ins = [{"id": "d1", "from": 0, "to": 90, "kind": "definition", "text": "Latency: the delay before a transfer begins", "why": "the latency was too high"},
+           {"id": "q1", "from": 90, "to": 210, "kind": "quote", "text": "Give a man a fish", "why": "give a man a fish"}]
+    r = C.plan({"frames": 900, "inserts": ins}, on)
+    assert not r["ok"] and sum("names its source" in x for x in r["problems"]) == 2
+    ins[0]["source"], ins[1]["source"] = "Cambridge Dictionary", "Proverb"
+    assert C.plan({"frames": 900, "inserts": ins}, on)["ok"]
+    box = {"id": "t1", "from": 300, "to": 390, "kind": "text", "text": " ".join(["word"] * 14)}
+    r = C.plan({"frames": 900, "inserts": ins + [box]}, on)
+    assert r["ok"]                                                                 # flags only: they ask for a better picture
+    assert any("14 words on screen (at most 12)" in f for f in r["flags"])
+    assert any("plain text box" in f for f in r["flags"]) and any("(why): t1" in f for f in r["flags"])
+    long_def = {**ins[0], "text": " ".join(["w"] * 31)}
+    assert any("at most 30" in f for f in C.plan({"frames": 900, "inserts": [long_def]}, on)["flags"])
+    off = {"videokit": {"check": {"visual_rules": False}}}
+    assert C.plan({"frames": 900, "inserts": [{**ins[0], "source": ""}, box]}, off)["ok"]
+    assert not C.plan({"frames": 900, "inserts": [{**ins[0], "source": ""}, box]}, off)["flags"]

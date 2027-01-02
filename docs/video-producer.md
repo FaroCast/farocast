@@ -48,6 +48,33 @@ their keys are set in Settings > Keys. Only the licences in `videokit.licences_o
 because covers crop and channels may earn money. Every source is saved before use and credited in the job's
 `credits.md`.
 
+## Choosing the visual for each moment
+
+The stage skills of the chief (video planning, asset research, motion design, video QA) choose a visual in this order:
+
+1. Write the film's purpose, its audience and the tone of each section.
+2. For each moment, read the words 3 s either side and name what is said: a claim, number, comparison, process, place,
+   person, event, term, quote, feeling, joke or list.
+3. Take the first type that fits. A claim gets the source page; numbers get a chart chosen by their relation (time: line;
+   size: bar from zero; parts: stacked bar; two variables: scatter); a process gets a moving diagram or a drawing built step
+   by step; a place or journey a photo or a map; a person their own photo; a term a definition card from a named reference;
+   a quote the clip or a card with its author; a feeling the speaker's face; a list of roles or tools icons with one to
+   three words each.
+4. Break ties by: real before generated, the speaker's own before others', pictures before text, motion for a process or
+   comparison, the face for heartfelt moments.
+5. Keep it only if one sentence says what a stranger learns from it about those words. No picture is better than an
+   unrelated one.
+
+Words on screen stay short: key words beside the part of a picture they name, never the sentence being spoken. The
+research behind this: unrelated interesting material lowers understanding (Mayer, Heiser and Lonn 2001,
+https://doi.org/10.1037/0022-0663.93.1.187; Rey 2012, https://doi.org/10.1016/j.edurev.2012.05.003); two or three key
+words beside a diagram help while repeated sentences hurt (Mayer and Johnson 2008, https://doi.org/10.1037/0022-0663.100.2.380;
+Adesope and Nesbit 2012, https://doi.org/10.1037/a0026147); signalling helps (Alpizar, Adesope and Wong 2020,
+https://doi.org/10.1007/s11423-020-09748-7); animations are cut at idea units (Castro-Alonso et al. 2021,
+https://doi.org/10.1007/s10648-021-09606-9); watching a drawing being made helps (Fiorella and Mayer 2016,
+https://doi.org/10.1037/edu0000065); charts use the judgements people make most accurately (Cleveland and McGill 1984,
+https://doi.org/10.1080/01621459.1984.10478080) and follow the relation in the data (Financial Times Visual Vocabulary).
+
 ## Your brand
 
 Covers, motion graphics and closing slides take their look from `videokit.brand`. A neutral sample kit is in
@@ -103,6 +130,10 @@ python -m videokit replace film-plan.json --id card3 --file card3-v2.mp4 --why "
   `source`. A piece that starts later than its first frame (`trim`) needs `trim_why`. End-screen boxes
   (`end_screen.boxes`) need `fill` when the plan's `hosts` include one in `check.no_end_screens`. Every entry of `changes`
   names its step and reason. Effects chosen on purpose stand in `designed` (frame ranges).
+- **Why each picture is there** (`plan`, off until `videokit.check.visual_rules` is true). Each insert may carry `why` (the
+  spoken words it relates to or explains), `text` (its words on screen) and `source`. A `definition` or `quote` without
+  `source` fails ("Proverb" or "Old saying" for a saying with no author found). An insert without `why`, a plain text box
+  (kind `text`) and a card over `text_words` (12) words, or `long_words` (30) for a definition or quote, are flagged.
 - **One timing authority** (`retime`, `replace`). A step changes a time or a piece only through these, which write it back
   into the plan with the step and the reason; `replace` keeps the old piece in `shorts-pieces/` with an index. `qa --plan`
   fails when the film's frame count differs from the plan's.

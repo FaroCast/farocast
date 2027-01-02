@@ -10,7 +10,9 @@
     screen_text(film)      on-screen text (tesseract) every few seconds: web addresses outside the show's allow list, banned and
                            internal words, labels that speak of the speaker in the third person
     plan(plan)             before a render: long stretches of the speaker alone, the speaker back between two pictures too
-                           briefly, and the film-excerpt policy (no original sound unless marked, the line as text, the source)
+                           briefly, and the film-excerpt policy (no original sound unless marked, the line as text, the source);
+                           with check.visual_rules, a definition or quote without its source, and flags for an insert without
+                           `why`, a plain text box and a card over the word cap
 
 Each returns {"ok": ..., "problems": [...], ...}; nothing here changes a film. Settings: videokit.check.
 """
@@ -320,7 +322,10 @@ def plan(p: Dict[str, Any], cfg: Optional[Dict[str, Any]] = None) -> Dict[str, A
           {"from": ..., "to": ..., "kind": "film", "source": "Title (year), owner", "line": "the quoted line", "sound": false}]}
     An insert with "overlay": true (a lower third, a jargon box) leaves the speaker visible. Flags (to cover) each stretch of the
     speaker alone of `face_only` s or more; fails when the speaker comes back between two pictures for less than
-    `face_between` s, on a time that is not a whole frame, and on a film or game excerpt that breaks the excerpt policy."""
+    `face_between` s, on a time that is not a whole frame, and on a film or game excerpt that breaks the excerpt policy.
+    With `visual_rules` on, every insert may say `why` (the spoken words it relates to or explains) and `text` (its words on
+    screen): a `definition` or `quote` without `source` fails, and an insert without `why`, a `text` kind (a plain text box)
+    and a card over `text_words` words (`long_words` for a definition or quote) are flagged."""
     c = _c(cfg)
     fps = float(p.get("fps") or conf(cfg or {}).get("fps") or 30)
     total = p.get("frames")
@@ -352,6 +357,10 @@ def plan(p: Dict[str, Any], cfg: Optional[Dict[str, Any]] = None) -> Dict[str, A
             problems.append(f"{name}: trim is {trim!r}, not a whole number of frames")
         elif trim and not str(x.get("trim_why") or "").strip():
             problems.append(f"{name}: starts {trim} frames into the piece; a piece plays from its first frame unless trim_why says why")
+    if c.get("visual_rules"):
+        problems_v, flags_v = visual_rules(ins, c)
+        problems += problems_v
+        flags += flags_v
     ids = [x["id"] for x in ins if x.get("id")]
     problems += [f"insert id {i} is used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for ch in p.get("changes") or []:   # one timing authority: every change of a time or a piece says who made it and why
@@ -385,6 +394,34 @@ def plan(p: Dict[str, Any], cfg: Optional[Dict[str, Any]] = None) -> Dict[str, A
             problems.append(f"{_hms(a, fps)}: the speaker comes back for {(b - a) / fps:.2f} s between two pictures "
                             f"(at least {between / fps:.1f} s, or join the pictures)")
     return {"ok": not problems, "problems": problems, "flags": flags}
+
+
+def _words(t: Any) -> int:
+    return len(" ".join(t if isinstance(t, (list, tuple)) else [str(t or "")]).split())
+
+
+def visual_rules(ins: Sequence[Dict[str, Any]], c: Dict[str, Any]) -> tuple:
+    """The plan side of choosing a visual: a definition or quote names its source (for a saying with no author found, the
+    source is "Proverb" or "Old saying"); every insert says `why`; words on screen stay under the cap; a plain text box is
+    a last resort. Returns (problems, flags)."""
+    problems, flags, missing = [], [], []
+    short, long_ = int(c.get("text_words", 12)), int(c.get("long_words", 30))
+    for x in ins:
+        name = x.get("id") or x.get("file") or x.get("kind") or "an insert"
+        kind = str(x.get("kind") or "")
+        if kind in ("definition", "quote") and not str(x.get("source") or "").strip():
+            problems.append(f"{name}: a {kind} card names its source on screen (source; \"Proverb\" for a saying with no author)")
+        if not x.get("overlay") and not str(x.get("why") or "").strip():
+            missing.append(str(name))
+        n, cap = _words(x.get("text")), long_ if kind in ("definition", "quote") else short
+        if n > cap:
+            flags.append(f"{name}: {n} words on screen (at most {cap}); show key words beside a picture, or split it")
+        if kind == "text":
+            flags.append(f"{name}: a plain text box; try icons, a photo, a diagram or a split card first")
+    if missing:
+        flags.append(f"{len(missing)} inserts do not say which words they relate to (why): {', '.join(missing[:8])}"
+                     + (" ..." if len(missing) > 8 else ""))
+    return problems, flags
 
 
 # ---------- the finished film against its plan ----------

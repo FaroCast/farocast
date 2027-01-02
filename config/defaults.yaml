@@ -1275,6 +1275,9 @@ videokit:
     flash_novelty: 18                      # a short shot this far from both neighbours, and no blend of them, is a flash
     face_only: 20                          # plan: seconds of the speaker alone before the stretch is flagged for a picture
     face_between: 2.0                      # plan: the speaker never comes back between two pictures for less than this (s)
+    visual_rules: false                    # plan: when on, a definition or quote needs its source; inserts without why, plain text boxes and long cards are flagged
+    text_words: 12                         # plan, with visual_rules: words on one card above this are flagged
+    long_words: 30                         # plan, with visual_rules: the same cap for a definition or a quote
     subtitles: {line: 42, lines: 2, cps: 20, shortest: 0.833, longest: 7.0, gap_frames: 2, match: 0.5}
     no_end_screens: [rumble, vimeo, substack]   # hosts that draw no end screen: their version needs the end-screen boxes filled
     cut_ratio: 4                           # a cut is louder than this many times the quietest moment within 150 ms: not at a pause

@@ -7,6 +7,10 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Why each picture is there** (`videokit plan`, off by default: `videokit.check.visual_rules`). Plan inserts may carry
+  `why`, `text` and `source`; with the setting on, a definition or quote without its source fails, and inserts without
+  `why`, plain text boxes and cards over `text_words` (or `long_words`) words are flagged. The video stage skills now
+  choose each visual from the words said at that moment, and docs/video-producer.md explains the order and the research.
 - **Use it with a coding agent** (`AGENTS.md`, `CLAUDE.md`, the `farocast` skill in `.claude/skills/` and
   `.agents/skills/`, docs/coding-agents.md). A step-by-step guide for Claude Code, Codex, OpenCode and similar agents:
   check the computer, install, ask which platforms the person uses and help connect each one, run the work from an
