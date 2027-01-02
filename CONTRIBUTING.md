@@ -30,4 +30,16 @@ For UI work with live reload, run `./farocast start`, then in `ui/` run
 - Never commit keys, tokens, personal settings or content. CI runs a secret scan.
 - Write interface text in plain words: say what happens and what to do next.
 
+## Reports and fixes made with a coding agent
+
+Many people run Farocast through a coding agent such as Claude Code, Codex or OpenCode, and the agent is often the
+first to meet a bug. Its reports and fixes are welcome, on the same terms as anyone else's:
+
+- The agent follows [AGENTS.md](AGENTS.md). It drafts an issue with `farocast report`, which adds the machine report
+  and recent log lines with secrets removed, and shows the draft to its person. Nothing is filed without that
+  person's yes.
+- A fix comes as a pull request from a fork and a branch, with a test, and with the checks above passing.
+- A person reviews every agent-made change before it is sent, and the pull request says which agent made it.
+- Search the open and closed issues first, so the same report does not arrive twice.
+
 By contributing you agree that your work is licensed under the Apache License 2.0, like the rest of the project.

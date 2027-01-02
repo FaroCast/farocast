@@ -2,6 +2,11 @@ name: Bug report
 description: Something does not work as described.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        `farocast report` writes a draft of this report with the machine report and recent log lines, secrets removed.
+        It never sends anything: read it, then paste each part below. Coding agents: see AGENTS.md.
   - type: textarea
     id: what
     attributes:
@@ -13,19 +18,43 @@ body:
       label: Steps to reproduce
     validations: {required: true}
   - type: dropdown
+    id: found_by
+    attributes:
+      label: Who found it
+      options: [A person, A coding agent working for a person (say which agent below)]
+    validations: {required: true}
+  - type: dropdown
     id: platform
     attributes:
       label: Platform and method, if it is about publishing
-      options: [Not about publishing, Bluesky (API), Mastodon (API), LinkedIn (manual), LinkedIn (browser), X (manual), X (browser), Substack, Medium, Instagram]
+      options: [Not about publishing, Bluesky (API), Mastodon (API), LinkedIn (manual), LinkedIn (API), LinkedIn (browser), X (manual), X (browser), Substack, Medium, Instagram, YouTube, Vimeo, Facebook Page, TikTok, Other]
   - type: input
     id: version
     attributes:
       label: Farocast version and operating system
-      placeholder: farocast 0.1.1, Ubuntu 24.04
+      placeholder: farocast 0.1.1, commit abc1234, Ubuntu 24.04, Python 3.12
     validations: {required: true}
+  - type: textarea
+    id: machine
+    attributes:
+      label: Machine report
+      description: The output of `farocast doctor --json`, or the machine part of a `farocast report` draft. It holds key names only, never values.
+      render: json
   - type: textarea
     id: logs
     attributes:
       label: Relevant lines from `farocast logs api` or `farocast activity -v`
       description: Remove anything private first. Never paste keys or tokens.
       render: text
+  - type: textarea
+    id: fix
+    attributes:
+      label: Proposed fix
+      description: If you or your agent found the cause or fixed it, say what changed and why, or link the pull request.
+  - type: checkboxes
+    id: reviewed
+    attributes:
+      label: Before sending
+      options:
+        - label: A person read this report and removed anything private (keys, tokens, names, links to their posts).
+          required: true

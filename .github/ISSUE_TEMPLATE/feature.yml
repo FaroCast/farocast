@@ -12,7 +12,30 @@ body:
     id: idea
     attributes:
       label: What would help?
+  - type: dropdown
+    id: found_by
+    attributes:
+      label: Who is asking
+      options: [A person, A coding agent working for a person (say which agent below)]
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: If you or your agent already tried it, say how, or link the pull request.
+  - type: textarea
+    id: machine
+    attributes:
+      label: Machine report, if it depends on the computer
+      description: The output of `farocast doctor --json`. Key names only, never values.
+      render: json
   - type: textarea
     id: else
     attributes:
       label: Anything else (other tools that do it well, screenshots)
+  - type: checkboxes
+    id: reviewed
+    attributes:
+      label: Before sending
+      options:
+        - label: A person read this request before it was sent.
+          required: true
