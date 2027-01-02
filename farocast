@@ -11,6 +11,8 @@
 #   farocast logs [name]    follow a process log: api (default) or browser-worker
 #   farocast activity [-f]  what Farocast did and is doing (-f follows, --now shows the current task)
 #   farocast doctor         check the install, the settings, the model servers and the ports
+#                           --machine: what this computer can run (memory, disk, GPU, tools, models); --json for agents
+#   farocast report ...     write an issue draft with the machine report and recent log lines; never sent (docs/coding-agents.md)
 #   farocast build-ui       rebuild the Studio UI after changing its code
 #   farocast rules install-pack [platforms]   copy a starter pack of rule files into your workspace (never overwrites)
 #   farocast library ...    the material library from a terminal: search, show, add, import, scan (docs/library.md)
@@ -94,6 +96,7 @@ case "$cmd" in
   activity) exec "$py" "$repo/core/cf-activity" "$@" ;;
   build-ui) (cd "$repo/ui" && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npx next build) && echo "UI built; reload the page." ;;
   doctor)
+    case "${1:-}" in --json|--machine|--no-probe) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m machine "$@" ;; esac
     "$repo/install.sh" --check || true
     echo; echo "Settings and models"
     (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" - <<'PY'
@@ -113,7 +116,9 @@ PY
     for p in "Ollama 11434 /api/tags" "LM-Studio 1234 /v1/models" "llama.cpp 8080 /v1/models" "vLLM 8000 /v1/models"; do
       set -- $p; curl -fsS -m 2 "http://127.0.0.1:$2$3" >/dev/null 2>&1 && echo "  $1: answering on $2" || echo "  $1: not running on $2"
     done
-    echo; alive api && echo "Farocast: running at $url/studio/" || echo "Farocast: stopped (farocast start)" ;;
+    echo; alive api && echo "Farocast: running at $url/studio/" || echo "Farocast: stopped (farocast start)"
+    echo "What this computer can run: farocast doctor --machine (or --json for a coding agent)" ;;
+  report) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m machine report "$@" ;;
   rules)
     [ "${1:-}" = "install-pack" ] || { echo "Usage: farocast rules install-pack [platforms]"; exit 2; }
     (cd "$repo/core" && PYTHONPATH="$repo/shared" "$py" - "${2:-platforms}" <<'PY'
@@ -147,6 +152,6 @@ PY
   chief) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m chief.cli "$@" ;;
   ask|queue) cd "$repo/core" && PYTHONPATH="$repo/shared" exec "$py" -m chief.cli "$cmd" "$@" ;;
   version|--version|-v) echo "farocast $version" ;;
-  help|-h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command: $cmd (farocast help)"; exit 2 ;;
 esac

@@ -1,7 +1,8 @@
 # Architecture
 
 ```
-farocast                  the command: start, stop, status, logs, activity, doctor
+farocast                  the command: start, stop, status, logs, activity, doctor, report
+AGENTS.md, CLAUDE.md      instructions for coding agents (docs/coding-agents.md); .claude/skills/farocast is the skill
 install.sh                Python packages (.venv), the UI build, optionally the browser worker
 config/defaults.yaml      every setting with its default and a comment; your changes go to $FAROCAST_HOME/config.yaml
 core/
@@ -9,6 +10,7 @@ core/
     setup.py              the first-run wizard and the model privacy view
   agent/                  the publish runner, the model router (runtime.py) and the activity log
   worker/                 Node browser worker for the experimental browser mode (Playwright MCP, your own Chrome)
+  machine.py              the machine report (farocast doctor --json) and issue drafts (farocast report)
   models.yaml             default job-to-slot routing; the wizard writes your copy to $FAROCAST_HOME/models.yaml
   carousel/               image carousel maker
 shared/
